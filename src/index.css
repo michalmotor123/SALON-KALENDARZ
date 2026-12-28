@@ -15,8 +15,8 @@
 
   /* 2. Czcionki */
   --font-body: 'Josefin Sans', sans-serif;
-  --font-title: 'Jumble', 'Fredoka', cursive;
-  --font-hand: 'Delicious Handrawn', cursive;
+  --font-title: 'Baloo 2', 'Josefin Sans', sans-serif;
+  --font-hand: 'Delicious Handrawn', 'Josefin Sans', cursive;
 
   /* 5. Kontury */
   --border-thick: 2px solid #2d374a;
@@ -40,7 +40,7 @@
 
   h1, h2, h3, .font-title {
     font-family: var(--font-title);
-    font-weight: normal;
+    font-weight: 700;
     color: var(--color-navy);
     letter-spacing: 0.01em;
   }
