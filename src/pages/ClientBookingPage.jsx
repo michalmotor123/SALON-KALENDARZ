@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Phone,
   Sparkles,
-  User,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react'
@@ -64,7 +63,6 @@ export default function ClientBookingPage() {
   const [selectedService, setSelectedService] = useState(null)
   const [selectedDate, setSelectedDate] = useState(null)
   const [selectedSlot, setSelectedSlot] = useState(null)
-  const [ownerName, setOwnerName] = useState('')
   const [dogName, setDogName] = useState('')
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
@@ -282,11 +280,6 @@ export default function ClientBookingPage() {
       return
     }
 
-    if (ownerName.trim().length < 2) {
-      setSubmitError('Wpisz swoje imię i nazwisko (min. 2 znaki).')
-      return
-    }
-
     if (dogName.trim().length < 2) {
       setSubmitError('Wpisz imię psa i rasę (min. 2 znaki).')
       return
@@ -308,7 +301,6 @@ export default function ClientBookingPage() {
         time: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
-        ownerName,
         dogName,
         phone,
         source: 'Online',
@@ -322,13 +314,11 @@ export default function ClientBookingPage() {
         time: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
-        ownerName: ownerName.trim(),
         dogName: dogName.trim(),
         phone: phone.trim(),
         notes: notes.trim(),
       })
       setSelectedSlot(null)
-      setOwnerName('')
       setDogName('')
       setPhone('')
       setNotes('')
@@ -400,12 +390,6 @@ export default function ClientBookingPage() {
                 <Dog className="w-5 h-5 shrink-0 text-[#2d374a]" />
                 <span>Psiak: {confirmedBooking.dogName}</span>
               </li>
-              {confirmedBooking.ownerName && (
-                <li className="flex items-center gap-2.5">
-                  <User className="w-5 h-5 shrink-0 text-[#2d374a]" />
-                  <span>Opiekun: {confirmedBooking.ownerName}</span>
-                </li>
-              )}
               <li className="flex items-center gap-2.5">
                 <Phone className="w-5 h-5 shrink-0 text-[#2d374a]" />
                 <span>Telefon: {confirmedBooking.phone}</span>
@@ -818,24 +802,6 @@ export default function ClientBookingPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="ownerName"
-                className="block font-bold text-base text-[#2d374a] mb-1.5"
-              >
-                Twoje imię i nazwisko
-              </label>
-              <input
-                id="ownerName"
-                type="text"
-                required
-                placeholder="np. Anna Nowak"
-                value={ownerName}
-                onChange={(e) => setOwnerName(e.target.value)}
-                className="input-brutal"
-              />
-            </div>
-
             <div>
               <label
                 htmlFor="dogName"

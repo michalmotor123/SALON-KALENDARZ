@@ -174,7 +174,6 @@ export default function AdminPage() {
   const [formDate, setFormDate] = useState(todayStr)
   const [formStartTime, setFormStartTime] = useState('10:00')
   const [formEndTime, setFormEndTime] = useState('12:30')
-  const [formOwnerName, setFormOwnerName] = useState('')
   const [formDogName, setFormDogName] = useState('')
   const [formPhone, setFormPhone] = useState('')
   const [formSource, setFormSource] = useState('Telefon')
@@ -373,7 +372,6 @@ export default function AdminPage() {
     setFormDate(selectedDate)
     setFormStartTime(defaultStart)
     setFormEndTime(defaultEnd)
-    setFormOwnerName('')
     setFormDogName('')
     setFormPhone('')
     setFormSource('Telefon')
@@ -396,7 +394,6 @@ export default function AdminPage() {
     setFormDate(booking.date)
     setFormStartTime(start)
     setFormEndTime(end)
-    setFormOwnerName(booking.ownerName || '')
     setFormDogName(booking.dogName || '')
     setFormPhone(booking.phone || '')
     setFormSource(booking.source || 'Online')
@@ -456,10 +453,6 @@ export default function AdminPage() {
       setFormError('Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.')
       return
     }
-    if (formOwnerName.trim().length < 2) {
-      setFormError('Wpisz imię i nazwisko klienta.')
-      return
-    }
     if (formDogName.trim().length < 2) {
       setFormError('Wpisz imię psa i rasę.')
       return
@@ -477,7 +470,6 @@ export default function AdminPage() {
       startTime: formStartTime,
       endTime: formEndTime,
       durationMinutes: endMin - startMin,
-      ownerName: formOwnerName,
       dogName: formDogName,
       phone: formPhone,
       source: formSource,
@@ -981,12 +973,18 @@ export default function AdminPage() {
                       )}
                     </div>
 
-                    {/* Dane klienta i psa */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#294156]">
-                      <div className="flex items-center gap-2 font-bold text-base">
-                        <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                        <span>{booking.ownerName || 'Brak imienia'}</span>
-                      </div>
+                    {/* Dane psa i kontakt */}
+                    <div
+                      className={`grid grid-cols-1 ${
+                        booking.ownerName ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                      } gap-2 text-[#294156]`}
+                    >
+                      {booking.ownerName && (
+                        <div className="flex items-center gap-2 font-bold text-base">
+                          <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                          <span>{booking.ownerName}</span>
+                        </div>
+                      )}
 
                       <div className="flex items-center gap-2 font-bold text-base">
                         <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
@@ -1193,42 +1191,23 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* Dane klienta i psa */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="booking-owner"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Imię i nazwisko klienta
-                  </label>
-                  <input
-                    id="booking-owner"
-                    type="text"
-                    required
-                    placeholder="np. Anna Nowak"
-                    value={formOwnerName}
-                    onChange={(e) => setFormOwnerName(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="booking-dog"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Imię psa i rasa
-                  </label>
-                  <input
-                    id="booking-dog"
-                    type="text"
-                    required
-                    placeholder="np. Fafik, Pudel"
-                    value={formDogName}
-                    onChange={(e) => setFormDogName(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
-                  />
-                </div>
+              {/* Dane psa */}
+              <div>
+                <label
+                  htmlFor="booking-dog"
+                  className="block font-bold text-sm text-[#2d374a] mb-1"
+                >
+                  Imię psa i rasa
+                </label>
+                <input
+                  id="booking-dog"
+                  type="text"
+                  required
+                  placeholder="np. Fafik, Pudel"
+                  value={formDogName}
+                  onChange={(e) => setFormDogName(e.target.value)}
+                  className="input-brutal !min-h-[44px]"
+                />
               </div>
 
               <div>
