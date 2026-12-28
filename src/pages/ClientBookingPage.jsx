@@ -10,13 +10,12 @@ import {
   Lock,
   MessageSquare,
   Phone,
-  Scissors,
   Sparkles,
   User,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react'
-import { SERVICES } from '../constants/services'
+import { SERVICES, getServiceImage } from '../constants/services'
 import {
   createBooking,
   subscribeAvailableDays,
@@ -347,7 +346,11 @@ export default function ClientBookingPage() {
             </p>
             <ul className="space-y-2 text-base sm:text-lg font-semibold text-[#294156]">
               <li className="flex items-center gap-2.5">
-                <Scissors className="w-5 h-5 shrink-0 text-[#2d374a]" />
+                <img
+                  src={getServiceImage(confirmedBooking.serviceId, confirmedBooking.serviceName)}
+                  alt=""
+                  className="w-7 h-5 object-contain shrink-0"
+                />
                 <span>{confirmedBooking.serviceName}</span>
               </li>
               <li className="flex items-center gap-2.5">
@@ -485,8 +488,12 @@ export default function ClientBookingPage() {
                   <span className="font-title text-lg sm:text-xl text-[#2d374a] leading-snug">
                     {service.name}
                   </span>
-                  <span className="w-8 h-8 rounded-full bg-white border-2 border-[#2d374a] flex items-center justify-center shrink-0">
-                    <Scissors className="w-4 h-4 text-[#2d374a]" />
+                  <span className="w-16 h-12 sm:w-20 sm:h-14 rounded-2xl bg-white border-2 border-[#2d374a] flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                    <img
+                      src={service.image}
+                      alt={service.name}
+                      className="w-full h-full object-contain"
+                    />
                   </span>
                 </div>
 

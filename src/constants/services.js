@@ -1,3 +1,10 @@
+import dogS from '../assets/Sekcja_3/PIES_3.svg'
+import dogM from '../assets/Sekcja_3/PIES_5.svg'
+import dogL from '../assets/Sekcja_3/PIES_2.svg'
+import dogXL from '../assets/Sekcja_3/PIES_6.svg'
+import dogXXL from '../assets/Sekcja_3/PIES_8.svg'
+import dogTrimming from '../assets/Sekcja_3/PIES_4.svg'
+
 export const SERVICES = [
   {
     id: 'grooming-s',
@@ -6,6 +13,7 @@ export const SERVICES = [
     badge: 'Rozmiar S (do 5 kg)',
     durationMinutes: 150,
     durationLabel: '2h 30min',
+    image: dogS,
   },
   {
     id: 'grooming-m',
@@ -14,6 +22,7 @@ export const SERVICES = [
     badge: 'Rozmiar M (5–15 kg)',
     durationMinutes: 180,
     durationLabel: '3h',
+    image: dogM,
   },
   {
     id: 'grooming-l',
@@ -22,6 +31,7 @@ export const SERVICES = [
     badge: 'Rozmiar L (15–25 kg)',
     durationMinutes: 210,
     durationLabel: '3h 30min',
+    image: dogL,
   },
   {
     id: 'grooming-xl',
@@ -30,6 +40,7 @@ export const SERVICES = [
     badge: 'Rozmiar XL (25–40 kg)',
     durationMinutes: 240,
     durationLabel: '4h',
+    image: dogXL,
   },
   {
     id: 'grooming-xxl',
@@ -38,6 +49,7 @@ export const SERVICES = [
     badge: 'Rozmiar XXL (powyżej 40 kg)',
     durationMinutes: 270,
     durationLabel: '4h 30min',
+    image: dogXXL,
   },
   {
     id: 'trimming',
@@ -46,5 +58,13 @@ export const SERVICES = [
     badge: 'Pielęgnacja specjalistyczna',
     durationMinutes: 180,
     durationLabel: '3h',
+    image: dogTrimming,
   },
 ]
+
+export function getServiceImage(serviceId, serviceName) {
+  const match = SERVICES.find(
+    (s) => (serviceId && s.id === serviceId) || (serviceName && s.name === serviceName),
+  )
+  return match?.image || dogS
+}
