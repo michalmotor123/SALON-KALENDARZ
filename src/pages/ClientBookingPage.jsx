@@ -25,11 +25,29 @@ import {
 import {
   formatDurationLabel,
   formatPolishDate,
-  generateAvailableSlots,
+  getDayEffectiveStatus,
   getTodayDateStr,
 } from '../utils/slots'
 
 const WEEKDAYS_PL = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
+
+const CLIENT_DAY_STYLES = {
+  available:
+    'bg-emerald-200 border-[#2d374a] shadow-[3px_3px_0_#2d374a] hover:bg-emerald-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
+  partial:
+    'bg-amber-200 border-[#2d374a] shadow-[3px_3px_0_#2d374a] hover:bg-amber-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
+  full:
+    'bg-rose-200/85 border-[#ed254f] text-[#2d374a]/75 cursor-not-allowed',
+  closed:
+    'bg-gray-100 border-[#2d374a]/20 text-[#2d374a]/35 cursor-not-allowed',
+}
+
+const CLIENT_STATUS_TEXT = {
+  available: 'Dostępny',
+  partial: 'Ostatnie miejsca',
+  full: 'Brak miejsc',
+  closed: 'Niedostępny',
+}
 
 function formatSlotsCountLabel(count) {
   if (count === 1) return '1 wolny'
@@ -102,56 +120,75 @@ export default function ClientBookingPage() {
   const [viewMonth, setViewMonth] = useState(currentMonth)
   const [hasNavigatedMonth, setHasNavigatedMonth] = useState(false)
 
-  // Tylko dni od dzisiaj w górę, które udostępnił administrator
-  // i w których zmieści się wybrana usługa w ciągłym wolnym okienku
-  const upcomingDays = useMemo(() => {
-    if (!selectedService) return []
-
-    return availableDays
-      .filter((d) => d.date >= todayStr && d.active !== false)
-      .map((day) => {
-        const dayBookings = bookings.filter((b) => b.date === day.date)
-        const slots = generateAvailableSlots(
-          day,
-          dayBookings,
-          selectedService.durationMinutes,
-          30
-        )
-        return {
-          ...day,
-          slots,
-        }
-      })
-      .filter((day) => day.slots.length > 0)
-  }, [availableDays, bookings, todayStr, selectedService])
-
-  const upcomingDaysMap = useMemo(() => {
+  const availableMap = useMemo(() => {
     const map = new Map()
-    upcomingDays.forEach((d) => {
-      map.set(d.date, d)
+    availableDays.forEach((d) => map.set(d.date, d))
+    return map
+  }, [availableDays])
+
+  const bookingsByDateMap = useMemo(() => {
+    const map = new Map()
+    bookings.forEach((b) => {
+      const list = map.get(b.date) || []
+      list.push(b)
+      map.set(b.date, list)
     })
     return map
-  }, [upcomingDays])
+  }, [bookings])
+
+  const effectiveDuration = selectedService ? selectedService.durationMinutes : 150
+
+  // Mapa statusów dla każdego otwartego dnia od dzisiaj w górę
+  const dayStatusMap = useMemo(() => {
+    const map = new Map()
+    availableDays.forEach((day) => {
+      const dayBookings = bookingsByDateMap.get(day.date) || []
+      const info = getDayEffectiveStatus({
+        dateStr: day.date,
+        dayConfig: day,
+        dayBookings,
+        serviceDurationMinutes: effectiveDuration,
+        todayStr,
+        ignorePast: false,
+      })
+      map.set(day.date, { ...day, ...info })
+    })
+    return map
+  }, [availableDays, bookingsByDateMap, effectiveDuration, todayStr])
+
+  // Dni klikalne (zielone lub żółte) od dzisiaj w górę
+  const clickableUpcomingDays = useMemo(() => {
+    return Array.from(dayStatusMap.values())
+      .filter(
+        (d) =>
+          d.date >= todayStr &&
+          (d.status === 'available' || d.status === 'partial')
+      )
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }, [dayStatusMap, todayStr])
 
   const viewedMonthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`
 
   const availableInViewedMonth = useMemo(
-    () => upcomingDays.filter((d) => d.date.startsWith(viewedMonthPrefix)),
-    [upcomingDays, viewedMonthPrefix]
+    () =>
+      clickableUpcomingDays.filter((d) =>
+        d.date.startsWith(viewedMonthPrefix)
+      ),
+    [clickableUpcomingDays, viewedMonthPrefix]
   )
 
-  // Jeśli w bieżącym miesiącu nie ma wolnych dni, automatycznie przeskocz do pierwszego miesiąca z dostępnymi terminami
+  // Jeśli w bieżącym miesiącu nie ma klikalnych dni, przeskocz do najbliższego miesiąca z dostępnymi terminami
   useEffect(() => {
-    if (hasNavigatedMonth || upcomingDays.length === 0) return
-    const hasInViewed = upcomingDays.some((d) =>
+    if (hasNavigatedMonth || clickableUpcomingDays.length === 0) return
+    const hasInViewed = clickableUpcomingDays.some((d) =>
       d.date.startsWith(viewedMonthPrefix)
     )
     if (!hasInViewed) {
-      const [y, m] = upcomingDays[0].date.split('-').map(Number)
+      const [y, m] = clickableUpcomingDays[0].date.split('-').map(Number)
       setViewYear(y)
       setViewMonth(m - 1)
     }
-  }, [hasNavigatedMonth, upcomingDays, viewedMonthPrefix])
+  }, [hasNavigatedMonth, clickableUpcomingDays, viewedMonthPrefix])
 
   const monthCells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)
@@ -208,17 +245,20 @@ export default function ClientBookingPage() {
     setHasNavigatedMonth(true)
   }
 
-  // Jeśli wybrany dzień zniknął (np. admin go odznaczył), wyczyść wybór
+  // Jeśli wybrany dzień zniknął lub zmienił kolor na czerwony/szary, wyczyść wybór
   useEffect(() => {
-    if (selectedDate && !upcomingDays.some((d) => d.date === selectedDate)) {
+    if (
+      selectedDate &&
+      !clickableUpcomingDays.some((d) => d.date === selectedDate)
+    ) {
       setSelectedDate(null)
       setSelectedSlot(null)
     }
-  }, [upcomingDays, selectedDate])
+  }, [clickableUpcomingDays, selectedDate])
 
   const activeDay = useMemo(
-    () => upcomingDays.find((d) => d.date === selectedDate) || null,
-    [upcomingDays, selectedDate]
+    () => clickableUpcomingDays.find((d) => d.date === selectedDate) || null,
+    [clickableUpcomingDays, selectedDate]
   )
 
   // Jeśli wybrana godzina została właśnie zajęta przez kogoś innego na żywo (onSnapshot), odznacz ją
@@ -276,6 +316,7 @@ export default function ClientBookingPage() {
     try {
       await createBooking({
         date: activeDay.date,
+        serviceId: selectedService.id,
         serviceName: selectedService.name,
         startTime: selectedSlot.startTime,
         time: selectedSlot.startTime,
@@ -284,6 +325,7 @@ export default function ClientBookingPage() {
         ownerName,
         dogName,
         phone,
+        source: 'Online',
         notes,
       })
 
@@ -515,204 +557,224 @@ export default function ClientBookingPage() {
         </p>
       </section>
 
-      {/* KROK 2: Wybór dnia (widoczny dopiero po wyborze usługi) */}
-      {selectedService && (
-        <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="w-9 h-9 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center font-title text-lg text-[#2d374a]">
-              2
-            </span>
-            <div>
-              <h2 className="font-title text-2xl text-[#2d374a] leading-none">
-                Wybierz dzień
-              </h2>
-              <p className="font-hand text-lg text-[#294156]">
-                Dni z wolnym okienkiem na: {selectedService.name} ({selectedService.durationLabel})
-              </p>
+      {/* KROK 2: Kalendarz miesięczny (zawsze widoczny) */}
+      <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
+        <div className="flex items-center gap-3 mb-5">
+          <span className="w-9 h-9 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center font-title text-lg text-[#2d374a]">
+            2
+          </span>
+          <div>
+            <h2 className="font-title text-2xl text-[#2d374a] leading-none">
+              Kalendarz dostępności
+            </h2>
+            <p className="font-hand text-lg text-[#294156]">
+              {selectedService
+                ? `Dostępność dla: ${selectedService.name} (${selectedService.durationLabel})`
+                : 'Wybierz zielony lub żółty dzień (wybór usługi powyżej dopasuje dostępne okienka)'}
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="space-y-4">
+            <div className="h-11 rounded-[16px] bg-[#f9f9f9] border-2 border-[#2d374a]/20 animate-pulse" />
+            <div className="grid grid-cols-7 gap-2">
+              {Array.from({ length: 28 }).map((_, n) => (
+                <div
+                  key={n}
+                  className="h-14 sm:h-16 rounded-[12px] bg-[#f9f9f9] border-2 border-[#2d374a]/20 animate-pulse"
+                />
+              ))}
             </div>
           </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Nawigacja miesiąca */}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                disabled={isCurrentMonth}
+                aria-label="Poprzedni miesiąc"
+                className={`inline-flex items-center gap-1 px-3 sm:px-4 h-11 rounded-full border-2 border-[#2d374a] font-bold text-xs sm:text-sm transition-all ${
+                  isCurrentMonth
+                    ? 'bg-gray-100 opacity-40 cursor-not-allowed text-[#2d374a]'
+                    : 'bg-[#e6c6db] shadow-[3px_3px_0_#2d374a] cursor-pointer active:translate-y-0.5 text-[#2d374a]'
+                }`}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Poprzedni</span>
+              </button>
 
-          {loading ? (
-            <div className="space-y-4">
-              <div className="h-11 rounded-[16px] bg-[#f9f9f9] border-2 border-[#2d374a]/20 animate-pulse" />
-              <div className="grid grid-cols-7 gap-2">
-                {Array.from({ length: 28 }).map((_, n) => (
+              <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] capitalize text-center">
+                {monthTitle}
+              </h3>
+
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                aria-label="Następny miesiąc"
+                className="inline-flex items-center gap-1 px-3 sm:px-4 h-11 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer active:translate-y-0.5 transition-all"
+              >
+                <span className="hidden sm:inline">Następny</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Siatka kalendarza */}
+            <div>
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
+                {WEEKDAYS_PL.map((wd) => (
                   <div
-                    key={n}
-                    className="h-14 sm:h-16 rounded-[12px] bg-[#f9f9f9] border-2 border-[#2d374a]/20 animate-pulse"
-                  />
+                    key={wd}
+                    className="text-xs sm:text-sm font-bold text-[#294156] py-1"
+                  >
+                    {wd}
+                  </div>
                 ))}
               </div>
-            </div>
-          ) : upcomingDays.length === 0 ? (
-            <div className="bg-[#c2e8fb] speech-bubble border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] p-5 text-center">
-              <Sparkles className="w-7 h-7 mx-auto mb-2 text-[#2d374a]" />
-              <p className="font-bold text-lg text-[#2d374a]">
-                Brak wolnych dni dla wybranej usługi ({selectedService.durationLabel}).
-              </p>
-              <p className="text-sm text-[#294156] mt-1">
-                Zajrzyj wkrótce lub sprawdź inną usługę — nowe terminy pojawiają się na bieżąco!
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Nawigacja miesiąca */}
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  disabled={isCurrentMonth}
-                  aria-label="Poprzedni miesiąc"
-                  className={`w-11 h-11 rounded-full border-2 border-[#2d374a] flex items-center justify-center transition-all ${
-                    isCurrentMonth
-                      ? 'bg-gray-100 opacity-40 cursor-not-allowed'
-                      : 'bg-[#e6c6db] shadow-[3px_3px_0_#2d374a] cursor-pointer active:translate-y-0.5'
-                  }`}
-                >
-                  <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
-                </button>
 
-                <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] capitalize text-center">
-                  {monthTitle}
-                </h3>
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                {monthCells.map((cell, idx) => {
+                  if (!cell) {
+                    return (
+                      <div
+                        key={`empty-${idx}`}
+                        className="min-h-[54px] sm:min-h-[68px]"
+                      />
+                    )
+                  }
 
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  aria-label="Następny miesiąc"
-                  className="w-11 h-11 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5 transition-all"
-                >
-                  <ChevronRight className="w-5 h-5 text-[#2d374a]" />
-                </button>
-              </div>
+                  const dayInfo = dayStatusMap.get(cell.dateStr)
+                  const status = dayInfo ? dayInfo.status : 'closed'
+                  const isClickable =
+                    status === 'available' || status === 'partial'
+                  const isSelected = selectedDate === cell.dateStr
+                  const isToday = cell.dateStr === todayStr
+                  const freeCount = dayInfo ? dayInfo.slots.length : 0
 
-              {/* Siatka kalendarza */}
-              <div>
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
-                  {WEEKDAYS_PL.map((wd) => (
-                    <div
-                      key={wd}
-                      className="text-xs sm:text-sm font-bold text-[#294156] py-1"
+                  return (
+                    <button
+                      key={cell.dateStr}
+                      type="button"
+                      disabled={!isClickable}
+                      onClick={() => handleSelectDay(cell.dateStr)}
+                      aria-label={`${formatPolishDate(cell.dateStr)} — ${
+                        CLIENT_STATUS_TEXT[status]
+                      }${isClickable ? ` (${formatSlotsCountLabel(freeCount)})` : ''}`}
+                      className={`relative min-h-[54px] sm:min-h-[68px] rounded-[12px] border-2 flex flex-col items-center justify-center p-1 transition-all select-none ${
+                        isSelected
+                          ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5 ring-2 ring-[#2d374a]/30 cursor-pointer text-[#2d374a]'
+                          : CLIENT_DAY_STYLES[status]
+                      }`}
                     >
-                      {wd}
-                    </div>
-                  ))}
-                </div>
+                      <span className="font-title text-base sm:text-xl leading-none">
+                        {cell.day}
+                      </span>
 
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                  {monthCells.map((cell, idx) => {
-                    if (!cell) {
-                      return (
-                        <div
-                          key={`empty-${idx}`}
-                          className="min-h-[54px] sm:min-h-[68px]"
-                        />
-                      )
-                    }
-
-                    const availableDay = upcomingDaysMap.get(cell.dateStr)
-                    const isAvailable = Boolean(availableDay)
-                    const isSelected = selectedDate === cell.dateStr
-                    const isPast = cell.dateStr < todayStr
-                    const isToday = cell.dateStr === todayStr
-                    const freeCount = availableDay ? availableDay.slots.length : 0
-
-                    return (
-                      <button
-                        key={cell.dateStr}
-                        type="button"
-                        disabled={!isAvailable}
-                        onClick={() => handleSelectDay(cell.dateStr)}
-                        aria-label={
-                          isAvailable
-                            ? `${formatPolishDate(cell.dateStr)} — ${formatSlotsCountLabel(freeCount)}`
-                            : `${formatPolishDate(cell.dateStr)} — brak wolnych terminów`
-                        }
-                        className={`relative min-h-[54px] sm:min-h-[68px] rounded-[12px] border-2 flex flex-col items-center justify-center p-1 transition-all select-none ${
-                          isSelected
-                            ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5 cursor-pointer'
-                            : isAvailable
-                            ? 'bg-[#b0ddd3] border-[#2d374a] shadow-[3px_3px_0_#2d374a] hover:bg-[#c2e8fb]/70 hover:-translate-y-0.5 cursor-pointer'
-                            : isPast
-                            ? 'bg-gray-100/80 border-[#2d374a]/15 text-[#2d374a]/30 cursor-not-allowed'
-                            : 'bg-[#f9f9f9] border-[#2d374a]/20 text-[#2d374a]/35 cursor-not-allowed'
-                        }`}
-                      >
-                        <span
-                          className={`font-title text-base sm:text-xl leading-none ${
-                            isAvailable || isSelected
-                              ? 'text-[#2d374a]'
-                              : 'text-[#2d374a]/35'
-                          }`}
-                        >
-                          {cell.day}
-                        </span>
-
-                        {isAvailable && (
-                          <span className="mt-1 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-white/85 border border-[#2d374a] text-[10px] sm:text-[11px] font-extrabold text-[#2d374a] leading-none">
-                            <span className="sm:hidden">{freeCount}</span>
-                            <span className="hidden sm:inline">
-                              {formatSlotsCountLabel(freeCount)}
-                            </span>
+                      {isClickable && (
+                        <span className="mt-1 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-white/85 border border-[#2d374a] text-[10px] sm:text-[11px] font-extrabold text-[#2d374a] leading-none">
+                          <span className="sm:hidden">{freeCount}</span>
+                          <span className="hidden sm:inline">
+                            {formatSlotsCountLabel(freeCount)}
                           </span>
-                        )}
+                        </span>
+                      )}
 
-                        {isToday && (
-                          <span
-                            title="Dzisiaj"
-                            className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#f3e206] border border-[#2d374a]"
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+                      {status === 'full' && (
+                        <span className="mt-1 text-[9px] sm:text-[10px] font-extrabold text-[#ed254f] leading-none hidden sm:inline">
+                          Brak
+                        </span>
+                      )}
 
-              {/* Informacja, gdy w oglądanym miesiącu brak wolnych dni */}
-              {availableInViewedMonth.length === 0 && (
-                <div className="bg-[#c2e8fb]/60 border-2 border-[#2d374a] rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-sm sm:text-base font-semibold text-[#2d374a]">
-                    W tym miesiącu nie ma już wolnych terminów dla wybranej usługi.
-                  </p>
-                  {(() => {
-                    const nextDay =
-                      upcomingDays.find((d) => d.date > viewedMonthPrefix) ||
-                      upcomingDays[0]
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => jumpToMonthOfDate(nextDay.date)}
-                        className="btn-secondary shrink-0 text-sm !min-h-[40px] px-4"
-                      >
-                        Pokaż najbliższy wolny miesiąc
-                      </button>
-                    )
-                  })()}
-                </div>
-              )}
-
-              {/* Legenda */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm font-semibold text-[#294156]">
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-[5px] bg-[#b0ddd3] border-2 border-[#2d374a] inline-block" />
-                  <span>Dostępny dzień (kliknij, aby zobaczyć godziny)</span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-[5px] bg-[#c2e8fb] border-2 border-[#2d374a] inline-block" />
-                  <span>Wybrany dzień</span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-[5px] bg-[#f9f9f9] border-2 border-[#2d374a]/25 inline-block" />
-                  <span>Brak wolnych terminów</span>
-                </span>
+                      {isToday && (
+                        <span
+                          title="Dzisiaj"
+                          className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#2d374a]"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             </div>
-          )}
+
+            {/* Informacja, gdy brak klikalnych dni w oglądanym miesiącu */}
+            {clickableUpcomingDays.length === 0 ? (
+              <div className="bg-[#c2e8fb] speech-bubble border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] p-5 text-center">
+                <Sparkles className="w-7 h-7 mx-auto mb-2 text-[#2d374a]" />
+                <p className="font-bold text-lg text-[#2d374a]">
+                  {selectedService
+                    ? `Brak wolnych dni dla wybranej usługi (${selectedService.durationLabel}).`
+                    : 'Obecnie brak otwartych terminów w kalendarzu.'}
+                </p>
+                <p className="text-sm text-[#294156] mt-1">
+                  Zajrzyj wkrótce lub sprawdź inną usługę — nowe terminy pojawiają się na bieżąco!
+                </p>
+              </div>
+            ) : availableInViewedMonth.length === 0 ? (
+              <div className="bg-[#c2e8fb]/60 border-2 border-[#2d374a] rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-sm sm:text-base font-semibold text-[#2d374a]">
+                  W tym miesiącu nie ma już wolnych terminów
+                  {selectedService ? ' dla wybranej usługi' : ''}.
+                </p>
+                {(() => {
+                  const nextDay =
+                    clickableUpcomingDays.find(
+                      (d) => d.date > viewedMonthPrefix
+                    ) || clickableUpcomingDays[0]
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => jumpToMonthOfDate(nextDay.date)}
+                      className="btn-secondary shrink-0 text-sm !min-h-[40px] px-4"
+                    >
+                      Pokaż najbliższy wolny miesiąc
+                    </button>
+                  )
+                })()}
+              </div>
+            ) : null}
+
+            {/* Czytelna legenda pod kalendarzem */}
+            <div className="bg-[#f9f9f9] border-2 border-[#2d374a]/20 rounded-[14px] p-3.5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-[#294156]">
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-[5px] bg-emerald-200 border-2 border-[#2d374a] shrink-0" />
+                <span>Dostępny</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-[5px] bg-amber-200 border-2 border-[#2d374a] shrink-0" />
+                <span>Ostatnie miejsca</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-[5px] bg-rose-200 border-2 border-[#ed254f] shrink-0" />
+                <span>Brak wolnych miejsc</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-[5px] bg-gray-100 border-2 border-[#2d374a]/25 shrink-0" />
+                <span>Niedostępny</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 rounded-[5px] bg-[#c2e8fb] border-2 border-[#2d374a] shrink-0" />
+                <span>Wybrany dzień</span>
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* KROK 3: Wybór godziny */}
+      {activeDay && !selectedService && (
+        <section className="bg-[#f3e206]/45 rounded-[24px] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] p-5 sm:p-6 text-center space-y-2">
+          <p className="font-title text-xl text-[#2d374a]">
+            Wybrano: <span className="capitalize">{formatPolishDate(activeDay.date)}</span>
+          </p>
+          <p className="text-sm sm:text-base font-semibold text-[#294156]">
+            Wybierz usługę w Kroku 1 powyżej, aby zobaczyć dokładnie pasujące godziny wizyty.
+          </p>
         </section>
       )}
 
-      {/* KROK 3: Wybór godziny */}
       {selectedService && activeDay && (
         <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
           <div className="flex items-center gap-3 mb-5">

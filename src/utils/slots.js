@@ -112,3 +112,127 @@ export function generateAvailableSlots(
 
   return slots
 }
+
+/**
+ * Zwraca efektywny status dnia dla klienta:
+ * - 'available' (zielony)
+ * - 'partial' (żółty)
+ * - 'full' (czerwony)
+ * - 'closed' (szary)
+ */
+export function getDayEffectiveStatus({
+  dateStr,
+  dayConfig,
+  dayBookings = [],
+  serviceDurationMinutes = 150,
+  todayStr = getTodayDateStr(),
+  ignorePast = false,
+}) {
+  if (!dayConfig) {
+    return {
+      status: 'closed',
+      manualStatus: 'closed',
+      isOpen: false,
+      slots: [],
+    }
+  }
+
+  const isOpen =
+    typeof dayConfig.isOpen === 'boolean'
+      ? dayConfig.isOpen
+      : dayConfig.active !== false
+  const manualStatus = dayConfig.manualStatus || (isOpen ? 'auto' : 'closed')
+
+  if (!isOpen || manualStatus === 'closed') {
+    return {
+      status: 'closed',
+      manualStatus: 'closed',
+      isOpen: false,
+      slots: [],
+    }
+  }
+
+  if (!ignorePast && dateStr < todayStr) {
+    return {
+      status: 'closed',
+      manualStatus,
+      isOpen,
+      slots: [],
+    }
+  }
+
+  if (manualStatus === 'full') {
+    return {
+      status: 'full',
+      manualStatus,
+      isOpen,
+      slots: [],
+    }
+  }
+
+  const normalizedConfig = {
+    ...dayConfig,
+    date: dayConfig.date || dateStr,
+  }
+  const duration = Number(serviceDurationMinutes) || 150
+  const slots = generateAvailableSlots(normalizedConfig, dayBookings, duration, 30)
+
+  if (slots.length === 0) {
+    return {
+      status: 'full',
+      manualStatus,
+      isOpen,
+      slots: [],
+    }
+  }
+
+  if (manualStatus === 'available') {
+    return {
+      status: 'available',
+      manualStatus,
+      isOpen,
+      slots,
+    }
+  }
+
+  if (manualStatus === 'partial') {
+    return {
+      status: 'partial',
+      manualStatus,
+      isOpen,
+      slots,
+    }
+  }
+
+  // manualStatus === 'auto': jeśli są już jakieś wizyty w tym dniu -> 'partial', inaczej 'available'
+  const hasAnyBooking = dayBookings.length > 0
+  return {
+    status: hasAnyBooking ? 'partial' : 'available',
+    manualStatus,
+    isOpen,
+    slots,
+  }
+}
+
+/**
+ * Zwraca listę wizyt z danego dnia, które czasowo nachodzą na podany przedział [startTime, endTime].
+ */
+export function findOverlappingBookings(
+  dayBookings = [],
+  startTime,
+  endTime,
+  excludeBookingId = null
+) {
+  const startMin = timeToMinutes(startTime)
+  const endMin = timeToMinutes(endTime)
+  if (endMin <= startMin) return []
+
+  return dayBookings.filter((b) => {
+    if (excludeBookingId && b.id === excludeBookingId) return false
+    const bStart = timeToMinutes(b.startTime || b.time)
+    const bEnd = b.endTime
+      ? timeToMinutes(b.endTime)
+      : bStart + (Number(b.durationMinutes) || 150)
+    return startMin < bEnd && endMin > bStart
+  })
+}

@@ -1,4 +1,5 @@
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -8,6 +9,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -58,19 +60,28 @@ export function subscribeBookings(callback, onError) {
 
 export async function saveAvailableDay({
   date,
+  isOpen,
   startTime,
   endTime,
-  slotDurationMinutes,
+  manualStatus = 'auto',
 }) {
   const ref = doc(db, AVAILABLE_DAYS_COL, date)
-  await setDoc(ref, {
-    date,
-    startTime,
-    endTime,
-    slotDurationMinutes: Number(slotDurationMinutes) || 150,
-    active: true,
-    updatedAt: serverTimestamp(),
-  })
+  const effectiveIsOpen =
+    typeof isOpen === 'boolean' ? isOpen : manualStatus !== 'closed'
+
+  await setDoc(
+    ref,
+    {
+      date,
+      isOpen: effectiveIsOpen,
+      active: effectiveIsOpen,
+      startTime: startTime || '09:00',
+      endTime: endTime || '17:00',
+      manualStatus,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
 }
 
 export async function removeAvailableDay(date) {
@@ -80,6 +91,7 @@ export async function removeAvailableDay(date) {
 
 export async function createBooking({
   date,
+  serviceId = '',
   serviceName,
   startTime,
   time,
@@ -88,6 +100,7 @@ export async function createBooking({
   ownerName = '',
   dogName,
   phone,
+  source = 'Online',
   notes = '',
 }) {
   const effectiveStartTime = startTime || time
@@ -101,6 +114,15 @@ export async function createBooking({
       throw new Error('Wybrany dzień nie jest już dostępny.')
     }
 
+    const dayData = daySnap.data()
+    const isOpen =
+      typeof dayData.isOpen === 'boolean'
+        ? dayData.isOpen
+        : dayData.active !== false
+    if (!isOpen || dayData.manualStatus === 'closed' || dayData.manualStatus === 'full') {
+      throw new Error('Wybrany dzień nie jest już dostępny do rezerwacji online.')
+    }
+
     const existingBooking = await transaction.get(bookingRef)
     if (existingBooking.exists()) {
       throw new Error('Ta godzina została właśnie zajęta przez kogoś innego.')
@@ -108,6 +130,7 @@ export async function createBooking({
 
     transaction.set(bookingRef, {
       date,
+      serviceId: (serviceId || '').trim(),
       serviceName: (serviceName || '').trim(),
       time: effectiveStartTime,
       startTime: effectiveStartTime,
@@ -116,12 +139,78 @@ export async function createBooking({
       ownerName: ownerName.trim(),
       dogName: dogName.trim(),
       phone: phone.trim(),
+      source,
       notes: notes.trim(),
       createdAt: serverTimestamp(),
     })
   })
 
   return safeId
+}
+
+export async function createAdminBooking({
+  date,
+  serviceId = '',
+  serviceName,
+  startTime,
+  endTime,
+  durationMinutes,
+  ownerName = '',
+  dogName,
+  phone,
+  source = 'Telefon',
+  notes = '',
+}) {
+  const docRef = await addDoc(collection(db, BOOKINGS_COL), {
+    date,
+    serviceId: (serviceId || '').trim(),
+    serviceName: (serviceName || '').trim(),
+    time: startTime,
+    startTime,
+    endTime,
+    durationMinutes: Number(durationMinutes) || 150,
+    ownerName: ownerName.trim(),
+    dogName: dogName.trim(),
+    phone: phone.trim(),
+    source,
+    notes: notes.trim(),
+    createdAt: serverTimestamp(),
+  })
+  return docRef.id
+}
+
+export async function updateAdminBooking(
+  bookingId,
+  {
+    date,
+    serviceId = '',
+    serviceName,
+    startTime,
+    endTime,
+    durationMinutes,
+    ownerName = '',
+    dogName,
+    phone,
+    source = 'Telefon',
+    notes = '',
+  }
+) {
+  const ref = doc(db, BOOKINGS_COL, bookingId)
+  await updateDoc(ref, {
+    date,
+    serviceId: (serviceId || '').trim(),
+    serviceName: (serviceName || '').trim(),
+    time: startTime,
+    startTime,
+    endTime,
+    durationMinutes: Number(durationMinutes) || 150,
+    ownerName: ownerName.trim(),
+    dogName: dogName.trim(),
+    phone: phone.trim(),
+    source,
+    notes: notes.trim(),
+    updatedAt: serverTimestamp(),
+  })
 }
 
 export async function deleteBooking(bookingId) {

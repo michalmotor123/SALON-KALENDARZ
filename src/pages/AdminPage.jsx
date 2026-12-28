@@ -1,48 +1,136 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AlertCircle,
+  AlertTriangle,
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Dog,
+  Edit3,
+  Lock,
+  LogOut,
+  MessageSquare,
+  Phone,
+  Plus,
+  Scissors,
+  SlidersHorizontal,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react'
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth'
-import {
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Dog,
-  Lock,
-  LogOut,
-  Phone,
-  Scissors,
-  Trash2,
-  User,
-  MessageSquare,
-  AlertCircle,
-  Check,
-} from 'lucide-react'
 import { auth } from '../firebase'
+import { SERVICES } from '../constants/services'
 import {
+  createAdminBooking,
   deleteBooking,
-  removeAvailableDay,
   saveAvailableDay,
   subscribeAvailableDays,
   subscribeBookings,
+  updateAdminBooking,
 } from '../services/bookingService'
 import {
-  formatDurationLabel,
+  findOverlappingBookings,
   formatPolishDate,
+  getDayEffectiveStatus,
   getTodayDateStr,
+  minutesToTime,
+  timeToMinutes,
 } from '../utils/slots'
 
-const DURATION_PRESETS = [
-  { label: '1 godz.', minutes: 60 },
-  { label: '1,5 godz.', minutes: 90 },
-  { label: '2 godz.', minutes: 120 },
-  { label: '2,5 godz.', minutes: 150 },
-  { label: '3 godz.', minutes: 180 },
+const WEEKDAYS_PL = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
+
+const MANUAL_STATUS_OPTIONS = [
+  {
+    value: 'auto',
+    label: 'Auto',
+    hint: 'Wylicza się z godzin i wizyt',
+    dotClass: 'bg-[#c2e8fb]',
+    activeBg: 'bg-[#c2e8fb]',
+  },
+  {
+    value: 'available',
+    label: 'Dostępny',
+    hint: 'Zielony dla klientów',
+    dotClass: 'bg-emerald-500',
+    activeBg: 'bg-[#b0ddd3]',
+  },
+  {
+    value: 'partial',
+    label: 'Częściowo zajęty',
+    hint: 'Żółty dla klientów',
+    dotClass: 'bg-amber-400',
+    activeBg: 'bg-[#f3e206]',
+  },
+  {
+    value: 'full',
+    label: 'Brak miejsc',
+    hint: 'Czerwony dla klientów',
+    dotClass: 'bg-[#ed254f]',
+    activeBg: 'bg-[#ed254f] text-white',
+  },
+  {
+    value: 'closed',
+    label: 'Zamknięte',
+    hint: 'Szary / niedostępny online',
+    dotClass: 'bg-gray-400',
+    activeBg: 'bg-gray-200',
+  },
 ]
 
-const WEEKDAYS_PL = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
+const BOOKING_SOURCES = ['Telefon', 'SMS', 'Inna platforma', 'Online']
+
+const SOURCE_BADGE_STYLES = {
+  Online: 'bg-[#b0ddd3] text-[#2d374a]',
+  Telefon: 'bg-[#c2e8fb] text-[#2d374a]',
+  SMS: 'bg-[#f3e206] text-[#2d374a]',
+  'Inna platforma': 'bg-[#e6c6db] text-[#2d374a]',
+}
+
+const STATUS_DOT_STYLES = {
+  available: 'bg-emerald-500',
+  partial: 'bg-amber-400',
+  full: 'bg-[#ed254f]',
+  closed: 'bg-gray-300',
+}
+
+const STATUS_BORDER_STYLES = {
+  available: 'border-emerald-600 bg-emerald-50/70',
+  partial: 'border-amber-500 bg-amber-50/80',
+  full: 'border-[#ed254f] bg-rose-50/80',
+  closed: 'border-[#2d374a]/25 bg-[#f9f9f9]',
+}
+
+const STATUS_LABEL_PL = {
+  available: 'Dostępny (zielony)',
+  partial: 'Częściowo zajęty (żółty)',
+  full: 'Brak miejsc (czerwony)',
+  closed: 'Zamknięte (szary)',
+}
+
+function getServiceShortLabel(service) {
+  if (service.id === 'trimming') return 'Trymowanie'
+  const match = service.badge.match(/Rozmiar\s+[A-Z]+/)
+  return match ? match[0] : service.badge
+}
+
+function findServiceForBooking(booking) {
+  if (booking.serviceId) {
+    const byId = SERVICES.find((s) => s.id === booking.serviceId)
+    if (byId) return byId
+  }
+  if (booking.serviceName) {
+    const byName = SERVICES.find((s) => s.name === booking.serviceName)
+    if (byName) return byName
+  }
+  return SERVICES[0]
+}
 
 export default function AdminPage() {
   const [user, setUser] = useState(null)
@@ -59,20 +147,42 @@ export default function AdminPage() {
   const [bookings, setBookings] = useState([])
   const [adminError, setAdminError] = useState('')
 
-  // Kalendarz miesiąca
-  const now = new Date()
-  const [viewYear, setViewYear] = useState(now.getFullYear())
-  const [viewMonth, setViewMonth] = useState(now.getMonth()) // 0-11
+  const todayStr = getTodayDateStr()
+  const [todayYear, todayMonth] = todayStr.split('-').map(Number)
 
-  // Domyślne ustawienia dla klikanych dni
-  const [startTime, setStartTime] = useState('09:00')
-  const [endTime, setEndTime] = useState('17:00')
-  const [slotDurationMinutes, setSlotDurationMinutes] = useState(150) // 2.5h domyślnie
-  const [busyDate, setBusyDate] = useState(null)
+  // Kalendarz miesiąca i wybrany dzień
+  const [viewYear, setViewYear] = useState(todayYear)
+  const [viewMonth, setViewMonth] = useState(todayMonth - 1)
+  const [selectedDate, setSelectedDate] = useState(todayStr)
 
-  // Potwierdzenie usunięcia wizyty
+  // Ustawienia dostępności wybranego dnia
+  const [dayStartTime, setDayStartTime] = useState('09:00')
+  const [dayEndTime, setDayEndTime] = useState('17:00')
+  const [dayManualStatus, setDayManualStatus] = useState('closed')
+  const [savingDay, setSavingDay] = useState(false)
+  const [daySavedMsg, setDaySavedMsg] = useState('')
+  const [showDaySettings, setShowDaySettings] = useState(true)
+
+  // Usuwanie wizyty
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
+
+  // Modal dodawania / edycji wizyty
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingBookingId, setEditingBookingId] = useState(null)
+  const [formServiceId, setFormServiceId] = useState(SERVICES[0].id)
+  const [formDate, setFormDate] = useState(todayStr)
+  const [formStartTime, setFormStartTime] = useState('10:00')
+  const [formEndTime, setFormEndTime] = useState('12:30')
+  const [formOwnerName, setFormOwnerName] = useState('')
+  const [formDogName, setFormDogName] = useState('')
+  const [formPhone, setFormPhone] = useState('')
+  const [formSource, setFormSource] = useState('Telefon')
+  const [formNotes, setFormNotes] = useState('')
+  const [formError, setFormError] = useState('')
+  const [savingBooking, setSavingBooking] = useState(false)
+
+  const dayPanelRef = useRef(null)
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -101,42 +211,66 @@ export default function AdminPage() {
     }
   }, [user])
 
-  const handleLogin = async (e) => {
-    e.preventDefault()
-    setLoginError('')
-    setLoggingIn(true)
-    try {
-      await signInWithEmailAndPassword(auth, email.trim(), password)
-    } catch {
-      setLoginError('Nieprawidłowy e-mail lub hasło.')
-    } finally {
-      setLoggingIn(false)
-    }
-  }
-
-  const handleLogout = async () => {
-    await signOut(auth)
-  }
-
   const availableMap = useMemo(() => {
     const map = new Map()
     availableDays.forEach((d) => map.set(d.date, d))
     return map
   }, [availableDays])
 
-  const bookingsByDate = useMemo(() => {
+  const bookingsByDateMap = useMemo(() => {
     const map = new Map()
     bookings.forEach((b) => {
-      map.set(b.date, (map.get(b.date) || 0) + 1)
+      const list = map.get(b.date) || []
+      list.push(b)
+      map.set(b.date, list)
     })
     return map
   }, [bookings])
+
+  // Synchronizuj lokalny formularz dostępności dnia przy zmianie wybranego dnia lub danych z Firestore
+  const selectedDayConfig = availableMap.get(selectedDate)
+  useEffect(() => {
+    if (selectedDayConfig) {
+      const isOpen =
+        typeof selectedDayConfig.isOpen === 'boolean'
+          ? selectedDayConfig.isOpen
+          : selectedDayConfig.active !== false
+      const status =
+        selectedDayConfig.manualStatus || (isOpen ? 'auto' : 'closed')
+      setDayStartTime(selectedDayConfig.startTime || '09:00')
+      setDayEndTime(selectedDayConfig.endTime || '17:00')
+      setDayManualStatus(isOpen ? status : 'closed')
+    } else {
+      setDayStartTime('09:00')
+      setDayEndTime('17:00')
+      setDayManualStatus('closed')
+    }
+    setDaySavedMsg('')
+    setConfirmDeleteId(null)
+  }, [selectedDate, selectedDayConfig])
+
+  const selectedDayBookings = useMemo(
+    () => bookingsByDateMap.get(selectedDate) || [],
+    [bookingsByDateMap, selectedDate]
+  )
+
+  const selectedDayEffective = useMemo(
+    () =>
+      getDayEffectiveStatus({
+        dateStr: selectedDate,
+        dayConfig: selectedDayConfig,
+        dayBookings: selectedDayBookings,
+        serviceDurationMinutes: 150,
+        todayStr,
+        ignorePast: true,
+      }),
+    [selectedDate, selectedDayConfig, selectedDayBookings, todayStr]
+  )
 
   // Generowanie komórek miesiąca (Pn-Nd)
   const monthCells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
-    // getDay(): 0 = Nd, 1 = Pn ... 6 = Sb -> zamiana na Pn=0..Nd=6
     const startOffset = (firstDay.getDay() + 6) % 7
 
     const cells = []
@@ -177,25 +311,40 @@ export default function AdminPage() {
     }
   }
 
-  // Jednym dotknięciem zaznacz / odznacz dzień
-  const handleToggleDay = async (dateStr) => {
+  const handleSelectDay = (dateStr) => {
+    setSelectedDate(dateStr)
     setAdminError('')
-    setBusyDate(dateStr)
+    if (window.innerWidth < 768 && dayPanelRef.current) {
+      setTimeout(() => {
+        dayPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 60)
+    }
+  }
+
+  const handleSaveDayAvailability = async (overrideStatus = null) => {
+    const statusToSave = overrideStatus || dayManualStatus
+    if (timeToMinutes(dayEndTime) <= timeToMinutes(dayStartTime)) {
+      setAdminError('Godzina zakończenia pracy musi być późniejsza niż godzina rozpoczęcia.')
+      return
+    }
+    setAdminError('')
+    setSavingDay(true)
+    setDaySavedMsg('')
     try {
-      if (availableMap.has(dateStr)) {
-        await removeAvailableDay(dateStr)
-      } else {
-        await saveAvailableDay({
-          date: dateStr,
-          startTime,
-          endTime,
-          slotDurationMinutes,
-        })
-      }
+      await saveAvailableDay({
+        date: selectedDate,
+        isOpen: statusToSave !== 'closed',
+        startTime: dayStartTime,
+        endTime: dayEndTime,
+        manualStatus: statusToSave,
+      })
+      setDayManualStatus(statusToSave)
+      setDaySavedMsg('Zapisano dostępność')
+      setTimeout(() => setDaySavedMsg(''), 2500)
     } catch (err) {
-      setAdminError(err.message || 'Nie udało się zapisać zmian w kalendarzu.')
+      setAdminError(err.message || 'Nie udało się zapisać dostępności dnia.')
     } finally {
-      setBusyDate(null)
+      setSavingDay(false)
     }
   }
 
@@ -206,10 +355,166 @@ export default function AdminPage() {
       await deleteBooking(bookingId)
       setConfirmDeleteId(null)
     } catch (err) {
-      setAdminError(err.message || 'Nie udało się odwołać wizyty.')
+      setAdminError(err.message || 'Nie udało się usunąć wizyty.')
     } finally {
       setDeletingId(null)
     }
+  }
+
+  // Otwieranie modala dodawania / edycji
+  const openAddModal = () => {
+    const defaultService = SERVICES[0]
+    const defaultStart = '10:00'
+    const defaultEnd = minutesToTime(
+      timeToMinutes(defaultStart) + defaultService.durationMinutes
+    )
+    setEditingBookingId(null)
+    setFormServiceId(defaultService.id)
+    setFormDate(selectedDate)
+    setFormStartTime(defaultStart)
+    setFormEndTime(defaultEnd)
+    setFormOwnerName('')
+    setFormDogName('')
+    setFormPhone('')
+    setFormSource('Telefon')
+    setFormNotes('')
+    setFormError('')
+    setModalOpen(true)
+  }
+
+  const openEditModal = (booking) => {
+    const matchedService = findServiceForBooking(booking)
+    const start = booking.startTime || booking.time || '10:00'
+    const end =
+      booking.endTime ||
+      minutesToTime(
+        timeToMinutes(start) +
+          (Number(booking.durationMinutes) || matchedService.durationMinutes)
+      )
+    setEditingBookingId(booking.id)
+    setFormServiceId(matchedService.id)
+    setFormDate(booking.date)
+    setFormStartTime(start)
+    setFormEndTime(end)
+    setFormOwnerName(booking.ownerName || '')
+    setFormDogName(booking.dogName || '')
+    setFormPhone(booking.phone || '')
+    setFormSource(booking.source || 'Online')
+    setFormNotes(booking.notes || '')
+    setFormError('')
+    setModalOpen(true)
+  }
+
+  const handleFormServiceChange = (serviceId) => {
+    setFormServiceId(serviceId)
+    const service = SERVICES.find((s) => s.id === serviceId)
+    if (service && formStartTime) {
+      const startMin = timeToMinutes(formStartTime)
+      setFormEndTime(minutesToTime(startMin + service.durationMinutes))
+    }
+  }
+
+  const handleFormStartTimeChange = (newStart) => {
+    setFormStartTime(newStart)
+    const service = SERVICES.find((s) => s.id === formServiceId)
+    if (service && newStart && newStart.includes(':')) {
+      const startMin = timeToMinutes(newStart)
+      setFormEndTime(minutesToTime(startMin + service.durationMinutes))
+    }
+  }
+
+  // Sprawdzanie kolizji na żywo w modalu
+  const overlappingBookings = useMemo(() => {
+    if (!modalOpen || !formDate || !formStartTime || !formEndTime) return []
+    const dateBookings = bookingsByDateMap.get(formDate) || []
+    return findOverlappingBookings(
+      dateBookings,
+      formStartTime,
+      formEndTime,
+      editingBookingId
+    )
+  }, [
+    modalOpen,
+    formDate,
+    formStartTime,
+    formEndTime,
+    bookingsByDateMap,
+    editingBookingId,
+  ])
+
+  const handleSaveBooking = async (e) => {
+    e.preventDefault()
+    setFormError('')
+
+    const startMin = timeToMinutes(formStartTime)
+    const endMin = timeToMinutes(formEndTime)
+    if (!formDate) {
+      setFormError('Wybierz datę wizyty.')
+      return
+    }
+    if (endMin <= startMin) {
+      setFormError('Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.')
+      return
+    }
+    if (formOwnerName.trim().length < 2) {
+      setFormError('Wpisz imię i nazwisko klienta.')
+      return
+    }
+    if (formDogName.trim().length < 2) {
+      setFormError('Wpisz imię psa i rasę.')
+      return
+    }
+    if (formPhone.trim().length < 5) {
+      setFormError('Wpisz numer telefonu klienta.')
+      return
+    }
+
+    const service = SERVICES.find((s) => s.id === formServiceId) || SERVICES[0]
+    const payload = {
+      date: formDate,
+      serviceId: service.id,
+      serviceName: service.name,
+      startTime: formStartTime,
+      endTime: formEndTime,
+      durationMinutes: endMin - startMin,
+      ownerName: formOwnerName,
+      dogName: formDogName,
+      phone: formPhone,
+      source: formSource,
+      notes: formNotes,
+    }
+
+    setSavingBooking(true)
+    try {
+      if (editingBookingId) {
+        await updateAdminBooking(editingBookingId, payload)
+      } else {
+        await createAdminBooking(payload)
+      }
+      setSelectedDate(formDate)
+      setModalOpen(false)
+    } catch (err) {
+      setFormError(err.message || 'Nie udało się zapisać wizyty.')
+    } finally {
+      setSavingBooking(false)
+    }
+  }
+
+  const handleLogin = async (e) => {
+    e.preventDefault()
+    setLoginError('')
+    setLoggingIn(true)
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password)
+    } catch {
+      setLoginError('Nieprawidłowy e-mail lub hasło.')
+    } finally {
+      setLoggingIn(false)
+    }
+  }
+
+  const handleLogout = async () => {
+    await signOut(auth)
   }
 
   if (authLoading) {
@@ -232,7 +537,7 @@ export default function AdminPage() {
             Panel salonu
           </h1>
           <p className="font-hand text-xl text-[#294156] mb-6">
-            Zaloguj się, aby zarządzać terminami
+            Zaloguj się, aby otworzyć księgę wizyt
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -294,126 +599,57 @@ export default function AdminPage() {
     )
   }
 
-  const todayStr = getTodayDateStr()
-
   return (
-    <div className="space-y-8">
-      {/* Pasek powitalny admina */}
-      <div className="bg-white rounded-[24px] hard-shadow-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-title text-3xl text-[#2d374a] leading-none">
-            Panel Administratora
+    <div className="space-y-6">
+      {/* Pasek górny CRM */}
+      <div className="bg-white rounded-[22px] hard-shadow-md p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+            Księga Wizyt (CRM)
           </h1>
-          <p className="text-sm font-semibold text-[#294156] mt-1">
-            Zalogowano jako: {user.email}
+          <p className="text-xs sm:text-sm font-semibold text-[#294156] mt-1 truncate">
+            {user.email}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="btn-secondary !py-2 !px-5 !text-base self-start sm:self-auto"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Wyloguj</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="btn !py-2 !px-3.5 sm:!px-5 !text-sm sm:!text-base"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Dodaj wizytę</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Wyloguj"
+            className="btn-secondary !py-2 !px-3 !text-sm"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Wyloguj</span>
+          </button>
+        </div>
       </div>
 
       {adminError && (
-        <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center gap-3 font-semibold">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{adminError}</span>
+        <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span>{adminError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAdminError('')}
+            className="p-1 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* Sekcja 1: Ustawienia godzin + Kalendarz 1-dotknięciem */}
-      <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-7 space-y-6">
-        <div>
-          <h2 className="font-title text-2xl text-[#2d374a] flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-[#2d374a]" />
-            <span>Dostępne dni i godziny pracy</span>
-          </h2>
-          <p className="font-hand text-lg text-[#294156]">
-            Ustaw godziny oraz czas wizyty, a następnie dotknij dni w kalendarzu, aby je włączyć lub wyłączyć.
-          </p>
-        </div>
-
-        {/* Godziny od–do i czas trwania */}
-        <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[16px] p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div>
-              <label
-                htmlFor="start-time"
-                className="block font-bold text-sm text-[#2d374a] mb-1"
-              >
-                Praca od:
-              </label>
-              <input
-                id="start-time"
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="input-brutal"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="end-time"
-                className="block font-bold text-sm text-[#2d374a] mb-1"
-              >
-                Praca do:
-              </label>
-              <input
-                id="end-time"
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="input-brutal"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block font-bold text-sm text-[#2d374a] mb-2">
-              Czas trwania wizyty ({formatDurationLabel(slotDurationMinutes)}):
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {DURATION_PRESETS.map((preset) => {
-                const active = slotDurationMinutes === preset.minutes
-                return (
-                  <button
-                    key={preset.minutes}
-                    type="button"
-                    onClick={() => setSlotDurationMinutes(preset.minutes)}
-                    className={`px-3.5 py-2 rounded-[8px] border-2 border-[#2d374a] font-bold text-sm min-h-[44px] cursor-pointer transition-all ${
-                      active
-                        ? 'bg-[#c2e8fb] shadow-[2px_2px_0_#2d374a]'
-                        : 'bg-white hover:bg-[#e6c6db]/40'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                )
-              })}
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={15}
-                  max={480}
-                  step={15}
-                  aria-label="Własny czas w minutach"
-                  value={slotDurationMinutes}
-                  onChange={(e) =>
-                    setSlotDurationMinutes(Math.max(15, Number(e.target.value) || 60))
-                  }
-                  className="w-20 min-h-[44px] px-2.5 border-2 border-[#2d374a] rounded-[8px] bg-white font-bold text-center"
-                />
-                <span className="text-xs font-bold text-[#294156]">min</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Nawigacja miesiąca */}
+      {/* Sekcja 1: Kalendarz miesięczny */}
+      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -424,9 +660,14 @@ export default function AdminPage() {
             <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
           </button>
 
-          <h3 className="font-title text-2xl text-[#2d374a] capitalize">
-            {monthTitle}
-          </h3>
+          <div className="text-center">
+            <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] capitalize leading-none">
+              {monthTitle}
+            </h2>
+            <p className="text-xs font-semibold text-[#294156] mt-1">
+              Dotknij dzień, aby zobaczyć wizyty i ustawienia
+            </p>
+          </div>
 
           <button
             type="button"
@@ -440,7 +681,7 @@ export default function AdminPage() {
 
         {/* Siatka kalendarza */}
         <div>
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 text-center">
             {WEEKDAYS_PL.map((wd) => (
               <div
                 key={wd}
@@ -451,49 +692,64 @@ export default function AdminPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {monthCells.map((cell, idx) => {
               if (!cell) {
-                return <div key={`empty-${idx}`} className="min-h-[54px]" />
+                return <div key={`empty-${idx}`} className="min-h-[52px]" />
               }
 
               const dayConfig = availableMap.get(cell.dateStr)
-              const isEnabled = Boolean(dayConfig)
-              const isPast = cell.dateStr < todayStr
-              const isBusy = busyDate === cell.dateStr
-              const bookedCount = bookingsByDate.get(cell.dateStr) || 0
+              const dayBookings = bookingsByDateMap.get(cell.dateStr) || []
+              const bookedCount = dayBookings.length
+              const isSelected = selectedDate === cell.dateStr
+              const isToday = cell.dateStr === todayStr
+
+              const { status } = getDayEffectiveStatus({
+                dateStr: cell.dateStr,
+                dayConfig,
+                dayBookings,
+                serviceDurationMinutes: 150,
+                todayStr,
+                ignorePast: true,
+              })
 
               return (
                 <button
                   key={cell.dateStr}
                   type="button"
-                  disabled={isBusy}
-                  onClick={() => handleToggleDay(cell.dateStr)}
-                  className={`relative min-h-[56px] sm:min-h-[68px] rounded-[12px] border-2 border-[#2d374a] flex flex-col items-center justify-center p-1 cursor-pointer transition-all select-none ${
-                    isEnabled
-                      ? 'bg-[#b0ddd3] shadow-[3px_3px_0_#2d374a]'
-                      : isPast
-                      ? 'bg-gray-100 opacity-50'
-                      : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/50'
-                  } ${isBusy ? 'opacity-60' : ''}`}
+                  onClick={() => handleSelectDay(cell.dateStr)}
+                  className={`relative min-h-[54px] sm:min-h-[66px] rounded-[12px] border-2 flex flex-col items-center justify-center p-1 cursor-pointer transition-all select-none ${
+                    isSelected
+                      ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5 ring-2 ring-[#2d374a]/30'
+                      : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
+                  }`}
                 >
-                  <span className="font-title text-lg sm:text-xl text-[#2d374a] leading-none">
+                  <span
+                    className={`font-title text-base sm:text-xl leading-none ${
+                      isToday ? 'underline decoration-2' : ''
+                    } text-[#2d374a]`}
+                  >
                     {cell.day}
                   </span>
 
-                  {isEnabled && (
-                    <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] sm:text-xs font-bold text-[#2d374a]">
-                      <Check className="w-3 h-3" />
-                      <span className="hidden sm:inline">
-                        {dayConfig.startTime}
+                  {/* Kropka statusu widocznego dla klientów */}
+                  <div className="mt-1.5 flex items-center gap-1">
+                    <span
+                      title={STATUS_LABEL_PL[status]}
+                      className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] ${STATUS_DOT_STYLES[status]}`}
+                    />
+                    {isToday && (
+                      <span className="text-[9px] font-extrabold uppercase text-[#2d374a] hidden sm:inline">
+                        Dziś
                       </span>
-                    </span>
-                  )}
+                    )}
+                  </div>
 
+                  {/* Licznik wpisanych wizyt */}
                   {bookedCount > 0 && (
                     <span
-                      title={`${bookedCount} rezerwacje`}
-                      className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-[11px] font-bold flex items-center justify-center text-[#2d374a]"
+                      title={`Wizyty: ${bookedCount}`}
+                      className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#2d374a] text-white border border-white text-[11px] font-bold flex items-center justify-center shadow-sm"
                     >
                       {bookedCount}
                     </span>
@@ -503,118 +759,575 @@ export default function AdminPage() {
             })}
           </div>
         </div>
+
+        {/* Kompaktowa legenda statusów */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs font-semibold text-[#294156]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-[#2d374a]" />
+            Dostępny
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#2d374a]" />
+            Częściowo zajęty
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#ed254f] border border-[#2d374a]" />
+            Brak miejsc
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-gray-300 border border-[#2d374a]" />
+            Zamknięte
+          </span>
+        </div>
       </section>
 
-      {/* Sekcja 2: Lista zapisanych wizyt */}
-      <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
-        <div className="flex items-center justify-between gap-3 mb-5">
+      {/* Sekcja 2: Szczegółowy widok wybranego dnia */}
+      <section
+        ref={dayPanelRef}
+        className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
+      >
+        {/* Nagłówek dnia + przycisk Dodaj wizytę */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
           <div>
-            <h2 className="font-title text-2xl text-[#2d374a] leading-none">
-              Zapisane wizyty ({bookings.length})
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f9f9f9] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] ${
+                    STATUS_DOT_STYLES[selectedDayEffective.status]
+                  }`}
+                />
+                <span>Klient widzi: {STATUS_LABEL_PL[selectedDayEffective.status]}</span>
+              </span>
+            </div>
+            <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] capitalize leading-tight">
+              {formatPolishDate(selectedDate)}
             </h2>
-            <p className="font-hand text-lg text-[#294156]">
-              Posortowane chronologicznie od najbliższych
-            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="btn w-full sm:w-auto shrink-0"
+          >
+            <Plus className="w-5 h-5" />
+            <span>+ Dodaj wizytę</span>
+          </button>
         </div>
 
-        {bookings.length === 0 ? (
-          <div className="bg-[#c2e8fb] speech-bubble border-2 border-[#2d374a] p-5 text-center font-semibold text-[#294156]">
-            Brak zapisanych wizyt w bazie.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {bookings.map((booking) => {
-              const isConfirming = confirmDeleteId === booking.id
-              const isDeleting = deletingId === booking.id
+        {/* Sekcja dostępności dla klientów */}
+        <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[18px] p-4 space-y-4">
+          <button
+            type="button"
+            onClick={() => setShowDaySettings((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+          >
+            <span className="font-title text-lg sm:text-xl text-[#2d374a] flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5" />
+              <span>Dostępność dnia dla klientów</span>
+            </span>
+            <span className="text-xs font-bold text-[#294156] underline">
+              {showDaySettings ? 'Zwiń' : 'Rozwiń'}
+            </span>
+          </button>
 
-              return (
-                <div
-                  key={booking.id}
-                  className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#c2e8fb] border border-[#2d374a] text-xs font-bold text-[#2d374a] capitalize">
-                        {formatPolishDate(booking.date)}
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                        <Clock className="w-3 h-3" />
-                        {booking.startTime || booking.time}
-                        {booking.endTime ? ` – ${booking.endTime}` : ''}
-                      </span>
-                      {booking.serviceName && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                          <Scissors className="w-3 h-3" />
-                          {booking.serviceName}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[#294156] font-bold text-base sm:text-lg">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Dog className="w-4 h-4 text-[#2d374a]" />
-                        {booking.dogName}
-                      </span>
-                      {booking.ownerName && (
-                        <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold">
-                          <User className="w-4 h-4 text-[#2d374a]" />
-                          {booking.ownerName}
-                        </span>
-                      )}
-                      <a
-                        href={`tel:${booking.phone}`}
-                        className="inline-flex items-center gap-1.5 underline hover:text-[#2d374a]"
-                      >
-                        <Phone className="w-4 h-4 text-[#2d374a]" />
-                        {booking.phone}
-                      </a>
-                    </div>
-
-                    {booking.notes && (
-                      <p className="mt-1.5 inline-flex items-start gap-1.5 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-2.5 py-1">
-                        <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
-                        <span>{booking.notes}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center">
-                    {isConfirming ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => handleDeleteBooking(booking.id)}
-                          className="px-4 py-2 min-h-[44px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer"
-                        >
-                          {isDeleting ? 'Usuwanie...' : 'Potwierdź usunięcie'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="px-3 py-2 min-h-[44px] rounded-[8px] bg-white border-2 border-[#2d374a] font-bold text-sm cursor-pointer"
-                        >
-                          Anuluj
-                        </button>
-                      </>
-                    ) : (
+          {showDaySettings && (
+            <div className="space-y-4 pt-1">
+              {/* Status widoczny dla klientów */}
+              <div>
+                <label className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-2">
+                  Status dnia dla klientów:
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {MANUAL_STATUS_OPTIONS.map((opt) => {
+                    const active = dayManualStatus === opt.value
+                    return (
                       <button
+                        key={opt.value}
                         type="button"
-                        onClick={() => setConfirmDeleteId(booking.id)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] font-bold text-sm cursor-pointer transition-colors"
+                        disabled={savingDay}
+                        onClick={() => handleSaveDayAvailability(opt.value)}
+                        className={`min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[#2d374a] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                          active
+                            ? `${opt.activeBg} shadow-[2px_2px_0_#2d374a]`
+                            : 'bg-white hover:bg-gray-50'
+                        }`}
+                        title={opt.hint}
                       >
-                        <Trash2 className="w-4 h-4" />
-                        <span>Usuń / Odwołaj</span>
+                        <span
+                          className={`w-3 h-3 rounded-full border border-[#2d374a] shrink-0 ${opt.dotClass}`}
+                        />
+                        <span>{opt.label}</span>
                       </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Godziny pracy tego dnia */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label
+                    htmlFor="day-start-time"
+                    className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-1"
+                  >
+                    Praca od (startTime):
+                  </label>
+                  <input
+                    id="day-start-time"
+                    type="time"
+                    value={dayStartTime}
+                    onChange={(e) => setDayStartTime(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="day-end-time"
+                    className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-1"
+                  >
+                    Praca do (endTime):
+                  </label>
+                  <input
+                    id="day-end-time"
+                    type="time"
+                    value={dayEndTime}
+                    onChange={(e) => setDayEndTime(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingDay}
+                    onClick={() => handleSaveDayAvailability()}
+                    className="btn-secondary w-full !min-h-[44px] !py-2 !text-sm"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>{savingDay ? 'Zapisywanie...' : 'Zapisz godziny'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {daySavedMsg && (
+                <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                  <Check className="w-4 h-4" />
+                  <span>{daySavedMsg}</span>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Chronologiczna lista wizyt wybranego dnia */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-title text-xl text-[#2d374a] flex items-center gap-2">
+              <Calendar className="w-5 h-5" />
+              <span>Wizyty tego dnia ({selectedDayBookings.length})</span>
+            </h3>
+          </div>
+
+          {selectedDayBookings.length === 0 ? (
+            <div className="bg-[#c2e8fb]/45 border-2 border-[#2d374a] rounded-[16px] p-5 text-center space-y-3">
+              <p className="font-semibold text-[#294156]">
+                Brak wpisanych wizyt na ten dzień.
+              </p>
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="btn-secondary !py-2 !px-4 !text-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Dodaj pierwszą wizytę</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {selectedDayBookings.map((booking) => {
+                const isConfirming = confirmDeleteId === booking.id
+                const isDeleting = deletingId === booking.id
+                const source = booking.source || 'Online'
+                const sourceStyle =
+                  SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
+
+                return (
+                  <article
+                    key={booking.id}
+                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
+                  >
+                    {/* Góra karty: przedział godzinowy, źródło, usługa */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                          <Clock className="w-4 h-4" />
+                          <span>
+                            {booking.startTime || booking.time}
+                            {booking.endTime ? ` – ${booking.endTime}` : ''}
+                          </span>
+                        </span>
+
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
+                        >
+                          {source}
+                        </span>
+                      </div>
+
+                      {booking.serviceName && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                          <Scissors className="w-3.5 h-3.5 shrink-0" />
+                          <span>{booking.serviceName}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Dane klienta i psa */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#294156]">
+                      <div className="flex items-center gap-2 font-bold text-base">
+                        <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                        <span>{booking.ownerName || 'Brak imienia'}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 font-bold text-base">
+                        <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                        <span>{booking.dogName}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 font-bold text-base">
+                        <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                        <a
+                          href={`tel:${booking.phone}`}
+                          className="underline text-[#2d374a] hover:opacity-80"
+                        >
+                          {booking.phone}
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Notatka */}
+                    {booking.notes && (
+                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>{booking.notes}</span>
+                      </div>
                     )}
+
+                    {/* Akcje: Edytuj / Usuń */}
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => handleDeleteBooking(booking.id)}
+                            className="px-4 py-2 min-h-[44px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer"
+                          >
+                            {isDeleting ? 'Usuwanie...' : 'Potwierdź usunięcie'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-3 py-2 min-h-[44px] rounded-[8px] bg-white border-2 border-[#2d374a] font-bold text-sm cursor-pointer"
+                          >
+                            Anuluj
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(booking)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                            <span>Edytuj</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(booking.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Usuń</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Modal dodawania i edycji wizyty */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#2d374a]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="booking-modal-title"
+        >
+          <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2
+                id="booking-modal-title"
+                className="font-title text-2xl text-[#2d374a]"
+              >
+                {editingBookingId ? 'Edytuj wizytę' : 'Nowa wizyta'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Zamknij"
+                className="w-10 h-10 rounded-full bg-[#f9f9f9] border-2 border-[#2d374a] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5 text-[#2d374a]" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBooking} className="space-y-4">
+              {/* Usługa / kategoria psa */}
+              <div>
+                <label className="block font-bold text-sm text-[#2d374a] mb-2">
+                  Usługa / kategoria psa
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {SERVICES.map((srv) => {
+                    const active = formServiceId === srv.id
+                    return (
+                      <button
+                        key={srv.id}
+                        type="button"
+                        onClick={() => handleFormServiceChange(srv.id)}
+                        className={`min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[#2d374a] text-left cursor-pointer transition-all ${
+                          active
+                            ? 'bg-[#c2e8fb] shadow-[2px_2px_0_#2d374a]'
+                            : 'bg-[#f9f9f9] hover:bg-[#e6c6db]/35'
+                        }`}
+                      >
+                        <span className="block font-bold text-xs sm:text-sm text-[#2d374a] leading-tight">
+                          {getServiceShortLabel(srv)}
+                        </span>
+                        <span className="block text-[11px] font-semibold text-[#294156]">
+                          {srv.durationMinutes} min
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Data + godziny */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="booking-date"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Data
+                  </label>
+                  <input
+                    id="booking-date"
+                    type="date"
+                    required
+                    value={formDate}
+                    onChange={(e) => setFormDate(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="booking-start"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Od godziny
+                  </label>
+                  <input
+                    id="booking-start"
+                    type="time"
+                    required
+                    value={formStartTime}
+                    onChange={(e) => handleFormStartTimeChange(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="booking-end"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Do godziny
+                  </label>
+                  <input
+                    id="booking-end"
+                    type="time"
+                    required
+                    value={formEndTime}
+                    onChange={(e) => setFormEndTime(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              {/* Ostrzeżenie o kolizji (pozwala zapisać) */}
+              {overlappingBookings.length > 0 && (
+                <div className="bg-[#f3e206]/65 border-2 border-[#2d374a] rounded-[12px] p-3 flex items-start gap-2.5 text-sm font-bold text-[#2d374a]">
+                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#ed254f]" />
+                  <div>
+                    <p className="m-0">
+                      Uwaga: wybrane godziny nachodzą na inną wizytę:
+                    </p>
+                    <ul className="mt-1 space-y-0.5 text-xs font-semibold">
+                      {overlappingBookings.map((b) => (
+                        <li key={b.id}>
+                          • {b.startTime || b.time} – {b.endTime} ({b.dogName})
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-xs font-normal">
+                      Możesz mimo to zapisać tę wizytę.
+                    </p>
                   </div>
                 </div>
-              )
-            })}
+              )}
+
+              {/* Dane klienta i psa */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="booking-owner"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Imię i nazwisko klienta
+                  </label>
+                  <input
+                    id="booking-owner"
+                    type="text"
+                    required
+                    placeholder="np. Anna Nowak"
+                    value={formOwnerName}
+                    onChange={(e) => setFormOwnerName(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="booking-dog"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Imię psa i rasa
+                  </label>
+                  <input
+                    id="booking-dog"
+                    type="text"
+                    required
+                    placeholder="np. Fafik, Pudel"
+                    value={formDogName}
+                    onChange={(e) => setFormDogName(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="booking-phone"
+                  className="block font-bold text-sm text-[#2d374a] mb-1"
+                >
+                  Numer telefonu
+                </label>
+                <input
+                  id="booking-phone"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  placeholder="np. 500 600 700"
+                  value={formPhone}
+                  onChange={(e) => setFormPhone(e.target.value)}
+                  className="input-brutal !min-h-[44px]"
+                />
+              </div>
+
+              {/* Źródło zapisu */}
+              <div>
+                <label className="block font-bold text-sm text-[#2d374a] mb-2">
+                  Źródło zapisu
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {BOOKING_SOURCES.map((src) => {
+                    const active = formSource === src
+                    return (
+                      <button
+                        key={src}
+                        type="button"
+                        onClick={() => setFormSource(src)}
+                        className={`min-h-[44px] px-2.5 py-2 rounded-[10px] border-2 border-[#2d374a] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
+                          active
+                            ? `${SOURCE_BADGE_STYLES[src]} shadow-[2px_2px_0_#2d374a]`
+                            : 'bg-white hover:bg-gray-50'
+                        }`}
+                      >
+                        {src}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Notatka wewnętrzna */}
+              <div>
+                <label
+                  htmlFor="booking-notes"
+                  className="block font-bold text-sm text-[#2d374a] mb-1"
+                >
+                  Notatka wewnętrzna{' '}
+                  <span className="font-normal text-xs text-[#294156]">
+                    (opcjonalnie)
+                  </span>
+                </label>
+                <textarea
+                  id="booking-notes"
+                  rows={2}
+                  placeholder="np. strzyżenie na krótko, wrażliwe łapy"
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  className="input-brutal !min-h-[72px] py-2 resize-y"
+                />
+              </div>
+
+              {formError && (
+                <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="btn-secondary w-full sm:w-auto !min-h-[44px]"
+                >
+                  Anuluj
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingBooking}
+                  className="btn w-full sm:w-auto !min-h-[44px]"
+                >
+                  {savingBooking
+                    ? 'Zapisywanie...'
+                    : editingBookingId
+                    ? 'Zapisz zmiany'
+                    : 'Zapisz wizytę'}
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </section>
+        </div>
+      )}
     </div>
   )
 }
