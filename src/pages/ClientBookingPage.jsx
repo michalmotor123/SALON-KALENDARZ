@@ -478,26 +478,25 @@ export default function ClientBookingPage() {
                 key={service.id}
                 type="button"
                 onClick={() => handleSelectService(service)}
-                className={`interactive-card shrink-0 w-[82%] max-w-[300px] snap-start sm:w-auto sm:max-w-none rounded-[18px] p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-h-[104px] cursor-pointer ${
+                className={`interactive-card shrink-0 w-[82%] max-w-[300px] snap-start sm:w-auto sm:max-w-none rounded-[18px] p-4 sm:p-5 text-center flex flex-col items-center justify-between gap-3 min-h-[104px] cursor-pointer ${
                   isSelected
                     ? 'bg-[#c2e8fb]'
                     : 'bg-[#f9f9f9] hover:bg-[#e6c6db]/45'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="font-title text-lg sm:text-xl text-[#2d374a] leading-snug">
-                    {service.name}
-                  </span>
-                  <span className="w-16 h-12 sm:w-20 sm:h-14 rounded-2xl bg-white border-2 border-[#2d374a] flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                    <img
-                      src={service.image}
-                      alt={service.name}
-                      className="w-full h-full object-contain"
-                    />
-                  </span>
+                <div className="w-full flex justify-center">
+                  <img
+                    src={service.image}
+                    alt={service.name}
+                    className="w-28 h-20 sm:w-32 sm:h-24 object-contain"
+                  />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <span className="font-title text-lg sm:text-xl text-[#2d374a] leading-snug">
+                  {service.name}
+                </span>
+
+                <div className="flex items-center justify-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs sm:text-sm font-bold text-[#2d374a]">
                     <Clock className="w-3.5 h-3.5" />
                     <span>
