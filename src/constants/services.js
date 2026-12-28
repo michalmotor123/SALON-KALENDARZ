@@ -14,6 +14,7 @@ export const SERVICES = [
     durationMinutes: 150,
     durationLabel: '2h 30min',
     image: dogS,
+    brushColor: '#b0ddd3',
   },
   {
     id: 'grooming-m',
@@ -23,6 +24,7 @@ export const SERVICES = [
     durationMinutes: 180,
     durationLabel: '3h',
     image: dogM,
+    brushColor: '#e6c6db',
   },
   {
     id: 'grooming-l',
@@ -32,6 +34,7 @@ export const SERVICES = [
     durationMinutes: 210,
     durationLabel: '3h 30min',
     image: dogL,
+    brushColor: '#b0ddd3',
   },
   {
     id: 'grooming-xl',
@@ -41,6 +44,7 @@ export const SERVICES = [
     durationMinutes: 240,
     durationLabel: '4h',
     image: dogXL,
+    brushColor: '#e6c6db',
   },
   {
     id: 'grooming-xxl',
@@ -50,6 +54,7 @@ export const SERVICES = [
     durationMinutes: 270,
     durationLabel: '4h 30min',
     image: dogXXL,
+    brushColor: '#b0ddd3',
   },
   {
     id: 'trimming',
@@ -59,6 +64,7 @@ export const SERVICES = [
     durationMinutes: 180,
     durationLabel: '3h',
     image: dogTrimming,
+    brushColor: '#e6c6db',
   },
 ]
 

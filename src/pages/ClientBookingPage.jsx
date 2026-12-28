@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { SERVICES, getServiceImage } from '../constants/services'
+import ServiceBrushTitle from '../components/ServiceBrushTitle'
 import {
   createBooking,
   subscribeAvailableDays,
@@ -492,9 +493,9 @@ export default function ClientBookingPage() {
                   />
                 </div>
 
-                <span className="font-title text-lg sm:text-xl text-[#2d374a] leading-snug">
+                <ServiceBrushTitle color={service.brushColor}>
                   {service.name}
-                </span>
+                </ServiceBrushTitle>
 
                 <div className="flex items-center justify-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs sm:text-sm font-bold text-[#2d374a]">
