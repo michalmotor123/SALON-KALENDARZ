@@ -14,6 +14,8 @@ import {
   LogOut,
   Phone,
   Trash2,
+  User,
+  MessageSquare,
   AlertCircle,
   Check,
 } from 'lucide-react'
@@ -547,6 +549,12 @@ export default function AdminPage() {
                         <Dog className="w-4 h-4 text-[#2d374a]" />
                         {booking.dogName}
                       </span>
+                      {booking.ownerName && (
+                        <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold">
+                          <User className="w-4 h-4 text-[#2d374a]" />
+                          {booking.ownerName}
+                        </span>
+                      )}
                       <a
                         href={`tel:${booking.phone}`}
                         className="inline-flex items-center gap-1.5 underline hover:text-[#2d374a]"
@@ -555,6 +563,13 @@ export default function AdminPage() {
                         {booking.phone}
                       </a>
                     </div>
+
+                    {booking.notes && (
+                      <p className="mt-1.5 inline-flex items-start gap-1.5 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-2.5 py-1">
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>{booking.notes}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 self-end sm:self-center">

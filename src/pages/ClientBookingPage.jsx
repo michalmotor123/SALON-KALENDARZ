@@ -4,8 +4,12 @@ import {
   CheckCircle2,
   Clock,
   Dog,
+  Heart,
+  Lock,
+  MessageSquare,
   Phone,
   Sparkles,
+  User,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react'
@@ -30,8 +34,10 @@ export default function ClientBookingPage() {
 
   const [selectedDate, setSelectedDate] = useState(null)
   const [selectedSlot, setSelectedSlot] = useState(null)
+  const [ownerName, setOwnerName] = useState('')
   const [dogName, setDogName] = useState('')
   const [phone, setPhone] = useState('')
+  const [notes, setNotes] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -130,8 +136,13 @@ export default function ClientBookingPage() {
       return
     }
 
+    if (ownerName.trim().length < 2) {
+      setSubmitError('Wpisz swoje imię i nazwisko (min. 2 znaki).')
+      return
+    }
+
     if (dogName.trim().length < 2) {
-      setSubmitError('Wpisz imię pieska (min. 2 znaki).')
+      setSubmitError('Wpisz imię psa i rasę (min. 2 znaki).')
       return
     }
 
@@ -148,8 +159,10 @@ export default function ClientBookingPage() {
         time: selectedSlot.time,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
+        ownerName,
         dogName,
         phone,
+        notes,
       })
 
       setConfirmedBooking({
@@ -157,12 +170,16 @@ export default function ClientBookingPage() {
         time: selectedSlot.time,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
+        ownerName: ownerName.trim(),
         dogName: dogName.trim(),
         phone: phone.trim(),
+        notes: notes.trim(),
       })
       setSelectedSlot(null)
+      setOwnerName('')
       setDogName('')
       setPhone('')
+      setNotes('')
     } catch (err) {
       setSubmitError(err.message || 'Nie udało się zapisać rezerwacji. Spróbuj ponownie.')
     } finally {
@@ -179,17 +196,22 @@ export default function ClientBookingPage() {
 
   // Widok potwierdzenia rezerwacji
   if (confirmedBooking) {
+    const dogFirstName = confirmedBooking.dogName.split(',')[0].trim()
+
     return (
       <section className="max-w-xl mx-auto py-4">
         <div className="bg-white card-organic hard-shadow-lg p-6 sm:p-8 relative overflow-hidden">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] text-sm font-bold mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-4">
             <CheckCircle2 className="w-4 h-4 text-[#2d374a]" />
             <span>Wizyta potwierdzona!</span>
           </div>
 
-          <h1 className="font-title text-3xl sm:text-4xl text-[#2d374a] mb-3">
-            Do zobaczenia, {confirmedBooking.dogName}!
+          <h1 className="font-title text-3xl sm:text-4xl text-[#2d374a] leading-tight mb-2">
+            Mamy to! Wizyta zarezerwowana.
           </h1>
+          <p className="text-base sm:text-lg font-semibold text-[#294156] mb-5">
+            Twój termin został zablokowany w kalendarzu. Do zobaczenia z {dogFirstName}!
+          </p>
 
           <div className="bg-[#c2e8fb] speech-bubble border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] p-5 my-5">
             <p className="font-hand text-2xl text-[#2d374a] mb-2">
@@ -211,18 +233,32 @@ export default function ClientBookingPage() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Dog className="w-5 h-5 shrink-0 text-[#2d374a]" />
-                <span>Piesek: {confirmedBooking.dogName}</span>
+                <span>Psiak: {confirmedBooking.dogName}</span>
               </li>
+              {confirmedBooking.ownerName && (
+                <li className="flex items-center gap-2.5">
+                  <User className="w-5 h-5 shrink-0 text-[#2d374a]" />
+                  <span>Opiekun: {confirmedBooking.ownerName}</span>
+                </li>
+              )}
               <li className="flex items-center gap-2.5">
                 <Phone className="w-5 h-5 shrink-0 text-[#2d374a]" />
                 <span>Telefon: {confirmedBooking.phone}</span>
               </li>
+              {confirmedBooking.notes && (
+                <li className="flex items-start gap-2.5 pt-1">
+                  <MessageSquare className="w-5 h-5 shrink-0 text-[#2d374a] mt-0.5" />
+                  <span className="text-sm sm:text-base font-medium">
+                    Uwaga: {confirmedBooking.notes}
+                  </span>
+                </li>
+              )}
             </ul>
           </div>
 
-          <p className="text-sm text-[#294156] mb-6">
-            Termin został od razu zarezerwowany w kalendarzu salonu. W razie zmian zadzwoń do nas!
-          </p>
+          <div className="bg-[#e6c6db]/45 border-2 border-[#2d374a] rounded-[16px] p-4 mb-6 text-sm sm:text-base text-[#294156] font-medium">
+            Jeśli coś Ci wypadnie, daj znać jak najszybciej SMS-em lub telefonicznie, żebym mógł zwolnić godzinę dla innego stałego klienta.
+          </div>
 
           <button
             type="button"
@@ -241,10 +277,15 @@ export default function ClientBookingPage() {
     <div className="space-y-8">
       {/* Sekcja Hero / Powitanie */}
       <section className="relative bg-white card-organic hard-shadow-lg p-5 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="font-title text-3xl sm:text-4xl text-[#2d374a] leading-tight relative inline-block">
-              Umów wizytę dla pupila
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-3">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Tylko dla stałych klientów</span>
+            </div>
+
+            <h1 className="font-title text-3xl sm:text-4xl text-[#2d374a] leading-tight block">
+              Strefa Stałego Klienta
               {/* Faliste podkreślenie SVG pod nagłówkiem */}
               <svg
                 viewBox="0 0 260 14"
@@ -267,15 +308,27 @@ export default function ClientBookingPage() {
                 />
               </svg>
             </h1>
-            <p className="mt-2 text-[#294156] text-base sm:text-lg max-w-xl">
-              Wybierz dostępny dzień, dopasuj godzinę i wpisz imię pieska. Wolne terminy odświeżają się natychmiast!
+            <p className="mt-3 text-[#294156] text-base sm:text-lg max-w-xl font-medium">
+              Prywatny kalendarz rezerwacji dla naszych stałych czworonożnych gości. Liczba dni jest mocno ograniczona, więc łap swój termin.
             </p>
           </div>
 
           {/* Okrągły element dekoracyjny z pulsującą obwódką */}
-          <div className="hidden sm:flex shrink-0 w-20 h-20 rounded-full bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] items-center justify-center play-pulse">
+          <div className="hidden sm:flex shrink-0 w-20 h-20 rounded-full bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] items-center justify-center play-pulse mt-1">
             <Dog className="w-10 h-10 text-[#2d374a]" />
           </div>
+        </div>
+
+        <div className="mt-5 bg-[#b0ddd3]/40 border-2 border-[#2d374a] rounded-[18px] shadow-[3px_3px_0_#2d374a] p-4 sm:p-5 flex items-start gap-3">
+          <div className="w-9 h-9 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] flex items-center justify-center shrink-0 mt-0.5">
+            <Heart className="w-4 h-4 text-[#2d374a]" />
+          </div>
+          <p className="text-sm sm:text-base font-medium text-[#294156] leading-relaxed">
+            W każdym miesiącu otwieram wybrane dni wyłącznie dla psów, które już znam i które są pod moją stałą opieką. Jeśli dostajesz ten link, Twój psiak ma pierwszeństwo.{' '}
+            <span className="font-bold text-[#2d374a]">
+              Proszę – nie przekazuj tego adresu dalej.
+            </span>
+          </p>
         </div>
       </section>
 
@@ -444,16 +497,34 @@ export default function ClientBookingPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
+                htmlFor="ownerName"
+                className="block font-bold text-base text-[#2d374a] mb-1.5"
+              >
+                Twoje imię i nazwisko
+              </label>
+              <input
+                id="ownerName"
+                type="text"
+                required
+                placeholder="np. Anna Nowak"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                className="input-brutal"
+              />
+            </div>
+
+            <div>
+              <label
                 htmlFor="dogName"
                 className="block font-bold text-base text-[#2d374a] mb-1.5"
               >
-                Imię pieska
+                Imię psa i rasa
               </label>
               <input
                 id="dogName"
                 type="text"
                 required
-                placeholder="np. Burek, Luna, Puszek"
+                placeholder="np. Fafik, Border Collie"
                 value={dogName}
                 onChange={(e) => setDogName(e.target.value)}
                 className="input-brutal"
@@ -476,6 +547,23 @@ export default function ClientBookingPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="input-brutal"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="notes"
+                className="block font-bold text-base text-[#2d374a] mb-1.5"
+              >
+                Krótka uwaga <span className="font-normal text-sm text-[#294156]">(opcjonalnie)</span>
+              </label>
+              <textarea
+                id="notes"
+                rows={3}
+                placeholder="np. „tylko kąpiel i wyczesanie” albo „ostatnio była lekka wrażliwość przy łapach”"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="input-brutal !min-h-[88px] py-3 resize-y"
               />
             </div>
 

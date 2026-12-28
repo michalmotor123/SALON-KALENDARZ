@@ -81,8 +81,10 @@ export async function createBooking({
   time,
   endTime,
   durationMinutes,
+  ownerName = '',
   dogName,
   phone,
+  notes = '',
 }) {
   const safeId = `${date}_${time.replace(':', '-')}`
   const bookingRef = doc(db, BOOKINGS_COL, safeId)
@@ -104,8 +106,10 @@ export async function createBooking({
       time,
       endTime,
       durationMinutes: Number(durationMinutes) || 150,
+      ownerName: ownerName.trim(),
       dogName: dogName.trim(),
       phone: phone.trim(),
+      notes: notes.trim(),
       createdAt: serverTimestamp(),
     })
   })
