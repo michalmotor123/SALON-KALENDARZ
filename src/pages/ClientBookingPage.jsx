@@ -364,7 +364,7 @@ export default function ClientBookingPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 py-1 pb-3 -mx-1 px-1 no-scrollbar sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:py-0 sm:pb-0 sm:mx-0 sm:px-0">
           {SERVICES.map((service) => {
             const isSelected = selectedService?.id === service.id
             return (
@@ -372,7 +372,7 @@ export default function ClientBookingPage() {
                 key={service.id}
                 type="button"
                 onClick={() => handleSelectService(service)}
-                className={`interactive-card rounded-[18px] p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-h-[104px] cursor-pointer ${
+                className={`interactive-card shrink-0 w-[82%] max-w-[300px] snap-start sm:w-auto sm:max-w-none rounded-[18px] p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-h-[104px] cursor-pointer ${
                   isSelected
                     ? 'bg-[#c2e8fb]'
                     : 'bg-[#f9f9f9] hover:bg-[#e6c6db]/45'
@@ -399,6 +399,9 @@ export default function ClientBookingPage() {
             )
           })}
         </div>
+        <p className="sm:hidden text-xs font-bold text-[#294156]/75 mt-1 text-right">
+          Przesuń palcem w bok →
+        </p>
       </section>
 
       {/* KROK 2: Wybór dnia (widoczny dopiero po wyborze usługi) */}
@@ -502,33 +505,40 @@ export default function ClientBookingPage() {
               Wszystkie godziny w tym dniu zostały już zarezerwowane. Wybierz inny dzień powyżej.
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {activeDay.slots.map((slot) => {
-                const isSelected = selectedSlot?.startTime === slot.startTime
-                return (
-                  <button
-                    key={slot.startTime}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSlot(slot)
-                      setSubmitError('')
-                    }}
-                    className={`interactive-card rounded-[16px] py-3.5 px-4 min-h-[58px] flex flex-col items-center justify-center cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#c2e8fb]'
-                        : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/40'
-                    }`}
-                  >
-                    <span className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
-                      {slot.startTime}
-                    </span>
-                    <span className="text-xs font-semibold text-[#294156] mt-1">
-                      do {slot.endTime}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+            <>
+              <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 py-1 pb-3 -mx-1 px-1 no-scrollbar sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:py-0 sm:pb-0 sm:mx-0 sm:px-0">
+                {activeDay.slots.map((slot) => {
+                  const isSelected = selectedSlot?.startTime === slot.startTime
+                  return (
+                    <button
+                      key={slot.startTime}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSlot(slot)
+                        setSubmitError('')
+                      }}
+                      className={`interactive-card shrink-0 w-[132px] snap-start sm:w-auto rounded-[16px] py-3.5 px-4 min-h-[58px] flex flex-col items-center justify-center cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#c2e8fb]'
+                          : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/40'
+                      }`}
+                    >
+                      <span className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
+                        {slot.startTime}
+                      </span>
+                      <span className="text-xs font-semibold text-[#294156] mt-1">
+                        do {slot.endTime}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              {activeDay.slots.length > 2 && (
+                <p className="sm:hidden text-xs font-bold text-[#294156]/75 mt-1 text-right">
+                  Przesuń palcem w bok →
+                </p>
+              )}
+            </>
           )}
         </section>
       )}
