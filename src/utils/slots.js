@@ -48,26 +48,42 @@ export function formatShortDate(dateStr) {
 }
 
 /**
- * Generuje listę wolnych slotów czasowych dla danego dnia,
- * odfiltrowując godziny kolidujące z istniejącymi rezerwacjami (bookings).
+ * Generuje listę wolnych slotów czasowych (co `stepMinutes`, domyślnie 30 min)
+ * dla danego dnia i wybranej długości usługi, wyłącznie w ramach ciągłych
+ * wolnych okienek, w których usługa zmieści się w całości przed kolejną
+ * rezerwacją lub przed końcem pracy dnia.
  */
-export function generateAvailableSlots(dayConfig, dayBookings = []) {
+export function generateAvailableSlots(
+  dayConfig,
+  dayBookings = [],
+  serviceDurationMinutes,
+  stepMinutes = 30
+) {
   if (!dayConfig) return []
   const startMin = timeToMinutes(dayConfig.startTime || '09:00')
   const endMin = timeToMinutes(dayConfig.endTime || '17:00')
-  const duration = Number(dayConfig.slotDurationMinutes) || 150
+  const duration =
+    Number(serviceDurationMinutes) ||
+    Number(dayConfig.slotDurationMinutes) ||
+    150
 
-  if (duration <= 0 || endMin <= startMin) return []
+  if (duration <= 0 || stepMinutes <= 0 || endMin - startMin < duration) {
+    return []
+  }
 
   const todayStr = getTodayDateStr()
   const now = new Date()
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  const bookedIntervals = dayBookings.map((b) => {
-    const bStart = timeToMinutes(b.time)
-    const bDur = Number(b.durationMinutes) || duration
-    return { start: bStart, end: bStart + bDur }
-  })
+  const bookedIntervals = dayBookings
+    .map((b) => {
+      const bStart = timeToMinutes(b.startTime || b.time)
+      const bEnd = b.endTime
+        ? timeToMinutes(b.endTime)
+        : bStart + (Number(b.durationMinutes) || 150)
+      return { start: bStart, end: bEnd }
+    })
+    .filter((b) => b.end > b.start)
 
   const slots = []
   let current = startMin
@@ -82,14 +98,16 @@ export function generateAvailableSlots(dayConfig, dayBookings = []) {
     )
 
     if (!isPastToday && !hasOverlap) {
+      const formattedStart = minutesToTime(slotStart)
       slots.push({
-        time: minutesToTime(slotStart),
+        time: formattedStart,
+        startTime: formattedStart,
         endTime: minutesToTime(slotEnd),
         durationMinutes: duration,
       })
     }
 
-    current += duration
+    current += stepMinutes
   }
 
   return slots

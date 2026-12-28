@@ -43,7 +43,9 @@ export function subscribeBookings(callback, onError) {
       }))
       list.sort((a, b) => {
         if (a.date !== b.date) return a.date.localeCompare(b.date)
-        return (a.time || '').localeCompare(b.time || '')
+        const aTime = a.startTime || a.time || ''
+        const bTime = b.startTime || b.time || ''
+        return aTime.localeCompare(bTime)
       })
       callback(list)
     },
@@ -78,6 +80,8 @@ export async function removeAvailableDay(date) {
 
 export async function createBooking({
   date,
+  serviceName,
+  startTime,
   time,
   endTime,
   durationMinutes,
@@ -86,7 +90,8 @@ export async function createBooking({
   phone,
   notes = '',
 }) {
-  const safeId = `${date}_${time.replace(':', '-')}`
+  const effectiveStartTime = startTime || time
+  const safeId = `${date}_${effectiveStartTime.replace(':', '-')}`
   const bookingRef = doc(db, BOOKINGS_COL, safeId)
   const dayRef = doc(db, AVAILABLE_DAYS_COL, date)
 
@@ -103,7 +108,9 @@ export async function createBooking({
 
     transaction.set(bookingRef, {
       date,
-      time,
+      serviceName: (serviceName || '').trim(),
+      time: effectiveStartTime,
+      startTime: effectiveStartTime,
       endTime,
       durationMinutes: Number(durationMinutes) || 150,
       ownerName: ownerName.trim(),

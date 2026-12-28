@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Phone,
+  Scissors,
   Trash2,
   User,
   MessageSquare,
@@ -539,9 +540,15 @@ export default function AdminPage() {
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
                         <Clock className="w-3 h-3" />
-                        {booking.time}
+                        {booking.startTime || booking.time}
                         {booking.endTime ? ` – ${booking.endTime}` : ''}
                       </span>
+                      {booking.serviceName && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                          <Scissors className="w-3 h-3" />
+                          {booking.serviceName}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[#294156] font-bold text-base sm:text-lg">
