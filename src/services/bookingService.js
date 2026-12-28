@@ -110,17 +110,15 @@ export async function createBooking({
 
   await runTransaction(db, async (transaction) => {
     const daySnap = await transaction.get(dayRef)
-    if (!daySnap.exists()) {
-      throw new Error('Wybrany dzień nie jest już dostępny.')
-    }
-
-    const dayData = daySnap.data()
-    const isOpen =
-      typeof dayData.isOpen === 'boolean'
-        ? dayData.isOpen
-        : dayData.active !== false
-    if (!isOpen || dayData.manualStatus === 'closed' || dayData.manualStatus === 'full') {
-      throw new Error('Wybrany dzień nie jest już dostępny do rezerwacji online.')
+    if (daySnap.exists()) {
+      const dayData = daySnap.data()
+      const isOpen =
+        typeof dayData.isOpen === 'boolean'
+          ? dayData.isOpen
+          : dayData.active !== false
+      if (!isOpen || dayData.manualStatus === 'closed' || dayData.manualStatus === 'full') {
+        throw new Error('Wybrany dzień nie jest już dostępny do rezerwacji online.')
+      }
     }
 
     const existingBooking = await transaction.get(bookingRef)

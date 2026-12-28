@@ -138,58 +138,6 @@ export default function ClientBookingPage() {
 
   const effectiveDuration = selectedService ? selectedService.durationMinutes : 150
 
-  // Mapa statusów dla każdego otwartego dnia od dzisiaj w górę
-  const dayStatusMap = useMemo(() => {
-    const map = new Map()
-    availableDays.forEach((day) => {
-      const dayBookings = bookingsByDateMap.get(day.date) || []
-      const info = getDayEffectiveStatus({
-        dateStr: day.date,
-        dayConfig: day,
-        dayBookings,
-        serviceDurationMinutes: effectiveDuration,
-        todayStr,
-        ignorePast: false,
-      })
-      map.set(day.date, { ...day, ...info })
-    })
-    return map
-  }, [availableDays, bookingsByDateMap, effectiveDuration, todayStr])
-
-  // Dni klikalne (zielone lub żółte) od dzisiaj w górę
-  const clickableUpcomingDays = useMemo(() => {
-    return Array.from(dayStatusMap.values())
-      .filter(
-        (d) =>
-          d.date >= todayStr &&
-          (d.status === 'available' || d.status === 'partial')
-      )
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [dayStatusMap, todayStr])
-
-  const viewedMonthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`
-
-  const availableInViewedMonth = useMemo(
-    () =>
-      clickableUpcomingDays.filter((d) =>
-        d.date.startsWith(viewedMonthPrefix)
-      ),
-    [clickableUpcomingDays, viewedMonthPrefix]
-  )
-
-  // Jeśli w bieżącym miesiącu nie ma klikalnych dni, przeskocz do najbliższego miesiąca z dostępnymi terminami
-  useEffect(() => {
-    if (hasNavigatedMonth || clickableUpcomingDays.length === 0) return
-    const hasInViewed = clickableUpcomingDays.some((d) =>
-      d.date.startsWith(viewedMonthPrefix)
-    )
-    if (!hasInViewed) {
-      const [y, m] = clickableUpcomingDays[0].date.split('-').map(Number)
-      setViewYear(y)
-      setViewMonth(m - 1)
-    }
-  }, [hasNavigatedMonth, clickableUpcomingDays, viewedMonthPrefix])
-
   const monthCells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
@@ -209,6 +157,34 @@ export default function ClientBookingPage() {
     }
     return cells
   }, [viewYear, viewMonth])
+
+  // Mapa statusów dla wszystkich dni widocznego miesiąca (domyślnie każdy dzień jest dostępny)
+  const monthDayStatusMap = useMemo(() => {
+    const map = new Map()
+    monthCells.forEach((cell) => {
+      if (!cell) return
+      const dayConfig = availableMap.get(cell.dateStr) || null
+      const dayBookings = bookingsByDateMap.get(cell.dateStr) || []
+      const info = getDayEffectiveStatus({
+        dateStr: cell.dateStr,
+        dayConfig,
+        dayBookings,
+        serviceDurationMinutes: effectiveDuration,
+        todayStr,
+        ignorePast: false,
+      })
+      map.set(cell.dateStr, { date: cell.dateStr, ...dayConfig, ...info })
+    })
+    return map
+  }, [monthCells, availableMap, bookingsByDateMap, effectiveDuration, todayStr])
+
+  const availableInViewedMonth = useMemo(
+    () =>
+      Array.from(monthDayStatusMap.values()).filter(
+        (d) => d.status === 'available' || d.status === 'partial'
+      ),
+    [monthDayStatusMap]
+  )
 
   const monthTitle = new Date(viewYear, viewMonth, 1).toLocaleDateString('pl-PL', {
     month: 'long',
@@ -245,21 +221,31 @@ export default function ClientBookingPage() {
     setHasNavigatedMonth(true)
   }
 
+  const activeDay = useMemo(() => {
+    if (!selectedDate) return null
+    const dayConfig = availableMap.get(selectedDate) || null
+    const dayBookings = bookingsByDateMap.get(selectedDate) || []
+    const info = getDayEffectiveStatus({
+      dateStr: selectedDate,
+      dayConfig,
+      dayBookings,
+      serviceDurationMinutes: effectiveDuration,
+      todayStr,
+      ignorePast: false,
+    })
+    if (info.status !== 'available' && info.status !== 'partial') {
+      return null
+    }
+    return { date: selectedDate, ...dayConfig, ...info }
+  }, [selectedDate, availableMap, bookingsByDateMap, effectiveDuration, todayStr])
+
   // Jeśli wybrany dzień zniknął lub zmienił kolor na czerwony/szary, wyczyść wybór
   useEffect(() => {
-    if (
-      selectedDate &&
-      !clickableUpcomingDays.some((d) => d.date === selectedDate)
-    ) {
+    if (selectedDate && !activeDay) {
       setSelectedDate(null)
       setSelectedSlot(null)
     }
-  }, [clickableUpcomingDays, selectedDate])
-
-  const activeDay = useMemo(
-    () => clickableUpcomingDays.find((d) => d.date === selectedDate) || null,
-    [clickableUpcomingDays, selectedDate]
-  )
+  }, [selectedDate, activeDay])
 
   // Jeśli wybrana godzina została właśnie zajęta przez kogoś innego na żywo (onSnapshot), odznacz ją
   useEffect(() => {
@@ -645,7 +631,7 @@ export default function ClientBookingPage() {
                     )
                   }
 
-                  const dayInfo = dayStatusMap.get(cell.dateStr)
+                  const dayInfo = monthDayStatusMap.get(cell.dateStr)
                   const status = dayInfo ? dayInfo.status : 'closed'
                   const isClickable =
                     status === 'available' || status === 'partial'
@@ -700,41 +686,21 @@ export default function ClientBookingPage() {
             </div>
 
             {/* Informacja, gdy brak klikalnych dni w oglądanym miesiącu */}
-            {clickableUpcomingDays.length === 0 ? (
-              <div className="bg-[#c2e8fb] speech-bubble border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] p-5 text-center">
-                <Sparkles className="w-7 h-7 mx-auto mb-2 text-[#2d374a]" />
-                <p className="font-bold text-lg text-[#2d374a]">
-                  {selectedService
-                    ? `Brak wolnych dni dla wybranej usługi (${selectedService.durationLabel}).`
-                    : 'Obecnie brak otwartych terminów w kalendarzu.'}
-                </p>
-                <p className="text-sm text-[#294156] mt-1">
-                  Zajrzyj wkrótce lub sprawdź inną usługę — nowe terminy pojawiają się na bieżąco!
-                </p>
-              </div>
-            ) : availableInViewedMonth.length === 0 ? (
+            {availableInViewedMonth.length === 0 && (
               <div className="bg-[#c2e8fb]/60 border-2 border-[#2d374a] rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="text-sm sm:text-base font-semibold text-[#2d374a]">
                   W tym miesiącu nie ma już wolnych terminów
                   {selectedService ? ' dla wybranej usługi' : ''}.
                 </p>
-                {(() => {
-                  const nextDay =
-                    clickableUpcomingDays.find(
-                      (d) => d.date > viewedMonthPrefix
-                    ) || clickableUpcomingDays[0]
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => jumpToMonthOfDate(nextDay.date)}
-                      className="btn-secondary shrink-0 text-sm !min-h-[40px] px-4"
-                    >
-                      Pokaż najbliższy wolny miesiąc
-                    </button>
-                  )
-                })()}
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  className="btn-secondary shrink-0 text-sm !min-h-[40px] px-4"
+                >
+                  Sprawdź kolejny miesiąc
+                </button>
               </div>
-            ) : null}
+            )}
 
             {/* Czytelna legenda pod kalendarzem */}
             <div className="bg-[#f9f9f9] border-2 border-[#2d374a]/20 rounded-[14px] p-3.5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-[#294156]">

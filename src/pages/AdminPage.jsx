@@ -243,7 +243,7 @@ export default function AdminPage() {
     } else {
       setDayStartTime('09:00')
       setDayEndTime('17:00')
-      setDayManualStatus('closed')
+      setDayManualStatus('auto')
     }
     setDaySavedMsg('')
     setConfirmDeleteId(null)

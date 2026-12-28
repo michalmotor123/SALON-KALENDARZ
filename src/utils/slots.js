@@ -113,6 +113,13 @@ export function generateAvailableSlots(
   return slots
 }
 
+export const DEFAULT_DAY_CONFIG = {
+  isOpen: true,
+  startTime: '09:00',
+  endTime: '17:00',
+  manualStatus: 'auto',
+}
+
 /**
  * Zwraca efektywny status dnia dla klienta:
  * - 'available' (zielony)
@@ -128,20 +135,14 @@ export function getDayEffectiveStatus({
   todayStr = getTodayDateStr(),
   ignorePast = false,
 }) {
-  if (!dayConfig) {
-    return {
-      status: 'closed',
-      manualStatus: 'closed',
-      isOpen: false,
-      slots: [],
-    }
-  }
+  const effectiveConfig = dayConfig || { ...DEFAULT_DAY_CONFIG, date: dateStr }
 
   const isOpen =
-    typeof dayConfig.isOpen === 'boolean'
-      ? dayConfig.isOpen
-      : dayConfig.active !== false
-  const manualStatus = dayConfig.manualStatus || (isOpen ? 'auto' : 'closed')
+    typeof effectiveConfig.isOpen === 'boolean'
+      ? effectiveConfig.isOpen
+      : effectiveConfig.active !== false
+  const manualStatus =
+    effectiveConfig.manualStatus || (isOpen ? 'auto' : 'closed')
 
   if (!isOpen || manualStatus === 'closed') {
     return {
@@ -171,8 +172,8 @@ export function getDayEffectiveStatus({
   }
 
   const normalizedConfig = {
-    ...dayConfig,
-    date: dayConfig.date || dateStr,
+    ...effectiveConfig,
+    date: effectiveConfig.date || dateStr,
   }
   const duration = Number(serviceDurationMinutes) || 150
   const slots = generateAvailableSlots(normalizedConfig, dayBookings, duration, 30)
