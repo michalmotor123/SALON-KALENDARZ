@@ -6,7 +6,6 @@ import {
   Dog,
   Phone,
   Sparkles,
-  Star,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react'
@@ -244,10 +243,6 @@ export default function ClientBookingPage() {
       <section className="relative bg-white card-organic hard-shadow-lg p-5 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs sm:text-sm font-bold mb-3">
-              <Star className="w-3.5 h-3.5 fill-[#2d374a] text-[#2d374a]" />
-              <span>Rezerwacja online na żywo</span>
-            </div>
             <h1 className="font-title text-3xl sm:text-4xl text-[#2d374a] leading-tight relative inline-block">
               Umów wizytę dla pupila
               {/* Faliste podkreślenie SVG pod nagłówkiem */}
