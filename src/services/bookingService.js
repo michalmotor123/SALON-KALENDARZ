@@ -1,0 +1,119 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore'
+import { db } from '../firebase'
+
+const AVAILABLE_DAYS_COL = 'availableDays'
+const BOOKINGS_COL = 'bookings'
+
+export function subscribeAvailableDays(callback, onError) {
+  const q = query(collection(db, AVAILABLE_DAYS_COL), orderBy('date', 'asc'))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const days = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }))
+      callback(days)
+    },
+    (err) => {
+      console.error('Błąd subskrypcji availableDays:', err)
+      if (onError) onError(err)
+    }
+  )
+}
+
+export function subscribeBookings(callback, onError) {
+  const q = query(collection(db, BOOKINGS_COL), orderBy('date', 'asc'))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }))
+      list.sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date)
+        return (a.time || '').localeCompare(b.time || '')
+      })
+      callback(list)
+    },
+    (err) => {
+      console.error('Błąd subskrypcji bookings:', err)
+      if (onError) onError(err)
+    }
+  )
+}
+
+export async function saveAvailableDay({
+  date,
+  startTime,
+  endTime,
+  slotDurationMinutes,
+}) {
+  const ref = doc(db, AVAILABLE_DAYS_COL, date)
+  await setDoc(ref, {
+    date,
+    startTime,
+    endTime,
+    slotDurationMinutes: Number(slotDurationMinutes) || 150,
+    active: true,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function removeAvailableDay(date) {
+  const ref = doc(db, AVAILABLE_DAYS_COL, date)
+  await deleteDoc(ref)
+}
+
+export async function createBooking({
+  date,
+  time,
+  endTime,
+  durationMinutes,
+  dogName,
+  phone,
+}) {
+  const safeId = `${date}_${time.replace(':', '-')}`
+  const bookingRef = doc(db, BOOKINGS_COL, safeId)
+  const dayRef = doc(db, AVAILABLE_DAYS_COL, date)
+
+  await runTransaction(db, async (transaction) => {
+    const daySnap = await transaction.get(dayRef)
+    if (!daySnap.exists()) {
+      throw new Error('Wybrany dzień nie jest już dostępny.')
+    }
+
+    const existingBooking = await transaction.get(bookingRef)
+    if (existingBooking.exists()) {
+      throw new Error('Ta godzina została właśnie zajęta przez kogoś innego.')
+    }
+
+    transaction.set(bookingRef, {
+      date,
+      time,
+      endTime,
+      durationMinutes: Number(durationMinutes) || 150,
+      dogName: dogName.trim(),
+      phone: phone.trim(),
+      createdAt: serverTimestamp(),
+    })
+  })
+
+  return safeId
+}
+
+export async function deleteBooking(bookingId) {
+  const ref = doc(db, BOOKINGS_COL, bookingId)
+  await deleteDoc(ref)
+}

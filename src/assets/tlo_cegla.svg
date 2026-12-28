@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="225" viewBox="0 0 450 225">
+  <rect width="450" height="225" fill="#f9f9f9" />
+  <g stroke="#ececec" stroke-width="2" fill="none">
+    <!-- Row 1 -->
+    <rect x="0" y="0" width="150" height="56.25" fill="#fcfcfc" />
+    <rect x="150" y="0" width="150" height="56.25" fill="#f7f7f7" />
+    <rect x="300" y="0" width="150" height="56.25" fill="#fafafa" />
+    <!-- Row 2 (offset) -->
+    <rect x="-75" y="56.25" width="150" height="56.25" fill="#f8f8f8" />
+    <rect x="75" y="56.25" width="150" height="56.25" fill="#fcfcfc" />
+    <rect x="225" y="56.25" width="150" height="56.25" fill="#f6f6f6" />
+    <rect x="375" y="56.25" width="150" height="56.25" fill="#f8f8f8" />
+    <!-- Row 3 -->
+    <rect x="0" y="112.5" width="150" height="56.25" fill="#f7f7f7" />
+    <rect x="150" y="112.5" width="150" height="56.25" fill="#fbfbfb" />
+    <rect x="300" y="112.5" width="150" height="56.25" fill="#f9f9f9" />
+    <!-- Row 4 (offset) -->
+    <rect x="-75" y="168.75" width="150" height="56.25" fill="#fafafa" />
+    <rect x="75" y="168.75" width="150" height="56.25" fill="#f7f7f7" />
+    <rect x="225" y="168.75" width="150" height="56.25" fill="#fcfcfc" />
+    <rect x="375" y="168.75" width="150" height="56.25" fill="#fafafa" />
+  </g>
+</svg>

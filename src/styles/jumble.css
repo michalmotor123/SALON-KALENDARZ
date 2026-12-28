@@ -1,0 +1,10 @@
+/* Lokalny @font-face dla czcionki Jumble (opcjonalnie umieść pliki jumble.woff2 / jumble.ttf w public/fonts/) */
+@font-face {
+  font-family: 'Jumble';
+  src: local('Jumble'),
+       url('/salon-kalendarz/fonts/jumble.woff2') format('woff2'),
+       url('/salon-kalendarz/fonts/jumble.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}

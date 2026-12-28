@@ -1,0 +1,38 @@
+1. Paleta kolorów (HEX)
+Główny granat (kontury, nagłówki, twarde cienie): #2d374a (--color-navy)
+Granatowy tekst (body): #294156 (--color-navy-text)
+Jasny niebieski (przyciski główne, dymki): #c2e8fb (--color-blue)
+Pudrowy róż (header, przyciski drugorzędne, tła): #e6c6db (--color-pink)
+Miętowa zieleń (footer, dekoracje): #b0ddd3 (--color-green)
+Żółty (gwiazdki / akcenty): #f3e206 (--color-yellow)
+Czerwony (akcenty): #ed254f (--color-red)
+Biały: #ffffff (--color-white)
+Jasne tło pomocnicze: #f9f9f9 (--color-bg)
+2. Czcionki
+Treść główna (--font-body): 'Josefin Sans', sans-serif (Google Fonts, wagi 300, 400, 600, 700, bazowy rozmiar 16px, line-height: 1.5)
+Nagłówki (--font-title): 'Jumble', cursive (lokalny @font-face w jumble.css, font-weight: normal)
+Pismo odręczne (--font-hand): 'Delicious Handrawn', cursive (Google Fonts — np. tytuły pomocnicze, podpisy)
+3. Styl przycisków
+Wspólna baza: obramowanie 2px solid #2d374a, tekst #294156, font Josefin Sans (bold), min-height: 44px, transition: all 0.3s ease.
+Przycisk główny (.btn): tło #c2e8fb, padding: 12px 32px, font-size: 20px, border-radius: 99px (pill). Hover: transform: translateY(-2px) + box-shadow: 0 4px 0 #2d374a.
+Przycisk drugorzędny (.btn-secondary): tło #e6c6db, delikatna animacja kołysania playful-wiggle co 6s; hover zatrzymuje animację i daje transform: translateY(-2px) + box-shadow: 0 4px 0 #2d374a.
+Przycisk CTA w nagłówku (.btn-header-cta): tło #c2e8fb, height: 34px, padding: 0 14px, font-size: 14px, border-radius: 8px, animacja playful-wiggle.
+4. Zaokrąglenia (border-radius)
+Przyciski główne (pill): 99px
+Elementy okrągłe (przyciski strzałek/play, kropki, awatary): 50%
+Duże karty / kontenery / modale: 24px lub 44px
+Asymetryczne, „organiczne” karty: 32px 16px 28px 20px
+Dymki opinii (speech bubbles): 24px z jednym rogiem ostrym (border-bottom-left-radius: 0 lub border-bottom-right-radius: 0)
+Karty średnie (np. mapa): 16px
+Ikony social media: 10px
+Małe przyciski / menu / detale: 8px i 4px
+5. Inne charakterystyczne elementy stylu
+Estetyka neo-brutalistyczno–odręczna (Hand-drawn / Playful): grube, wyraziste kontury 2px solid #2d374a (--border-thick) zamiast delikatnych ramek.
+Twarde, nierozmyte cienie (hard shadows): box-shadow bez bluru w kolorze granatowym #2d374a (lub akcentowo różowym #e6c6db), np. 0 4px 0 #2d374a na przyciskach, 4px 4px 0 #2d374a na kartach/mapie, 5px 5px 0 – 8px 8px 0 na większych boksach; na hover cień rośnie (np. z 4px 4px 0 do 6px 6px 0 lub z 0 6px 0 do 0 10px 0), a przy kliknięciu maleje (2px 2px 0).
+Organiczne przejścia między sekcjami: zamiast prostych linii stosowane są faliste separatory SVG (::before / osadzone SVG w kolorach #e6c6db, #b0ddd3, #c2e8fb).
+Tekstura tła: delikatny powtarzalny wzór cegły (background-image: url("assets/tlo_cegla.jpg"), background-size: 450px auto, background-repeat: repeat) pod sekcjami.
+Mikrointerakcje i detale:
+Animacja playful-wiggle (subtelne okresowe drgnięcie/przechył przycisków CTA).
+Animacja playPulse (pulsująca niebieska obwódka rgba(194, 232, 251, 0.6) przy przycisku play).
+Warstwa śladów łapek pod kursorem (#paw-layer, pointer-events: none, z-index: 9999).
+Podwójne/offsetowe proporcje i nakładanie się elementów nad krawędziami sekcji (np. logo wystające z headera, faliste tła pod nagłówkami SVG).

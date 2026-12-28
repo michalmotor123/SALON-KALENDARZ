@@ -1,0 +1,303 @@
+@import "tailwindcss";
+@import "./styles/jumble.css";
+
+:root {
+  /* 1. Paleta kolorów */
+  --color-navy: #2d374a;
+  --color-navy-text: #294156;
+  --color-blue: #c2e8fb;
+  --color-pink: #e6c6db;
+  --color-green: #b0ddd3;
+  --color-yellow: #f3e206;
+  --color-red: #ed254f;
+  --color-white: #ffffff;
+  --color-bg: #f9f9f9;
+
+  /* 2. Czcionki */
+  --font-body: 'Josefin Sans', sans-serif;
+  --font-title: 'Jumble', 'Fredoka', cursive;
+  --font-hand: 'Delicious Handrawn', cursive;
+
+  /* 5. Kontury */
+  --border-thick: 2px solid #2d374a;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    color: var(--color-navy-text);
+    background-color: var(--color-bg);
+    line-height: 1.5;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-title {
+    font-family: var(--font-title);
+    font-weight: normal;
+    color: var(--color-navy);
+    letter-spacing: 0.01em;
+  }
+
+  .font-hand {
+    font-family: var(--font-hand);
+  }
+}
+
+/* Tekstura tła - cegła */
+.bg-brick {
+  background-color: var(--color-bg);
+  background-image: url("./assets/tlo_cegla.svg");
+  background-size: 450px auto;
+  background-repeat: repeat;
+}
+
+/* 3. Styl przycisków */
+.btn-base {
+  border: 2px solid var(--color-navy);
+  color: var(--color-navy-text);
+  font-family: var(--font-body);
+  font-weight: 700;
+  min-height: 44px;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+}
+
+.btn {
+  border: 2px solid var(--color-navy);
+  color: var(--color-navy-text);
+  font-family: var(--font-body);
+  font-weight: 700;
+  min-height: 44px;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--color-blue);
+  padding: 12px 32px;
+  font-size: 20px;
+  border-radius: 99px;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 var(--color-navy);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 0 var(--color-navy);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  border: 2px solid var(--color-navy);
+  color: var(--color-navy-text);
+  font-family: var(--font-body);
+  font-weight: 700;
+  min-height: 44px;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--color-pink);
+  padding: 12px 28px;
+  font-size: 18px;
+  border-radius: 99px;
+  animation: playful-wiggle 6s ease-in-out infinite;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  animation: none;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 var(--color-navy);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 0 var(--color-navy);
+}
+
+.btn-header-cta {
+  border: 2px solid var(--color-navy);
+  color: var(--color-navy-text);
+  font-family: var(--font-body);
+  font-weight: 700;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--color-blue);
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+  border-radius: 8px;
+  animation: playful-wiggle 6s ease-in-out infinite;
+  text-decoration: none;
+}
+
+.btn-header-cta:hover {
+  animation: none;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 0 var(--color-navy);
+}
+
+/* Twarde cienie (hard shadows) */
+.hard-shadow-sm {
+  border: var(--border-thick);
+  box-shadow: 4px 4px 0 var(--color-navy);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hard-shadow-md {
+  border: var(--border-thick);
+  box-shadow: 5px 5px 0 var(--color-navy);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hard-shadow-lg {
+  border: var(--border-thick);
+  box-shadow: 8px 8px 0 var(--color-navy);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hard-shadow-pink {
+  border: var(--border-thick);
+  box-shadow: 6px 6px 0 var(--color-pink);
+}
+
+.interactive-card {
+  border: var(--border-thick);
+  box-shadow: 4px 4px 0 var(--color-navy);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.interactive-card:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--color-navy);
+}
+
+.interactive-card:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--color-navy);
+}
+
+/* 4. Zaokrąglenia */
+.card-organic {
+  border-radius: 32px 16px 28px 20px;
+}
+
+.speech-bubble {
+  border-radius: 24px;
+  border-bottom-left-radius: 0;
+}
+
+.speech-bubble-right {
+  border-radius: 24px;
+  border-bottom-right-radius: 0;
+}
+
+/* Animacje */
+@keyframes playful-wiggle {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-2.5deg) scale(1.02);
+  }
+  92% {
+    transform: rotate(2.5deg) scale(1.02);
+  }
+  96% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+@keyframes playPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(194, 232, 251, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(194, 232, 251, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 232, 251, 0);
+  }
+}
+
+.play-pulse {
+  animation: playPulse 2.2s infinite;
+}
+
+@keyframes pawFade {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.85) rotate(var(--paw-rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -65%) scale(1.15) rotate(var(--paw-rot, 0deg));
+  }
+}
+
+.paw-step {
+  position: fixed;
+  pointer-events: none;
+  animation: pawFade 0.9s ease-out forwards;
+}
+
+/* Warstwa śladów łapek */
+#paw-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+/* Styl inputów neo-brutalistycznych */
+.input-brutal {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 2px solid var(--color-navy);
+  border-radius: 12px;
+  background-color: var(--color-white);
+  color: var(--color-navy-text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 16px;
+  outline: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.input-brutal:focus {
+  box-shadow: 4px 4px 0 var(--color-navy);
+  transform: translate(-1px, -1px);
+}
