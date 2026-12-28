@@ -494,7 +494,8 @@ export default function ClientBookingPage() {
                 </div>
 
                 <ServiceBrushTitle color={service.brushColor}>
-                  {service.name}
+                  <span className="block">{service.shortTitle}</span>
+                  <span className="block">{service.badge}</span>
                 </ServiceBrushTitle>
 
                 <div className="flex items-center justify-center gap-2">
