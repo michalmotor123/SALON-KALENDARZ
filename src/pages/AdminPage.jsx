@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   AlertTriangle,
@@ -174,9 +175,34 @@ export default function AdminPage() {
   const [dogsLoaded, setDogsLoaded] = useState(false)
   const [adminError, setAdminError] = useState('')
 
-  // Nawigacja zakładek panelu admina
-  const [activeTab, setActiveTab] = useState('calendar')
-  const [selectedDogKey, setSelectedDogKey] = useState(null)
+  // Nawigacja zakładek panelu admina (synchronizowana z URL, aby odświeżenie zachowywało widok)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') === 'dogs' ? 'dogs' : 'calendar'
+  const selectedDogKey =
+    activeTab === 'dogs' ? searchParams.get('dog') || null : null
+
+  function navigateAdminTab(tab, dogKey = null) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (tab === 'dogs') {
+        next.set('tab', 'dogs')
+        if (dogKey) {
+          next.set('dog', dogKey)
+        } else {
+          next.delete('dog')
+        }
+      } else {
+        next.delete('tab')
+        next.delete('dog')
+      }
+      return next
+    })
+  }
+
+  function handleSelectDogKey(dogKey) {
+    navigateAdminTab('dogs', dogKey)
+  }
+
   const [creatingDogFromBookingId, setCreatingDogFromBookingId] = useState(null)
 
   const todayStr = getTodayDateStr()
@@ -889,7 +915,7 @@ export default function AdminPage() {
       >
         <button
           type="button"
-          onClick={() => setActiveTab('calendar')}
+          onClick={() => navigateAdminTab('calendar')}
           className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
             activeTab === 'calendar'
               ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
@@ -904,9 +930,9 @@ export default function AdminPage() {
           type="button"
           onClick={() => {
             if (activeTab === 'dogs') {
-              setSelectedDogKey(null)
+              handleSelectDogKey(null)
             } else {
-              setActiveTab('dogs')
+              navigateAdminTab('dogs')
             }
           }}
           className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
@@ -946,7 +972,7 @@ export default function AdminPage() {
           dogs={dogs}
           bookings={bookings}
           selectedDogKey={selectedDogKey}
-          onSelectDogKey={setSelectedDogKey}
+          onSelectDogKey={handleSelectDogKey}
         />
       ) : (
         <>
@@ -1343,8 +1369,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              setSelectedDogKey(`dog:${matchedDog.id}`)
-                              setActiveTab('dogs')
+                              navigateAdminTab('dogs', `dog:${matchedDog.id}`)
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#b0ddd3] hover:bg-[#9ed3c7] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
                           >
@@ -1424,7 +1449,7 @@ export default function AdminPage() {
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('calendar')}
+            onClick={() => navigateAdminTab('calendar')}
             className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'calendar'
                 ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
@@ -1439,9 +1464,9 @@ export default function AdminPage() {
             type="button"
             onClick={() => {
               if (activeTab === 'dogs') {
-                setSelectedDogKey(null)
+                handleSelectDogKey(null)
               } else {
-                setActiveTab('dogs')
+                navigateAdminTab('dogs')
               }
             }}
             className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
