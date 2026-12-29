@@ -1913,10 +1913,10 @@ export default function AdminPage() {
               </div>
 
               <div className="overflow-x-auto">
-                <div className="min-w-[820px] lg:min-w-full">
+                <div className="min-w-[540px] lg:min-w-full">
                   {/* Nagłówek dni tygodnia (Pn–Nd) */}
                   <div className="flex border-b-2 border-[#2d374a] bg-[#f9f9f9]">
-                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-30 bg-[#f9f9f9] border-r-2 border-[#2d374a] flex items-center justify-center text-[11px] font-extrabold text-[#294156] uppercase">
+                    <div className="w-11 sm:w-14 shrink-0 sticky left-0 z-30 bg-[#f9f9f9] border-r-2 border-[#2d374a] flex items-center justify-center text-[10px] sm:text-[11px] font-extrabold text-[#294156] uppercase">
                       Godz.
                     </div>
 
@@ -1947,7 +1947,7 @@ export default function AdminPage() {
                             key={dayDateStr}
                             type="button"
                             onClick={() => handleOpenDayView(dayDateStr)}
-                            className={`px-2 py-2.5 text-left cursor-pointer transition-colors flex flex-col gap-1 ${
+                            className={`px-1.5 py-2 text-left cursor-pointer transition-colors flex flex-col gap-0.5 ${
                               isToday
                                 ? 'bg-[#c2e8fb]'
                                 : isSelected
@@ -1956,22 +1956,22 @@ export default function AdminPage() {
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-xs font-extrabold uppercase text-[#294156]">
+                              <span className="text-[11px] font-extrabold uppercase text-[#294156] truncate">
                                 {shortWeekday} {dStr}.{mStr}
                               </span>
                               <span
                                 title={STATUS_LABEL_PL[status]}
-                                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${STATUS_DOT_STYLES[status]}`}
+                                className={`w-2 h-2 rounded-full border border-[#2d374a] shrink-0 ${STATUS_DOT_STYLES[status]}`}
                               />
                             </div>
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-[11px] font-bold text-[#2d374a]">
+                              <span className="text-[10px] font-bold text-[#2d374a] truncate">
                                 {dayBookings.length > 0
                                   ? formatVisitsCount(dayBookings.length)
-                                  : 'Brak wizyt'}
+                                  : 'Brak'}
                               </span>
                               {isToday && (
-                                <span className="px-1.5 py-0.2 rounded-full bg-[#2d374a] text-white text-[9px] font-extrabold uppercase">
+                                <span className="px-1 py-0.2 rounded-full bg-[#2d374a] text-white text-[9px] font-extrabold uppercase shrink-0">
                                   Dziś
                                 </span>
                               )}
@@ -1992,11 +1992,11 @@ export default function AdminPage() {
                     }}
                   >
                     {/* Lewa oś godzin (sticky) */}
-                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-20 bg-white border-r-2 border-[#2d374a]">
+                    <div className="w-11 sm:w-14 shrink-0 sticky left-0 z-20 bg-white border-r-2 border-[#2d374a]">
                       {weekTimeRange.hours.map((hour) => (
                         <div
                           key={hour}
-                          className="border-b border-[#2d374a]/15 pr-2 pt-1 text-right text-xs font-extrabold text-[#294156]"
+                          className="border-b border-[#2d374a]/15 pr-1 sm:pr-1.5 pt-1 text-right text-[10px] sm:text-xs font-extrabold text-[#294156]"
                           style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
                         >
                           {String(hour).padStart(2, '0')}:00
