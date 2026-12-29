@@ -701,33 +701,24 @@ export default function DogsTab({
                           </div>
                         </div>
 
-                        {/* Szczegóły wizyty (godzina, usługa, status notatki) */}
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
-                              <Clock className="w-3 h-3 shrink-0" />
-                              <span>
-                                {booking.startTime || booking.time}
-                                {booking.endTime ? ` – ${booking.endTime}` : ''}
-                              </span>
+                        {/* Szczegóły wizyty (godzina, status notatki) */}
+                        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {booking.startTime || booking.time}
+                              {booking.endTime ? ` – ${booking.endTime}` : ''}
                             </span>
+                          </span>
 
-                            {hasNote && (
-                              <span
-                                title="Wizyta zawiera notatkę"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e6c6db]/70 border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]"
-                              >
-                                <StickyNote className="w-3 h-3 shrink-0" />
-                                <span>Notatka</span>
-                              </span>
-                            )}
-                          </div>
-
-                          {booking.serviceName && (
-                            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#2d374a] min-w-0">
-                              <Scissors className="w-3.5 h-3.5 shrink-0 text-[#294156]" />
-                              <span className="truncate">{booking.serviceName}</span>
-                            </div>
+                          {hasNote && (
+                            <span
+                              title="Wizyta zawiera notatkę"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e6c6db]/70 border border-[#2d374a] text-xs font-extrabold text-[#2d374a]"
+                            >
+                              <StickyNote className="w-3.5 h-3.5 shrink-0" />
+                              <span>Notatka</span>
+                            </span>
                           )}
                         </div>
                       </div>
