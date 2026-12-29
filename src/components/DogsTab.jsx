@@ -32,12 +32,7 @@ import {
 } from '../services/dogService'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
-import {
-  DEFAULT_VISIT_FLAGS,
-  VisitCharacteristicsForm,
-  VisitFlagBadges,
-  hasAnyVisitFlag,
-} from './VisitCharacteristics'
+import { VisitCharacteristicsForm } from './VisitCharacteristics'
 import BreedAutocomplete from './BreedAutocomplete'
 import { normalizeBreedText } from '../data/dogBreeds'
 
@@ -81,7 +76,6 @@ export default function DogsTab({
   // Lokalny stan notatek z wizyt i zapisów na żywo
   const [visitNotesDrafts, setVisitNotesDrafts] = useState({})
   const [expandedVisitsById, setExpandedVisitsById] = useState({})
-  const [savingFlagKeyByBooking, setSavingFlagKeyByBooking] = useState({})
   const [savingNoteByBooking, setSavingNoteByBooking] = useState({})
   const [savedNoteMsgByBooking, setSavedNoteMsgByBooking] = useState({})
   const [creatingQuickKey, setCreatingQuickKey] = useState(null)
@@ -112,7 +106,6 @@ export default function DogsTab({
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
         visitCount: matchedBookings.length,
-        hasAlertFlags: matchedBookings.some((b) => hasAnyVisitFlag(b.visitFlags)),
       }
     })
 
@@ -158,7 +151,6 @@ export default function DogsTab({
         ...entry,
         lastVisitDate: entry.bookings[0]?.date || null,
         visitCount: entry.bookings.length,
-        hasAlertFlags: entry.bookings.some((b) => hasAnyVisitFlag(b.visitFlags)),
       }
     })
 
@@ -355,23 +347,6 @@ export default function DogsTab({
       setTabError(err.message || 'Nie udało się zapisać notatek o psie.')
     } finally {
       setSavingGeneralNotes(false)
-    }
-  }
-
-  const handleLiveFlagToggle = async (booking, flagKey, checked) => {
-    setTabError('')
-    setSavingFlagKeyByBooking((prev) => ({ ...prev, [booking.id]: flagKey }))
-    try {
-      const nextFlags = {
-        ...DEFAULT_VISIT_FLAGS,
-        ...(booking.visitFlags || {}),
-        [flagKey]: checked,
-      }
-      await updateBookingVisitDetails(booking.id, { visitFlags: nextFlags })
-    } catch (err) {
-      setTabError(err.message || 'Nie udało się zapisać flagi wizyty.')
-    } finally {
-      setSavingFlagKeyByBooking((prev) => ({ ...prev, [booking.id]: null }))
     }
   }
 

@@ -53,12 +53,7 @@ import {
 import DogsTab from '../components/DogsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
 import TimePicker from '../components/TimePicker'
-import {
-  DEFAULT_VISIT_FLAGS,
-  VISIT_FLAG_ITEMS,
-  VisitCharacteristicsForm,
-  VisitFlagBadges,
-} from '../components/VisitCharacteristics'
+import { VisitCharacteristicsForm } from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
   formatPolishDate,
@@ -361,7 +356,6 @@ export default function AdminPage() {
   const [viewYear, setViewYear] = useState(todayYear)
   const [viewMonth, setViewMonth] = useState(todayMonth - 1)
   const [selectedDate, setSelectedDate] = useState(todayStr)
-  const [togglingFlagKey, setTogglingFlagKey] = useState(null)
 
   const handleChangeCalendarView = (nextView) => {
     setCalendarView(nextView)
@@ -402,7 +396,6 @@ export default function AdminPage() {
   const [formPhone, setFormPhone] = useState('')
   const [formSource, setFormSource] = useState('Telefon')
   const [formNotes, setFormNotes] = useState('')
-  const [formVisitFlags, setFormVisitFlags] = useState(DEFAULT_VISIT_FLAGS)
   const [formVisitNotes, setFormVisitNotes] = useState('')
   const [formDogId, setFormDogId] = useState('')
   const [activeSuggestionField, setActiveSuggestionField] = useState(null)
@@ -649,27 +642,6 @@ export default function AdminPage() {
     handleChangeCalendarView('day')
   }
 
-  const handleToggleVisitFlag = async (booking, flagKey) => {
-    const currentFlags = {
-      ...DEFAULT_VISIT_FLAGS,
-      ...(booking.visitFlags || {}),
-    }
-    const nextFlags = {
-      ...currentFlags,
-      [flagKey]: !currentFlags[flagKey],
-    }
-    setTogglingFlagKey(`${booking.id}:${flagKey}`)
-    try {
-      await updateBookingVisitDetails(booking.id, { visitFlags: nextFlags })
-    } catch (err) {
-      setAdminError(
-        err.message || 'Nie udało się zaktualizować charakterystyki wizyty.'
-      )
-    } finally {
-      setTogglingFlagKey(null)
-    }
-  }
-
   const handleSaveDayAvailability = async (overrideStatus = null) => {
     const statusToSave = overrideStatus || dayManualStatus
     if (timeToMinutes(dayEndTime) <= timeToMinutes(dayStartTime)) {
@@ -730,7 +702,6 @@ export default function AdminPage() {
     setFormPhone('')
     setFormSource('Telefon')
     setFormNotes('')
-    setFormVisitFlags(DEFAULT_VISIT_FLAGS)
     setFormVisitNotes('')
     setFormDogId('')
     setActiveSuggestionField(null)
@@ -759,10 +730,6 @@ export default function AdminPage() {
     setFormPhone(booking.phone || '')
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
-    setFormVisitFlags({
-      ...DEFAULT_VISIT_FLAGS,
-      ...(booking.visitFlags || {}),
-    })
     setFormVisitNotes(booking.visitNotes || '')
     setFormDogId(booking.dogId || '')
     setActiveSuggestionField(null)
@@ -1000,7 +967,6 @@ export default function AdminPage() {
         source: formSource,
         notes: formNotes,
         dogId: resolvedDogId,
-        visitFlags: formVisitFlags,
         visitNotes: formVisitNotes,
       }
 
@@ -2146,44 +2112,6 @@ export default function AdminPage() {
                               </span>
                             </div>
                           )}
-
-                          {/* Checkboxy charakterystyki wizyty */}
-                          <div className="bg-white border border-[#2d374a]/25 rounded-[12px] p-2.5 space-y-1.5">
-                            <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#294156]">
-                              Charakterystyka wizyty
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              {VISIT_FLAG_ITEMS.map(
-                                ({ key, shortLabel, activeBg, Icon }) => {
-                                  const checked = Boolean(booking.visitFlags?.[key])
-                                  const isSavingFlag =
-                                    togglingFlagKey === `${booking.id}:${key}`
-                                  return (
-                                    <label
-                                      key={key}
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border-2 text-xs font-bold cursor-pointer select-none transition-colors ${
-                                        checked
-                                          ? activeBg
-                                          : 'bg-[#f9f9f9] border-[#2d374a]/25 text-[#294156] hover:border-[#2d374a]'
-                                      } ${isSavingFlag ? 'opacity-60' : ''}`}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        disabled={isSavingFlag}
-                                        onChange={() =>
-                                          handleToggleVisitFlag(booking, key)
-                                        }
-                                        className="w-4 h-4 accent-[#2d374a] cursor-pointer"
-                                      />
-                                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                                      <span>{shortLabel}</span>
-                                    </label>
-                                  )
-                                }
-                              )}
-                            </div>
-                          </div>
 
                           {/* Akcje: Karta psa, Przypomnij SMS, Edytuj, Usuń */}
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
