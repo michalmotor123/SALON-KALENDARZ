@@ -860,7 +860,7 @@ export default function DogsTab({
             className="btn w-full sm:w-auto !py-2.5 !px-5 !text-base !min-h-[44px]"
           >
             <Plus className="w-5 h-5" />
-            <span>+ Nowa karta psa</span>
+            <span>Nowa karta psa</span>
           </button>
         </div>
 

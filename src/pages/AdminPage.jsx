@@ -1773,7 +1773,7 @@ export default function AdminPage() {
             className="btn w-full sm:w-auto shrink-0"
           >
             <Plus className="w-5 h-5" />
-            <span>+ Dodaj wizytę</span>
+            <span>Dodaj wizytę</span>
           </button>
         </div>
 
@@ -2299,7 +2299,7 @@ export default function AdminPage() {
                     className="btn w-full sm:w-auto shrink-0"
                   >
                     <Plus className="w-5 h-5" />
-                    <span>+ Dodaj wizytę</span>
+                    <span>Dodaj wizytę</span>
                   </button>
                 </div>
 
