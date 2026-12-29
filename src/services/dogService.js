@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   serverTimestamp,
@@ -218,6 +219,12 @@ export async function updateDogGeneralNotes(dogId, generalNotes) {
     generalNotes: (generalNotes || '').trim(),
     updatedAt: serverTimestamp(),
   })
+}
+
+export async function deleteDog(dogId) {
+  if (!dogId) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await deleteDoc(ref)
 }
 
 /**

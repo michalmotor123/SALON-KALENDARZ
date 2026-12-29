@@ -17,12 +17,14 @@ import {
   Search,
   Sparkles,
   StickyNote,
+  Trash2,
   User,
   X,
 } from 'lucide-react'
 import {
   DOG_SIZES,
   createDog,
+  deleteDog,
   doesBookingBelongToDog,
   inferSizeFromServiceId,
   normalizePhone,
@@ -79,6 +81,8 @@ export default function DogsTab({
   const [savingNoteByBooking, setSavingNoteByBooking] = useState({})
   const [savedNoteMsgByBooking, setSavedNoteMsgByBooking] = useState({})
   const [creatingQuickKey, setCreatingQuickKey] = useState(null)
+  const [confirmDeleteDogId, setConfirmDeleteDogId] = useState(null)
+  const [deletingDogId, setDeletingDogId] = useState(null)
   const [tabError, setTabError] = useState('')
 
   // Buduj połączoną listę kart: zapisane w `dogs` + wykryte z `bookings` bez karty
@@ -169,6 +173,7 @@ export default function DogsTab({
 
   useEffect(() => {
     setExpandedVisitsById({})
+    setConfirmDeleteDogId(null)
   }, [selectedEntry?.key])
 
   useEffect(() => {
@@ -350,6 +355,24 @@ export default function DogsTab({
     }
   }
 
+  const handleDeleteDog = async (dogId, e) => {
+    if (e) e.stopPropagation()
+    if (!dogId) return
+    setTabError('')
+    setDeletingDogId(dogId)
+    try {
+      await deleteDog(dogId)
+      setConfirmDeleteDogId(null)
+      if (selectedDogKey === `dog:${dogId}`) {
+        onSelectDogKey(null)
+      }
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się usunąć karty psa.')
+    } finally {
+      setDeletingDogId(null)
+    }
+  }
+
   const handleSaveVisitNote = async (booking) => {
     setTabError('')
     setSavingNoteByBooking((prev) => ({ ...prev, [booking.id]: true }))
@@ -433,7 +456,7 @@ export default function DogsTab({
         )}
 
         {/* Przycisk powrotu */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onSelectDogKey(null)}
@@ -444,14 +467,52 @@ export default function DogsTab({
           </button>
 
           {selectedEntry.isSaved ? (
-            <button
-              type="button"
-              onClick={() => openEditDogModal(selectedEntry)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-            >
-              <Edit3 className="w-4 h-4" />
-              <span>Edytuj dane psa</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {confirmDeleteDogId === selectedEntry.dog.id ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={deletingDogId === selectedEntry.dog.id}
+                    onClick={() => handleDeleteDog(selectedEntry.dog.id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>
+                      {deletingDogId === selectedEntry.dog.id
+                        ? 'Usuwanie...'
+                        : 'Potwierdź usunięcie'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingDogId === selectedEntry.dog.id}
+                    onClick={() => setConfirmDeleteDogId(null)}
+                    className="inline-flex items-center px-3.5 py-2 min-h-[44px] rounded-full bg-white hover:bg-[#f9f9f9] border-2 border-[#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+                  >
+                    Anuluj
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openEditDogModal(selectedEntry)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                    <span>Edytuj dane psa</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteDogId(selectedEntry.dog.id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Usuń kartę</span>
+                  </button>
+                </>
+              )}
+            </div>
           ) : (
             <button
               type="button"
@@ -977,7 +1038,53 @@ export default function DogsTab({
                   </div>
                 )}
 
-                {!entry.isSaved && (
+                {entry.isSaved ? (
+                  <div
+                    className="pt-1 flex justify-end items-center gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {confirmDeleteDogId === entry.dog.id ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={deletingDogId === entry.dog.id}
+                          onClick={(e) => handleDeleteDog(entry.dog.id, e)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>
+                            {deletingDogId === entry.dog.id
+                              ? 'Usuwanie...'
+                              : 'Potwierdź usunięcie'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingDogId === entry.dog.id}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setConfirmDeleteDogId(null)
+                          }}
+                          className="inline-flex items-center px-3 py-1.5 min-h-[36px] rounded-[10px] bg-white hover:bg-[#f9f9f9] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                        >
+                          Anuluj
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setConfirmDeleteDogId(entry.dog.id)
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Usuń kartę</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
                   <div className="pt-1 flex justify-end">
                     <button
                       type="button"
