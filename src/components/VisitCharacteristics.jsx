@@ -62,57 +62,17 @@ export function VisitFlagBadges({ visitFlags }) {
 }
 
 export function VisitCharacteristicsForm({
-  flags = DEFAULT_VISIT_FLAGS,
   visitNotes = '',
-  onFlagToggle,
   onNotesChange,
   onSaveNotes,
   savingNotes = false,
   savedNotesMsg = '',
-  savingFlagKey = null,
   showSaveButton = true,
   idPrefix = 'visit',
 }) {
   return (
-    <div className="bg-white border-2 border-[#2d374a]/30 rounded-[14px] p-3 sm:p-4 space-y-3">
-      <p className="font-bold text-xs sm:text-sm text-[#2d374a] uppercase tracking-wide m-0">
-        Charakterystyka wizyty
-      </p>
-
+    <div className="bg-white border-2 border-[#2d374a]/30 rounded-[14px] p-3 sm:p-4 space-y-2">
       <div className="space-y-2">
-        {VISIT_FLAG_ITEMS.map(({ key, label, activeBg }) => {
-          const checked = Boolean(flags?.[key])
-          const isSavingThis = savingFlagKey === key
-          return (
-            <label
-              key={key}
-              className={`flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-[10px] border-2 cursor-pointer transition-colors select-none ${
-                checked
-                  ? activeBg
-                  : 'bg-[#f9f9f9] border-[#2d374a]/25 hover:border-[#2d374a]'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                disabled={isSavingThis}
-                onChange={(e) => onFlagToggle(key, e.target.checked)}
-                className="w-5 h-5 accent-[#2d374a] rounded cursor-pointer shrink-0"
-              />
-              <span className="text-sm font-bold text-[#2d374a] leading-snug flex-1">
-                {label}
-              </span>
-              {isSavingThis && (
-                <span className="text-[11px] font-bold text-[#294156]">
-                  Zapis...
-                </span>
-              )}
-            </label>
-          )
-        })}
-      </div>
-
-      <div className="space-y-2 pt-1">
         <label
           htmlFor={`${idPrefix}-notes`}
           className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-[#2d374a]"

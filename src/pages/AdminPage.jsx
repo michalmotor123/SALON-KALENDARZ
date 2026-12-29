@@ -1317,9 +1317,6 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    {/* Wyraźne kolorowe plakietki (skołtunienie / skrócenie / pchły) */}
-                    <VisitFlagBadges visitFlags={booking.visitFlags} />
-
                     {/* Notatka */}
                     {booking.notes && (
                       <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
@@ -1742,14 +1739,10 @@ export default function AdminPage() {
                 />
               </div>
 
-              {/* Charakterystyka wizyty (flagi + notatka z wizyty) */}
+              {/* Notatka z wizyty */}
               <VisitCharacteristicsForm
                 idPrefix="modal-visit"
-                flags={formVisitFlags}
                 visitNotes={formVisitNotes}
-                onFlagToggle={(key, checked) =>
-                  setFormVisitFlags((prev) => ({ ...prev, [key]: checked }))
-                }
                 onNotesChange={setFormVisitNotes}
                 showSaveButton={false}
               />

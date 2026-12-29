@@ -596,9 +596,6 @@ export default function DogsTab({
                       )}
                     </div>
 
-                    {/* Wyraźne kolorowe plakietki jeśli zaznaczono checkboxy */}
-                    <VisitFlagBadges visitFlags={booking.visitFlags} />
-
                     {/* Notatka z rezerwacji (klienta / z kalendarza) */}
                     {booking.notes && (
                       <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
@@ -610,17 +607,12 @@ export default function DogsTab({
                       </div>
                     )}
 
-                    {/* Charakterystyka wizyty (zapis na żywo do Firestore) */}
+                    {/* Notatka z wizyty (zapis na żywo do Firestore) */}
                     <VisitCharacteristicsForm
                       idPrefix={`history-${booking.id}`}
-                      flags={booking.visitFlags || DEFAULT_VISIT_FLAGS}
                       visitNotes={draftNote}
-                      savingFlagKey={savingFlagKeyByBooking[booking.id]}
                       savingNotes={Boolean(savingNoteByBooking[booking.id])}
                       savedNotesMsg={savedNoteMsgByBooking[booking.id] || ''}
-                      onFlagToggle={(flagKey, checked) =>
-                        handleLiveFlagToggle(booking, flagKey, checked)
-                      }
                       onNotesChange={(val) =>
                         setVisitNotesDrafts((prev) => ({ ...prev, [booking.id]: val }))
                       }
