@@ -762,98 +762,133 @@ export default function DogsTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3">
-          {filteredEntries.map((entry) => (
-            <div
-              key={entry.key}
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectDogKey(entry.key)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  onSelectDogKey(entry.key)
-                }
-              }}
-              className="bg-white hover:bg-[#c2e8fb]/20 border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-title text-xl text-[#2d374a] leading-tight">
-                      {entry.name}
+          {filteredEntries.map((entry) => {
+            const latestBookingWithNote = entry.bookings?.find(
+              (b) => (b.visitNotes || '').trim() || (b.notes || '').trim()
+            )
+            const latestVisitNote = latestBookingWithNote
+              ? (latestBookingWithNote.visitNotes || '').trim() ||
+                (latestBookingWithNote.notes || '').trim()
+              : ''
+
+            return (
+              <div
+                key={entry.key}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectDogKey(entry.key)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelectDogKey(entry.key)
+                  }
+                }}
+                className="bg-white hover:bg-[#c2e8fb]/20 border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-title text-xl text-[#2d374a] leading-tight">
+                        {entry.name}
+                      </span>
+                      {entry.breed && (
+                        <span className="text-sm font-bold text-[#294156]">
+                          ({entry.breed})
+                        </span>
+                      )}
+                      {entry.sizeCategory && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]">
+                          {entry.sizeCategory}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!entry.isSaved && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
+                        Z wizyt
+                      </span>
+                    )}
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                      {formatVisitCount(entry.visitCount)}
                     </span>
-                    {entry.breed && (
-                      <span className="text-sm font-bold text-[#294156]">
-                        ({entry.breed})
-                      </span>
-                    )}
-                    {entry.sizeCategory && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]">
-                        {entry.sizeCategory}
-                      </span>
-                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {!entry.isSaved && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
-                      Z wizyt
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-bold text-[#294156]">
+                  {entry.ownerName && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                      <span>{entry.ownerName}</span>
                     </span>
                   )}
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
-                    {formatVisitCount(entry.visitCount)}
-                  </span>
-                </div>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-bold text-[#294156]">
-                {entry.ownerName && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                    <span>{entry.ownerName}</span>
-                  </span>
-                )}
+                  {entry.phone && (
+                    <a
+                      href={`tel:${entry.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
+                    >
+                      <Phone className="w-4 h-4 shrink-0" />
+                      <span>{entry.phone}</span>
+                    </a>
+                  )}
 
-                {entry.phone && (
-                  <a
-                    href={`tel:${entry.phone}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
-                  >
-                    <Phone className="w-4 h-4 shrink-0" />
-                    <span>{entry.phone}</span>
-                  </a>
-                )}
-
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                  <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
-                  <span>
-                    Ostatnia wizyta:{' '}
-                    {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
-                  </span>
-                </span>
-              </div>
-
-              {!entry.isSaved && (
-                <div className="pt-1 flex justify-end">
-                  <button
-                    type="button"
-                    disabled={creatingQuickKey === entry.key}
-                    onClick={(e) => handleQuickCreateCard(entry, e)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                    <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
                     <span>
-                      {creatingQuickKey === entry.key
-                        ? 'Tworzenie...'
-                        : 'Utwórz kartę psa'}
+                      Ostatnia wizyta:{' '}
+                      {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
                     </span>
-                  </button>
+                  </span>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {(entry.generalNotes || latestVisitNote) && (
+                  <div className="space-y-1.5 pt-0.5">
+                    {entry.generalNotes && (
+                      <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-[#2d374a] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <StickyNote className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span className="whitespace-pre-line line-clamp-3 break-words">
+                          {entry.generalNotes}
+                        </span>
+                      </div>
+                    )}
+
+                    {latestVisitNote && (
+                      <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/35 border border-[#2d374a]/35 rounded-[10px] px-3 py-2">
+                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span className="whitespace-pre-line line-clamp-2 break-words">
+                          <span className="font-bold text-[#2d374a]">
+                            Z wizyty ({latestBookingWithNote.date}):
+                          </span>{' '}
+                          {latestVisitNote}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!entry.isSaved && (
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={creatingQuickKey === entry.key}
+                      onClick={(e) => handleQuickCreateCard(entry, e)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>
+                        {creatingQuickKey === entry.key
+                          ? 'Tworzenie...'
+                          : 'Utwórz kartę psa'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
 
