@@ -1432,14 +1432,6 @@ export default function AdminPage() {
 
             {calendarView === 'day' ? (
               <div className="space-y-2.5">
-                <div className="px-1">
-                  <div>
-                    <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
-                      {formatPolishDate(selectedDate)}
-                    </h2>
-                  </div>
-                </div>
-
                 <div
                   ref={dayStripRef}
                   className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1 px-0.5 scroll-smooth"
