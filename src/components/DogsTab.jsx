@@ -467,52 +467,14 @@ export default function DogsTab({
           </button>
 
           {selectedEntry.isSaved ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {confirmDeleteDogId === selectedEntry.dog.id ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={deletingDogId === selectedEntry.dog.id}
-                    onClick={() => handleDeleteDog(selectedEntry.dog.id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer disabled:opacity-60"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>
-                      {deletingDogId === selectedEntry.dog.id
-                        ? 'Usuwanie...'
-                        : 'Potwierdź usunięcie'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deletingDogId === selectedEntry.dog.id}
-                    onClick={() => setConfirmDeleteDogId(null)}
-                    className="inline-flex items-center px-3.5 py-2 min-h-[44px] rounded-full bg-white hover:bg-[#f9f9f9] border-2 border-[#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-                  >
-                    Anuluj
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => openEditDogModal(selectedEntry)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span>Edytuj dane psa</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteDogId(selectedEntry.dog.id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Usuń kartę</span>
-                  </button>
-                </>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => openEditDogModal(selectedEntry)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Edytuj dane psa</span>
+            </button>
           ) : (
             <button
               type="button"
@@ -556,10 +518,22 @@ export default function DogsTab({
               )}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
-              <Calendar className="w-4 h-4" />
-              <span>{formatVisitCount(selectedEntry.visitCount)}</span>
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
+                <Calendar className="w-4 h-4" />
+                <span>{formatVisitCount(selectedEntry.visitCount)}</span>
+              </span>
+              {selectedEntry.isSaved && (
+                <DeleteDogIconButton
+                  dogId={selectedEntry.dog.id}
+                  isConfirming={confirmDeleteDogId === selectedEntry.dog.id}
+                  isDeleting={deletingDogId === selectedEntry.dog.id}
+                  onRequestDelete={() => setConfirmDeleteDogId(selectedEntry.dog.id)}
+                  onConfirmDelete={() => handleDeleteDog(selectedEntry.dog.id)}
+                  onCancelDelete={() => setConfirmDeleteDogId(null)}
+                />
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t-2 border-[#2d374a]/10">
@@ -982,6 +956,17 @@ export default function DogsTab({
                     <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
                       {formatVisitCount(entry.visitCount)}
                     </span>
+                    {entry.isSaved && (
+                      <DeleteDogIconButton
+                        dogId={entry.dog.id}
+                        compact
+                        isConfirming={confirmDeleteDogId === entry.dog.id}
+                        isDeleting={deletingDogId === entry.dog.id}
+                        onRequestDelete={() => setConfirmDeleteDogId(entry.dog.id)}
+                        onConfirmDelete={(e) => handleDeleteDog(entry.dog.id, e)}
+                        onCancelDelete={() => setConfirmDeleteDogId(null)}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -1038,53 +1023,7 @@ export default function DogsTab({
                   </div>
                 )}
 
-                {entry.isSaved ? (
-                  <div
-                    className="pt-1 flex justify-end items-center gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {confirmDeleteDogId === entry.dog.id ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={deletingDogId === entry.dog.id}
-                          onClick={(e) => handleDeleteDog(entry.dog.id, e)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold cursor-pointer disabled:opacity-60"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>
-                            {deletingDogId === entry.dog.id
-                              ? 'Usuwanie...'
-                              : 'Potwierdź usunięcie'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingDogId === entry.dog.id}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setConfirmDeleteDogId(null)
-                          }}
-                          className="inline-flex items-center px-3 py-1.5 min-h-[36px] rounded-[10px] bg-white hover:bg-[#f9f9f9] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
-                        >
-                          Anuluj
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setConfirmDeleteDogId(entry.dog.id)
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Usuń kartę</span>
-                      </button>
-                    )}
-                  </div>
-                ) : (
+                {!entry.isSaved && (
                   <div className="pt-1 flex justify-end">
                     <button
                       type="button"
@@ -1129,6 +1068,72 @@ export default function DogsTab({
         />
       )}
     </div>
+  )
+}
+
+function DeleteDogIconButton({
+  compact = false,
+  isConfirming,
+  isDeleting,
+  onRequestDelete,
+  onConfirmDelete,
+  onCancelDelete,
+}) {
+  if (isConfirming) {
+    return (
+      <div
+        className="inline-flex items-center gap-1"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          disabled={isDeleting}
+          onClick={(e) => {
+            e.stopPropagation()
+            onConfirmDelete(e)
+          }}
+          className={`inline-flex items-center gap-1 rounded-full bg-[#ed254f] text-white border-[#2d374a] font-extrabold cursor-pointer disabled:opacity-60 ${
+            compact
+              ? 'px-2.5 py-0.5 border text-[11px]'
+              : 'px-3 py-1 border-2 text-xs shadow-[2px_2px_0_#2d374a]'
+          }`}
+        >
+          <span>{isDeleting ? 'Usuwanie...' : 'Usuń'}</span>
+        </button>
+        <button
+          type="button"
+          disabled={isDeleting}
+          aria-label="Anuluj usuwanie"
+          title="Anuluj"
+          onClick={(e) => {
+            e.stopPropagation()
+            onCancelDelete()
+          }}
+          className={`inline-flex items-center justify-center rounded-full bg-white hover:bg-[#f9f9f9] border-[#2d374a] text-[#2d374a] cursor-pointer ${
+            compact ? 'w-6 h-6 border' : 'w-7 h-7 border-2'
+          }`}
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label="Usuń kartę psa"
+      title="Usuń kartę psa"
+      onClick={(e) => {
+        e.stopPropagation()
+        onRequestDelete()
+      }}
+      className={`inline-flex items-center justify-center rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-[#2d374a] text-[#2d374a] cursor-pointer transition-colors ${
+        compact ? 'w-7 h-7 border' : 'w-8 h-8 border-2 shadow-[2px_2px_0_#2d374a]'
+      }`}
+    >
+      <Trash2 className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+    </button>
   )
 }
 
