@@ -18,7 +18,6 @@ import {
   Phone,
   Plus,
   Scissors,
-  SlidersHorizontal,
   Sparkles,
   Trash2,
   User,
@@ -75,36 +74,46 @@ const MANUAL_STATUS_OPTIONS = [
   {
     value: 'auto',
     label: 'Auto',
+    shortLabel: 'Auto',
     hint: 'Wylicza się z godzin i wizyt',
     dotClass: 'bg-[#c2e8fb]',
+    checkClass: 'text-[#2d374a]',
     activeBg: 'bg-[#c2e8fb]',
   },
   {
     value: 'available',
     label: 'Dostępny',
+    shortLabel: 'Dostępny',
     hint: 'Zielony dla klientów',
     dotClass: 'bg-emerald-500',
+    checkClass: 'text-white',
     activeBg: 'bg-[#b0ddd3]',
   },
   {
     value: 'partial',
     label: 'Częściowo zajęty',
+    shortLabel: 'Częściowo',
     hint: 'Żółty dla klientów',
     dotClass: 'bg-amber-400',
+    checkClass: 'text-[#2d374a]',
     activeBg: 'bg-[#f3e206]',
   },
   {
     value: 'full',
     label: 'Brak miejsc',
+    shortLabel: 'Brak miejsc',
     hint: 'Czerwony dla klientów',
     dotClass: 'bg-[#ed254f]',
+    checkClass: 'text-white',
     activeBg: 'bg-[#ed254f] text-white',
   },
   {
     value: 'closed',
     label: 'Zamknięte',
+    shortLabel: 'Zamknięte',
     hint: 'Szary / niedostępny online',
-    dotClass: 'bg-gray-400',
+    dotClass: 'bg-gray-300',
+    checkClass: 'text-[#2d374a]',
     activeBg: 'bg-gray-200',
   },
 ]
@@ -219,7 +228,7 @@ export default function AdminPage() {
   const [dayManualStatus, setDayManualStatus] = useState('closed')
   const [savingDay, setSavingDay] = useState(false)
   const [daySavedMsg, setDaySavedMsg] = useState('')
-  const [showDaySettings, setShowDaySettings] = useState(true)
+  const [showDaySettings, setShowDaySettings] = useState(false)
 
   // Usuwanie wizyty
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
@@ -423,11 +432,6 @@ export default function AdminPage() {
   const handleSelectDay = (dateStr) => {
     setSelectedDate(dateStr)
     setAdminError('')
-    if (window.innerWidth < 768 && dayPanelRef.current) {
-      setTimeout(() => {
-        dayPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 60)
-    }
   }
 
   const handleSaveDayAvailability = async (overrideStatus = null) => {
@@ -1088,24 +1092,138 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Kompaktowa legenda statusów */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs font-semibold text-[#294156]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-[#2d374a]" />
-            Dostępny
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#2d374a]" />
-            Częściowo zajęty
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ed254f] border border-[#2d374a]" />
-            Brak miejsc
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-gray-300 border border-[#2d374a]" />
-            Zamknięte
-          </span>
+        {/* Minimalistyczny pasek dostępności dnia dla klientów (jednocześnie legenda) */}
+        <div className="bg-[#f9f9f9] border-2 border-[#2d374a]/20 rounded-[16px] p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#2d374a]">
+              <span
+                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${
+                  STATUS_DOT_STYLES[selectedDayEffective.status]
+                }`}
+              />
+              <span>
+                {selectedDate.split('-').reverse().slice(0, 2).join('.')} · Klient widzi:{' '}
+                <span className="underline decoration-[#2d374a]/30">
+                  {STATUS_LABEL_PL[selectedDayEffective.status].split(' (')[0]}
+                </span>
+              </span>
+              {daySavedMsg && (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">
+                  <Check className="w-3 h-3" />
+                  <span>Zapisano</span>
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowDaySettings((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-all cursor-pointer ${
+                showDaySettings
+                  ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
+                  : 'bg-white border-[#2d374a]/30 text-[#294156] hover:border-[#2d374a]'
+              }`}
+              title="Zmień godziny pracy tego dnia"
+            >
+              <Clock className="w-3 h-3" />
+              <span>
+                {dayStartTime}–{dayEndTime}
+              </span>
+            </button>
+          </div>
+
+          {/* 5 kolorowych kropek statusu */}
+          <div className="grid grid-cols-5 gap-1 sm:gap-2">
+            {MANUAL_STATUS_OPTIONS.map((opt) => {
+              const active = dayManualStatus === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={savingDay}
+                  onClick={() => handleSaveDayAvailability(opt.value)}
+                  title={opt.hint}
+                  className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
+                    active
+                      ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                      : 'border-transparent hover:bg-white/70'
+                  }`}
+                >
+                  <span
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
+                      opt.dotClass
+                    } ${
+                      active
+                        ? 'border-[#2d374a] scale-105'
+                        : 'border-[#2d374a]/45'
+                    }`}
+                  >
+                    {opt.value === 'auto' ? (
+                      <span className="text-[11px] font-extrabold text-[#2d374a] leading-none">
+                        A
+                      </span>
+                    ) : active ? (
+                      <Check className={`w-4 h-4 stroke-[3] ${opt.checkClass}`} />
+                    ) : null}
+                  </span>
+                  <span
+                    className={`text-[10px] sm:text-[11px] leading-tight text-center ${
+                      active
+                        ? 'font-extrabold text-[#2d374a]'
+                        : 'font-semibold text-[#294156]/80'
+                    }`}
+                  >
+                    {opt.shortLabel}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Rozwijane godziny pracy tego dnia */}
+          {showDaySettings && (
+            <div className="pt-2 border-t border-[#2d374a]/15 flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[100px]">
+                <label
+                  htmlFor="day-start-time"
+                  className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                >
+                  Od:
+                </label>
+                <input
+                  id="day-start-time"
+                  type="time"
+                  value={dayStartTime}
+                  onChange={(e) => setDayStartTime(e.target.value)}
+                  className="input-brutal !min-h-[38px] !py-1 !text-xs"
+                />
+              </div>
+              <div className="flex-1 min-w-[100px]">
+                <label
+                  htmlFor="day-end-time"
+                  className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                >
+                  Do:
+                </label>
+                <input
+                  id="day-end-time"
+                  type="time"
+                  value={dayEndTime}
+                  onChange={(e) => setDayEndTime(e.target.value)}
+                  className="input-brutal !min-h-[38px] !py-1 !text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={savingDay}
+                onClick={() => handleSaveDayAvailability()}
+                className="btn-secondary !min-h-[38px] !py-1.5 !px-3 !text-xs"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{savingDay ? 'Zapis...' : 'Zapisz godziny'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1140,110 +1258,6 @@ export default function AdminPage() {
             <Plus className="w-5 h-5" />
             <span>+ Dodaj wizytę</span>
           </button>
-        </div>
-
-        {/* Sekcja dostępności dla klientów */}
-        <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[18px] p-4 space-y-4">
-          <button
-            type="button"
-            onClick={() => setShowDaySettings((v) => !v)}
-            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
-          >
-            <span className="font-title text-lg sm:text-xl text-[#2d374a] flex items-center gap-2">
-              <SlidersHorizontal className="w-5 h-5" />
-              <span>Dostępność dnia dla klientów</span>
-            </span>
-            <span className="text-xs font-bold text-[#294156] underline">
-              {showDaySettings ? 'Zwiń' : 'Rozwiń'}
-            </span>
-          </button>
-
-          {showDaySettings && (
-            <div className="space-y-4 pt-1">
-              {/* Status widoczny dla klientów */}
-              <div>
-                <label className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-2">
-                  Status dnia dla klientów:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {MANUAL_STATUS_OPTIONS.map((opt) => {
-                    const active = dayManualStatus === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={savingDay}
-                        onClick={() => handleSaveDayAvailability(opt.value)}
-                        className={`min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[#2d374a] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                          active
-                            ? `${opt.activeBg} shadow-[2px_2px_0_#2d374a]`
-                            : 'bg-white hover:bg-gray-50'
-                        }`}
-                        title={opt.hint}
-                      >
-                        <span
-                          className={`w-3 h-3 rounded-full border border-[#2d374a] shrink-0 ${opt.dotClass}`}
-                        />
-                        <span>{opt.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Godziny pracy tego dnia */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
-                <div>
-                  <label
-                    htmlFor="day-start-time"
-                    className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-1"
-                  >
-                    Praca od (startTime):
-                  </label>
-                  <input
-                    id="day-start-time"
-                    type="time"
-                    value={dayStartTime}
-                    onChange={(e) => setDayStartTime(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="day-end-time"
-                    className="block font-bold text-xs sm:text-sm text-[#2d374a] mb-1"
-                  >
-                    Praca do (endTime):
-                  </label>
-                  <input
-                    id="day-end-time"
-                    type="time"
-                    value={dayEndTime}
-                    onChange={(e) => setDayEndTime(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
-                  />
-                </div>
-                <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={savingDay}
-                    onClick={() => handleSaveDayAvailability()}
-                    className="btn-secondary w-full !min-h-[44px] !py-2 !text-sm"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>{savingDay ? 'Zapisywanie...' : 'Zapisz godziny'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {daySavedMsg && (
-                <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                  <Check className="w-4 h-4" />
-                  <span>{daySavedMsg}</span>
-                </p>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Chronologiczna lista wizyt wybranego dnia */}
