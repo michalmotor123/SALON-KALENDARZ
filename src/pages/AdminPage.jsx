@@ -98,7 +98,7 @@ function formatMonthStr(year, monthIndex) {
 
 function readStoredCalendarState() {
   try {
-    const raw = window.sessionStorage.getItem(CALENDAR_STATE_STORAGE_KEY)
+    const raw = window.localStorage.getItem(CALENDAR_STATE_STORAGE_KEY)
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -503,7 +503,7 @@ export default function AdminPage() {
   useEffect(() => {
     const monthStr = formatMonthStr(viewYear, viewMonth)
     try {
-      window.sessionStorage.setItem(
+      window.localStorage.setItem(
         CALENDAR_STATE_STORAGE_KEY,
         JSON.stringify({ view: calendarView, date: selectedDate, month: monthStr })
       )
@@ -1484,11 +1484,7 @@ export default function AdminPage() {
                           />
                         </div>
 
-                        <span
-                          className={`font-title text-2xl sm:text-[26px] leading-none text-[#2d374a] ${
-                            isToday ? 'underline decoration-2' : ''
-                          }`}
-                        >
+                        <span className="font-title text-2xl sm:text-[26px] leading-none text-[#2d374a]">
                           {dayNum}
                         </span>
 
@@ -1593,11 +1589,7 @@ export default function AdminPage() {
                       : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
                   }`}
                 >
-                  <span
-                    className={`font-title text-base sm:text-xl leading-none ${
-                      isToday ? 'underline decoration-2' : ''
-                    } text-[#2d374a]`}
-                  >
+                  <span className="font-title text-base sm:text-xl leading-none text-[#2d374a]">
                     {cell.day}
                   </span>
 
