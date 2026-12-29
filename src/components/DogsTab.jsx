@@ -49,6 +49,41 @@ function formatVisitCount(count) {
   return `${count} wizyt`
 }
 
+const DOG_SIZE_STYLES = {
+  S: {
+    card: 'bg-[#e6f6f2] hover:bg-[#d5efe9]',
+    badge: 'bg-[#b0ddd3]',
+  },
+  M: {
+    card: 'bg-[#e7f5fe] hover:bg-[#d4edfc]',
+    badge: 'bg-[#c2e8fb]',
+  },
+  L: {
+    card: 'bg-[#fef9d7] hover:bg-[#fcf3b6]',
+    badge: 'bg-[#f3e206]',
+  },
+  XL: {
+    card: 'bg-[#f8eaf3] hover:bg-[#f0d8e8]',
+    badge: 'bg-[#e6c6db]',
+  },
+  XXL: {
+    card: 'bg-[#ffefe2] hover:bg-[#ffe1ca]',
+    badge: 'bg-[#f8b88b]',
+  },
+}
+
+const DEFAULT_DOG_SIZE_STYLE = {
+  card: 'bg-white hover:bg-[#c2e8fb]/20',
+  badge: 'bg-[#f3e206]',
+}
+
+function getDogSizeStyle(sizeCategory) {
+  return (
+    DOG_SIZE_STYLES[(sizeCategory || '').toUpperCase()] ||
+    DEFAULT_DOG_SIZE_STYLE
+  )
+}
+
 export default function DogsTab({
   dogs,
   bookings,
@@ -526,7 +561,9 @@ export default function DogsTab({
                   {selectedEntry.name}
                 </h2>
                 {selectedEntry.sizeCategory && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full ${getDogSizeStyle(selectedEntry.sizeCategory).badge} border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]`}
+                  >
                     Rozmiar {selectedEntry.sizeCategory}
                   </span>
                 )}
@@ -939,6 +976,8 @@ export default function DogsTab({
                 (latestBookingWithNote.notes || '').trim()
               : ''
 
+            const sizeStyle = getDogSizeStyle(entry.sizeCategory)
+
             return (
               <div
                 key={entry.key}
@@ -951,7 +990,7 @@ export default function DogsTab({
                     onSelectDogKey(entry.key)
                   }
                 }}
-                className="bg-white hover:bg-[#c2e8fb]/20 border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5"
+                className={`${sizeStyle.card} border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -965,7 +1004,9 @@ export default function DogsTab({
                         </span>
                       )}
                       {entry.sizeCategory && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]">
+                        <span
+                          className={`px-2 py-0.5 rounded-full ${sizeStyle.badge} border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]`}
+                        >
                           {entry.sizeCategory}
                         </span>
                       )}
