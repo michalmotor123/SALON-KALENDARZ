@@ -57,7 +57,8 @@ export function generateAvailableSlots(
   dayConfig,
   dayBookings = [],
   serviceDurationMinutes,
-  stepMinutes = 30
+  stepMinutes = 30,
+  ignorePast = false
 ) {
   if (!dayConfig) return []
   const startMin = timeToMinutes(dayConfig.startTime || '09:00')
@@ -92,7 +93,8 @@ export function generateAvailableSlots(
     const slotStart = current
     const slotEnd = current + duration
 
-    const isPastToday = dayConfig.date === todayStr && slotStart <= nowMinutes
+    const isPastToday =
+      !ignorePast && dayConfig.date === todayStr && slotStart <= nowMinutes
     const hasOverlap = bookedIntervals.some(
       (b) => slotStart < b.end && slotEnd > b.start
     )
@@ -176,7 +178,13 @@ export function getDayEffectiveStatus({
     date: effectiveConfig.date || dateStr,
   }
   const duration = Number(serviceDurationMinutes) || 150
-  const slots = generateAvailableSlots(normalizedConfig, dayBookings, duration, 30)
+  const slots = generateAvailableSlots(
+    normalizedConfig,
+    dayBookings,
+    duration,
+    30,
+    ignorePast
+  )
 
   if (slots.length === 0) {
     return {
