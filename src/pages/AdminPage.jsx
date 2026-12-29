@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   AlertTriangle,
+  BarChart3,
   BookOpen,
   Calendar,
   Check,
@@ -51,6 +52,7 @@ import {
   updateDogLastVisitDate,
 } from '../services/dogService'
 import DogsTab from '../components/DogsTab'
+import StatsTab from '../components/StatsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
 import TimePicker from '../components/TimePicker'
 import DatePicker from '../components/DatePicker'
@@ -371,7 +373,9 @@ export default function AdminPage() {
 
   // Nawigacja zakładek panelu admina (synchronizowana z URL, aby odświeżenie zachowywało widok)
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') === 'dogs' ? 'dogs' : 'calendar'
+  const rawTab = searchParams.get('tab')
+  const activeTab =
+    rawTab === 'dogs' ? 'dogs' : rawTab === 'stats' ? 'stats' : 'calendar'
   const selectedDogKey =
     activeTab === 'dogs' ? searchParams.get('dog') || null : null
 
@@ -385,6 +389,9 @@ export default function AdminPage() {
         } else {
           next.delete('dog')
         }
+      } else if (tab === 'stats') {
+        next.set('tab', 'stats')
+        next.delete('dog')
       } else {
         next.delete('tab')
         next.delete('dog')
@@ -1212,19 +1219,19 @@ export default function AdminPage() {
       {/* Nawigacja zakładek u góry (widoczna na każdym ekranie) */}
       <nav
         aria-label="Sekcje panelu administratora"
-        className="grid grid-cols-2 gap-2 bg-white rounded-[18px] hard-shadow-md p-2"
+        className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-white rounded-[18px] hard-shadow-md p-1.5 sm:p-2"
       >
         <button
           type="button"
           onClick={() => navigateAdminTab('calendar')}
-          className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'calendar'
               ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
-          <Calendar className="w-5 h-5 shrink-0" />
-          <span>Kalendarz</span>
+          <Calendar className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="truncate">Kalendarz</span>
         </button>
 
         <button
@@ -1236,19 +1243,32 @@ export default function AdminPage() {
               navigateAdminTab('dogs')
             }
           }}
-          className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'dogs'
               ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
-          <BookOpen className="w-5 h-5 shrink-0" />
-          <span>Karty psów</span>
+          <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="truncate">Karty psów</span>
           {dogs.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-[#2d374a] text-white text-xs font-extrabold">
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#2d374a] text-white text-xs font-extrabold">
               {dogs.length}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateAdminTab('stats')}
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
+            activeTab === 'stats'
+              ? 'bg-[#b0ddd3] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="truncate">Statystyki</span>
         </button>
       </nav>
 
@@ -1273,6 +1293,12 @@ export default function AdminPage() {
           dogs={dogs}
           bookings={bookings}
           selectedDogKey={selectedDogKey}
+          onSelectDogKey={handleSelectDogKey}
+        />
+      ) : activeTab === 'stats' ? (
+        <StatsTab
+          dogs={dogs}
+          bookings={bookings}
           onSelectDogKey={handleSelectDogKey}
         />
       ) : (
@@ -2548,19 +2574,19 @@ export default function AdminPage() {
       )}
 
       {/* Stała dolna nawigacja na telefonach (mobile-first) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#2d374a] px-3 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
-        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#2d374a] px-2.5 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
+        <div className="max-w-lg mx-auto grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => navigateAdminTab('calendar')}
-            className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'calendar'
                 ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
             }`}
           >
-            <Calendar className="w-4 h-4" />
-            <span>Kalendarz</span>
+            <Calendar className="w-4 h-4 shrink-0" />
+            <span className="truncate">Kalendarz</span>
           </button>
 
           <button
@@ -2572,14 +2598,27 @@ export default function AdminPage() {
                 navigateAdminTab('dogs')
               }
             }}
-            className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'dogs'
                 ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
             }`}
           >
-            <BookOpen className="w-4 h-4" />
-            <span>Karty psów</span>
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span className="truncate">Karty psów</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateAdminTab('stats')}
+            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeTab === 'stats'
+                ? 'bg-[#b0ddd3] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4 shrink-0" />
+            <span className="truncate">Statystyki</span>
           </button>
         </div>
       </div>

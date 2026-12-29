@@ -1,0 +1,995 @@
+import { useMemo, useState } from 'react'
+import {
+  AlertTriangle,
+  Award,
+  BarChart3,
+  Bug,
+  Calendar,
+  ChevronRight,
+  Clock,
+  Dog,
+  Filter,
+  PieChart,
+  RotateCcw,
+  Scissors,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react'
+import { SERVICES } from '../constants/services'
+import { normalizeBreedText } from '../data/dogBreeds'
+import {
+  doesBookingBelongToDog,
+  inferSizeFromServiceId,
+  normalizePhone,
+  parseDogNameAndBreed,
+} from '../services/dogService'
+import { getTodayDateStr } from '../utils/slots'
+import DatePicker from './DatePicker'
+
+const SIZE_FILTER_OPTIONS = [
+  { id: 'all', label: 'Wszystkie' },
+  { id: 'S', label: 'S' },
+  { id: 'M', label: 'M' },
+  { id: 'L', label: 'L' },
+  { id: 'XL', label: 'XL' },
+  { id: 'XXL', label: 'XXL' },
+  { id: 'Trymowanie', label: 'Trymowanie' },
+]
+
+const SIZE_BUCKETS = [
+  { id: 'S', label: 'Rozmiar S', shortLabel: 'S', color: '#b0ddd3' },
+  { id: 'M', label: 'Rozmiar M', shortLabel: 'M', color: '#c2e8fb' },
+  { id: 'L', label: 'Rozmiar L', shortLabel: 'L', color: '#f3e206' },
+  { id: 'XL', label: 'Rozmiar XL', shortLabel: 'XL', color: '#e6c6db' },
+  { id: 'XXL', label: 'Rozmiar XXL', shortLabel: 'XXL', color: '#fca5a5' },
+  { id: 'Trymowanie', label: 'Trymowanie', shortLabel: 'Trym.', color: '#fcd34d' },
+]
+
+const WEEKDAYS_FULL_PL = [
+  { idx: 0, short: 'Pn', label: 'Poniedziałek' },
+  { idx: 1, short: 'Wt', label: 'Wtorek' },
+  { idx: 2, short: 'Śr', label: 'Środa' },
+  { idx: 3, short: 'Cz', label: 'Czwartek' },
+  { idx: 4, short: 'Pt', label: 'Piątek' },
+  { idx: 5, short: 'Sb', label: 'Sobota' },
+  { idx: 6, short: 'Nd', label: 'Niedziela' },
+]
+
+const SOURCE_BUCKETS = [
+  { id: 'Online', label: 'Online', color: '#b0ddd3', dotClass: 'bg-emerald-600' },
+  { id: 'Telefon', label: 'Telefon', color: '#c2e8fb', dotClass: 'bg-sky-600' },
+  { id: 'SMS', label: 'SMS', color: '#f3e206', dotClass: 'bg-amber-500' },
+  {
+    id: 'Inna platforma',
+    label: 'Inna platforma',
+    color: '#e6c6db',
+    dotClass: 'bg-rose-600',
+  },
+]
+
+const CHARACTERISTIC_ITEMS = [
+  {
+    key: 'severeMatting',
+    label: 'Silne skołtunienie',
+    barColor: '#fb923c',
+    badgeBg: 'bg-orange-100',
+    Icon: AlertTriangle,
+  },
+  {
+    key: 'shortCutConsent',
+    label: 'Zgoda na skrócenie bez rozczesywania',
+    barColor: '#facc15',
+    badgeBg: 'bg-amber-100',
+    Icon: Scissors,
+  },
+  {
+    key: 'fleasTicks',
+    label: 'Pchły / kleszcze',
+    barColor: '#ed254f',
+    badgeBg: 'bg-rose-100',
+    Icon: Bug,
+  },
+]
+
+function toDateStr(year, monthIndex, day) {
+  const dt = new Date(year, monthIndex, day)
+  const y = dt.getFullYear()
+  const m = String(dt.getMonth() + 1).padStart(2, '0')
+  const d = String(dt.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function getPresetRange(presetId, todayStr) {
+  const [y, m, d] = todayStr.split('-').map(Number)
+  const today = new Date(y, m - 1, d)
+
+  if (presetId === 'week') {
+    const dayOfWeek = (today.getDay() + 6) % 7
+    const start = new Date(y, m - 1, d - dayOfWeek)
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+    return {
+      from: toDateStr(start.getFullYear(), start.getMonth(), start.getDate()),
+      to: toDateStr(end.getFullYear(), end.getMonth(), end.getDate()),
+    }
+  }
+
+  if (presetId === 'month') {
+    const start = new Date(y, m - 1, 1)
+    const end = new Date(y, m, 0)
+    return {
+      from: toDateStr(start.getFullYear(), start.getMonth(), start.getDate()),
+      to: toDateStr(end.getFullYear(), end.getMonth(), end.getDate()),
+    }
+  }
+
+  if (presetId === 'prevMonth') {
+    const start = new Date(y, m - 2, 1)
+    const end = new Date(y, m - 1, 0)
+    return {
+      from: toDateStr(start.getFullYear(), start.getMonth(), start.getDate()),
+      to: toDateStr(end.getFullYear(), end.getMonth(), end.getDate()),
+    }
+  }
+
+  if (presetId === 'year') {
+    return {
+      from: `${y}-01-01`,
+      to: `${y}-12-31`,
+    }
+  }
+
+  return { from: '', to: '' }
+}
+
+function formatDurationHm(minutes) {
+  const total = Math.max(0, Math.round(minutes))
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  if (m === 0) return `${h}h 0min`
+  return `${h}h ${m}min`
+}
+
+function formatPercent(part, total) {
+  if (!total || total <= 0) return '0%'
+  const pct = (part / total) * 100
+  if (pct > 0 && pct < 1) return '<1%'
+  return `${Math.round(pct)}%`
+}
+
+function getBookingDuration(booking) {
+  const explicit = Number(booking.durationMinutes)
+  if (explicit > 0) return explicit
+  const srv = SERVICES.find(
+    (s) =>
+      (booking.serviceId && s.id === booking.serviceId) ||
+      (booking.serviceName && s.name === booking.serviceName)
+  )
+  return srv?.durationMinutes || 150
+}
+
+function getBookingSizeCategory(booking) {
+  if (
+    booking.serviceId === 'trimming' ||
+    (booking.serviceName || '').toLowerCase().includes('trymowanie')
+  ) {
+    return 'Trymowanie'
+  }
+  if (booking.serviceId) {
+    const inferred = inferSizeFromServiceId(booking.serviceId)
+    if (['S', 'M', 'L', 'XL', 'XXL'].includes(inferred)) return inferred
+  }
+  const nameUpper = (booking.serviceName || '').toUpperCase()
+  for (const size of ['XXL', 'XL', 'S', 'M', 'L']) {
+    if (nameUpper.includes(`ROZMIAR ${size}`)) return size
+  }
+  return 'M'
+}
+
+function resolveBookingDog(booking, dogs) {
+  const matchedDog = dogs.find((d) => doesBookingBelongToDog(booking, d)) || null
+  const parsed = parseDogNameAndBreed(booking.dogName)
+  const name = matchedDog?.name || parsed.name || booking.dogName || 'Pies'
+  const breed =
+    (booking.breed || '').trim() ||
+    parsed.breed ||
+    (matchedDog?.breed || '').trim()
+  const ownerName =
+    (booking.ownerName || '').trim() || (matchedDog?.ownerName || '').trim()
+  const phone = (booking.phone || '').trim() || (matchedDog?.phone || '').trim()
+
+  const key = matchedDog
+    ? `dog:${matchedDog.id}`
+    : `virtual:${normalizePhone(booking.phone)}::${(parsed.name || booking.dogName || '').trim().toLowerCase()}`
+
+  return {
+    key,
+    matchedDog,
+    name,
+    breed,
+    ownerName,
+    phone,
+  }
+}
+
+export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
+  const todayStr = getTodayDateStr()
+  const initialRange = useMemo(() => getPresetRange('month', todayStr), [todayStr])
+
+  const [datePreset, setDatePreset] = useState('month')
+  const [dateFrom, setDateFrom] = useState(initialRange.from)
+  const [dateTo, setDateTo] = useState(initialRange.to)
+  const [selectedBreed, setSelectedBreed] = useState('')
+  const [selectedSize, setSelectedSize] = useState('all')
+
+  const handleSelectPreset = (presetId) => {
+    setDatePreset(presetId)
+    const range = getPresetRange(presetId, todayStr)
+    setDateFrom(range.from)
+    setDateTo(range.to)
+  }
+
+  const handleCustomDateFrom = (val) => {
+    setDatePreset('custom')
+    setDateFrom(val)
+  }
+
+  const handleCustomDateTo = (val) => {
+    setDatePreset('custom')
+    setDateTo(val)
+  }
+
+  const handleResetFilters = () => {
+    handleSelectPreset('month')
+    setSelectedBreed('')
+    setSelectedSize('all')
+  }
+
+  // Wzbogać wizyty raz o wyliczone pola (rasa, wielkość, czas, klucz psa)
+  const enrichedBookings = useMemo(() => {
+    return bookings.map((b) => {
+      const dogInfo = resolveBookingDog(b, dogs)
+      const sizeCategory = getBookingSizeCategory(b)
+      const durationMinutes = getBookingDuration(b)
+      const normBreed = normalizeBreedText(dogInfo.breed)
+      return {
+        ...b,
+        _dogInfo: dogInfo,
+        _sizeCategory: sizeCategory,
+        _durationMinutes: durationMinutes,
+        _normBreed: normBreed,
+      }
+    })
+  }, [bookings, dogs])
+
+  // Lista ras występujących w wizytach (posortowana wg częstości)
+  const availableBreeds = useMemo(() => {
+    const map = new Map()
+    enrichedBookings.forEach((b) => {
+      if (!b._normBreed || !b._dogInfo.breed) return
+      if (!map.has(b._normBreed)) {
+        map.set(b._normBreed, {
+          norm: b._normBreed,
+          label: b._dogInfo.breed,
+          count: 0,
+        })
+      }
+      map.get(b._normBreed).count += 1
+    })
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count
+      return a.label.localeCompare(b.label, 'pl', { sensitivity: 'base' })
+    })
+  }, [enrichedBookings])
+
+  // Filtrowanie wizyt wg zakresu dat, rasy i wielkości/usługi
+  const filteredBookings = useMemo(() => {
+    return enrichedBookings.filter((b) => {
+      if (dateFrom && b.date < dateFrom) return false
+      if (dateTo && b.date > dateTo) return false
+      if (selectedBreed && b._normBreed !== selectedBreed) return false
+      if (selectedSize !== 'all' && b._sizeCategory !== selectedSize) return false
+      return true
+    })
+  }, [enrichedBookings, dateFrom, dateTo, selectedBreed, selectedSize])
+
+  // KPI + dane do wykresów
+  const stats = useMemo(() => {
+    const totalVisits = filteredBookings.length
+    let totalMinutes = 0
+    const uniqueDogKeys = new Set()
+    const workingDaysSet = new Set()
+
+    const sizeMap = new Map(
+      SIZE_BUCKETS.map((s) => [s.id, { ...s, count: 0, minutes: 0 }])
+    )
+    const breedMap = new Map()
+    const weekdayCounts = Array(7).fill(0)
+    const sourceMap = new Map(
+      SOURCE_BUCKETS.map((s) => [s.id, { ...s, count: 0 }])
+    )
+    const charCounts = {
+      severeMatting: 0,
+      shortCutConsent: 0,
+      fleasTicks: 0,
+    }
+    const loyalMap = new Map()
+
+    filteredBookings.forEach((b) => {
+      const dur = b._durationMinutes
+      totalMinutes += dur
+      uniqueDogKeys.add(b._dogInfo.key)
+      if (b.date) workingDaysSet.add(b.date)
+
+      // Wielkość / usługa
+      const sizeEntry = sizeMap.get(b._sizeCategory)
+      if (sizeEntry) {
+        sizeEntry.count += 1
+        sizeEntry.minutes += dur
+      }
+
+      // Rasa psa
+      if (b._normBreed && b._dogInfo.breed) {
+        if (!breedMap.has(b._normBreed)) {
+          breedMap.set(b._normBreed, {
+            norm: b._normBreed,
+            label: b._dogInfo.breed,
+            count: 0,
+          })
+        }
+        breedMap.get(b._normBreed).count += 1
+      }
+
+      // Dzień tygodnia (Pn=0 ... Nd=6)
+      if (b.date && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) {
+        const [y, m, d] = b.date.split('-').map(Number)
+        const dt = new Date(y, m - 1, d)
+        const wd = (dt.getDay() + 6) % 7
+        weekdayCounts[wd] += 1
+      }
+
+      // Źródło zapisu
+      const src = SOURCE_BUCKETS.some((s) => s.id === b.source)
+        ? b.source
+        : 'Inna platforma'
+      sourceMap.get(src).count += 1
+
+      // Charakterystyka wizyt (z checkboxów visitFlags)
+      if (b.visitFlags?.severeMatting) charCounts.severeMatting += 1
+      if (b.visitFlags?.shortCutConsent) charCounts.shortCutConsent += 1
+      if (b.visitFlags?.fleasTicks) charCounts.fleasTicks += 1
+
+      // Najwierniejsi klienci
+      const dogKey = b._dogInfo.key
+      if (!loyalMap.has(dogKey)) {
+        loyalMap.set(dogKey, {
+          key: dogKey,
+          name: b._dogInfo.name,
+          breed: b._dogInfo.breed,
+          ownerName: b._dogInfo.ownerName,
+          count: 0,
+          totalMinutes: 0,
+          lastVisitDate: b.date || '',
+        })
+      }
+      const client = loyalMap.get(dogKey)
+      client.count += 1
+      client.totalMinutes += dur
+      if (b.date && (!client.lastVisitDate || b.date > client.lastVisitDate)) {
+        client.lastVisitDate = b.date
+      }
+    })
+
+    const workingDaysCount = workingDaysSet.size
+    const avgVisitsPerDay =
+      workingDaysCount > 0 ? (totalVisits / workingDaysCount).toFixed(1) : '0.0'
+
+    const sizeStats = Array.from(sizeMap.values())
+    const maxSizeMinutes = Math.max(1, ...sizeStats.map((s) => s.minutes))
+
+    const topBreeds = Array.from(breedMap.values())
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count
+        return a.label.localeCompare(b.label, 'pl', { sensitivity: 'base' })
+      })
+      .slice(0, 10)
+    const maxBreedCount = Math.max(1, ...topBreeds.map((b) => b.count))
+
+    const weekdayStats = WEEKDAYS_FULL_PL.map((wd, idx) => ({
+      ...wd,
+      count: weekdayCounts[idx],
+    }))
+    const maxWeekdayCount = Math.max(1, ...weekdayCounts)
+
+    const sourceStats = Array.from(sourceMap.values())
+
+    const topClients = Array.from(loyalMap.values())
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count
+        if (b.lastVisitDate !== a.lastVisitDate) {
+          return (b.lastVisitDate || '').localeCompare(a.lastVisitDate || '')
+        }
+        return a.name.localeCompare(b.name, 'pl', { sensitivity: 'base' })
+      })
+      .slice(0, 10)
+
+    return {
+      totalVisits,
+      totalMinutes,
+      uniqueDogsCount: uniqueDogKeys.size,
+      workingDaysCount,
+      avgVisitsPerDay,
+      sizeStats,
+      maxSizeMinutes,
+      topBreeds,
+      maxBreedCount,
+      weekdayStats,
+      maxWeekdayCount,
+      sourceStats,
+      charCounts,
+      topClients,
+    }
+  }, [filteredBookings])
+
+  const hasActiveCustomFilter =
+    datePreset !== 'month' || selectedBreed !== '' || selectedSize !== 'all'
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      {/* Sekcja filtrów */}
+      <section className="bg-white rounded-[20px] sm:rounded-[24px] hard-shadow-lg p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-[10px] bg-[#c2e8fb] border-2 border-[#2d374a] flex items-center justify-center shrink-0">
+              <Filter className="w-4 h-4 text-[#2d374a]" />
+            </div>
+            <div>
+              <h2 className="font-title text-lg sm:text-xl text-[#2d374a] leading-tight">
+                Statystyki salonu
+              </h2>
+              <p className="text-xs text-[#294156]/75 font-semibold">
+                Dane obliczane na bieżąco z wizyt i kart psów
+              </p>
+            </div>
+          </div>
+
+          {hasActiveCustomFilter && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#f9f9f9] hover:bg-[#f3e206] border-2 border-[#2d374a] text-xs font-bold text-[#2d374a] cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Resetuj</span>
+            </button>
+          )}
+        </div>
+
+        {/* Szybkie przyciski zakresu dat */}
+        <div className="space-y-1.5">
+          <span className="block text-xs font-extrabold uppercase tracking-wide text-[#294156]/75">
+            Zakres dat
+          </span>
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+            {[
+              { id: 'week', label: 'Ten tydzień' },
+              { id: 'month', label: 'Ten miesiąc' },
+              { id: 'prevMonth', label: 'Poprzedni miesiąc' },
+              { id: 'year', label: 'Ten rok' },
+              { id: 'all', label: 'Wszystkie' },
+            ].map((preset) => {
+              const isActive = datePreset === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.id)}
+                  className={`px-3 py-1.5 min-h-[38px] rounded-[10px] border-2 text-xs sm:text-sm font-bold cursor-pointer transition-all ${
+                    isActive
+                      ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+                      : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156] hover:border-[#2d374a] hover:bg-white'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Własny zakres dat (Od - Do) + Rasa + Wielkość */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
+          <div className="space-y-1">
+            <label
+              htmlFor="stats-date-from"
+              className="block text-xs font-bold text-[#294156]"
+            >
+              Od
+            </label>
+            <DatePicker
+              id="stats-date-from"
+              value={dateFrom}
+              onChange={handleCustomDateFrom}
+              compact
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="stats-date-to"
+              className="block text-xs font-bold text-[#294156]"
+            >
+              Do
+            </label>
+            <DatePicker
+              id="stats-date-to"
+              value={dateTo}
+              onChange={handleCustomDateTo}
+              align="right"
+              compact
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="stats-breed-filter"
+              className="block text-xs font-bold text-[#294156]"
+            >
+              Rasa psa
+            </label>
+            <select
+              id="stats-breed-filter"
+              value={selectedBreed}
+              onChange={(e) => setSelectedBreed(e.target.value)}
+              className="input-brutal !min-h-[44px] py-2 text-sm bg-white"
+            >
+              <option value="">Wszystkie rasy ({availableBreeds.length})</option>
+              {availableBreeds.map((b) => (
+                <option key={b.norm} value={b.norm}>
+                  {b.label} ({b.count})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="stats-size-filter"
+              className="block text-xs font-bold text-[#294156]"
+            >
+              Wielkość / usługa
+            </label>
+            <select
+              id="stats-size-filter"
+              value={selectedSize}
+              onChange={(e) => setSelectedSize(e.target.value)}
+              className="input-brutal !min-h-[44px] py-2 text-sm bg-white"
+            >
+              {SIZE_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* Główne kafelki KPI */}
+      <section
+        aria-label="Podsumowanie KPI"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <div className="bg-[#c2e8fb] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
+              Wizyty
+            </span>
+            <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
+          </div>
+          <div>
+            <div className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+              {stats.totalVisits}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#294156]/80 mt-1">
+              w wybranym okresie
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-[#b0ddd3] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
+              Czas pracy
+            </span>
+            <Clock className="w-4 h-4 text-[#2d374a] shrink-0" />
+          </div>
+          <div>
+            <div className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+              {formatDurationHm(stats.totalMinutes)}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#294156]/80 mt-1">
+              łącznie przy stole
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-[#f3e206] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
+              Unikalne psy
+            </span>
+            <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+          </div>
+          <div>
+            <div className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+              {stats.uniqueDogsCount}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#294156]/80 mt-1">
+              różnych czworonogów
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-[#e6c6db] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
+              Śr. / dzień pracy
+            </span>
+            <TrendingUp className="w-4 h-4 text-[#2d374a] shrink-0" />
+          </div>
+          <div>
+            <div className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+              {stats.avgVisitsPerDay}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#294156]/80 mt-1">
+              {stats.workingDaysCount > 0
+                ? `z ${stats.workingDaysCount} dni z wizytami`
+                : 'brak dni z wizytami'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {stats.totalVisits === 0 ? (
+        <section className="bg-white rounded-[20px] hard-shadow-md p-6 sm:p-8 text-center space-y-2">
+          <BarChart3 className="w-10 h-10 text-[#2d374a]/40 mx-auto" />
+          <h3 className="font-title text-xl text-[#2d374a]">
+            Brak wizyt dla wybranych filtrów
+          </h3>
+          <p className="text-sm text-[#294156]/80 max-w-md mx-auto">
+            Zmień zakres dat, rasę lub wielkość psa powyżej, aby zobaczyć wykresy i
+            rankingi.
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+          {/* 1. Wg wielkości / usługi */}
+          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Scissors className="w-4 h-4 text-[#2d374a]" />
+                <h3 className="font-title text-lg text-[#2d374a]">
+                  Wg wielkości / usługi
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-[#294156]/70">
+                % czasu pracy
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {stats.sizeStats.map((item) => {
+                const timePct =
+                  stats.totalMinutes > 0
+                    ? Math.round((item.minutes / stats.totalMinutes) * 100)
+                    : 0
+                const barWidth =
+                  item.minutes > 0
+                    ? Math.max(6, Math.round((item.minutes / stats.maxSizeMinutes) * 100))
+                    : 0
+
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                      <span className="font-bold text-[#2d374a]">
+                        {item.label}
+                      </span>
+                      <span className="font-semibold text-[#294156] tabular-nums">
+                        {item.count} wiz. · {formatDurationHm(item.minutes)} (
+                        <strong className="text-[#2d374a]">{timePct}%</strong>)
+                      </span>
+                    </div>
+                    <div className="h-3.5 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/30 overflow-hidden">
+                      <div
+                        className="h-full rounded-full border-r border-[#2d374a]/40 transition-all duration-300"
+                        style={{
+                          width: `${barWidth}%`,
+                          backgroundColor: item.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* 2. Wg dni tygodnia (Pon–Ndz) */}
+          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#2d374a]" />
+                <h3 className="font-title text-lg text-[#2d374a]">
+                  Wg dni tygodnia
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-[#294156]/70">
+                Rozkład Pn–Nd
+              </span>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 items-end h-44 pt-4">
+              {stats.weekdayStats.map((wd) => {
+                const heightPct =
+                  wd.count > 0
+                    ? Math.max(12, Math.round((wd.count / stats.maxWeekdayCount) * 100))
+                    : 0
+                const isPeak = wd.count > 0 && wd.count === stats.maxWeekdayCount
+
+                return (
+                  <div
+                    key={wd.idx}
+                    className="flex flex-col items-center justify-end h-full gap-1.5"
+                    title={`${wd.label}: ${wd.count} wizyt`}
+                  >
+                    <span className="text-xs font-extrabold text-[#2d374a] tabular-nums">
+                      {wd.count}
+                    </span>
+                    <div className="w-full flex-1 flex items-end justify-center">
+                      <div
+                        className={`w-full max-w-[38px] rounded-t-[8px] border-2 border-[#2d374a] transition-all duration-300 ${
+                          wd.count === 0
+                            ? 'bg-gray-100 border-dashed border-[#2d374a]/25 h-1.5'
+                            : isPeak
+                              ? 'bg-[#f3e206] shadow-[2px_2px_0_#2d374a]'
+                              : 'bg-[#c2e8fb]'
+                        }`}
+                        style={wd.count > 0 ? { height: `${heightPct}%` } : undefined}
+                      />
+                    </div>
+                    <span className="text-[11px] sm:text-xs font-extrabold text-[#294156]">
+                      {wd.short}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* 3. Wg rasy psa (TOP 10) */}
+          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Dog className="w-4 h-4 text-[#2d374a]" />
+                <h3 className="font-title text-lg text-[#2d374a]">
+                  Wg rasy psa (TOP 10)
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-[#294156]/70">
+                Udział w wizytach
+              </span>
+            </div>
+
+            {stats.topBreeds.length === 0 ? (
+              <p className="text-sm text-[#294156]/75 py-4">
+                Brak uzupełnionych ras w wizytach z wybranego okresu.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {stats.topBreeds.map((breed, idx) => {
+                  const barWidth = Math.max(
+                    8,
+                    Math.round((breed.count / stats.maxBreedCount) * 100)
+                  )
+                  return (
+                    <div key={breed.norm} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span className="font-bold text-[#2d374a] truncate">
+                          {idx + 1}. {breed.label}
+                        </span>
+                        <span className="font-semibold text-[#294156] shrink-0 tabular-nums">
+                          {breed.count} ({formatPercent(breed.count, stats.totalVisits)})
+                        </span>
+                      </div>
+                      <div className="h-3 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/25 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#b0ddd3] border-r border-[#2d374a]/40 transition-all duration-300"
+                          style={{ width: `${barWidth}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 4. Wg źródła zapisu + Charakterystyka wizyt */}
+          <div className="space-y-4 sm:space-y-5">
+            <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <PieChart className="w-4 h-4 text-[#2d374a]" />
+                  <h3 className="font-title text-lg text-[#2d374a]">
+                    Wg źródła zapisu
+                  </h3>
+                </div>
+              </div>
+
+              {/* Pasek skumulowany */}
+              <div className="h-5 w-full rounded-full border-2 border-[#2d374a] overflow-hidden flex bg-[#f9f9f9]">
+                {stats.sourceStats.map((src) => {
+                  if (src.count === 0) return null
+                  const pct = (src.count / stats.totalVisits) * 100
+                  return (
+                    <div
+                      key={src.id}
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: src.color,
+                      }}
+                      title={`${src.label}: ${src.count} (${formatPercent(src.count, stats.totalVisits)})`}
+                      className="h-full border-r border-[#2d374a]/40 last:border-r-0"
+                    />
+                  )
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {stats.sourceStats.map((src) => (
+                  <div
+                    key={src.id}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/25 text-xs sm:text-sm"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#2d374a] ${src.dotClass}`}
+                      />
+                      <span className="font-bold text-[#2d374a] truncate">
+                        {src.label}
+                      </span>
+                    </div>
+                    <span className="font-extrabold text-[#294156] shrink-0 tabular-nums">
+                      {src.count}{' '}
+                      <span className="font-semibold text-[#294156]/70">
+                        ({formatPercent(src.count, stats.totalVisits)})
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Charakterystyka wizyt (z checkboxów) */}
+            <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#2d374a]" />
+                <h3 className="font-title text-lg text-[#2d374a]">
+                  Charakterystyka wizyt
+                </h3>
+              </div>
+
+              <div className="space-y-2.5">
+                {CHARACTERISTIC_ITEMS.map(({ key, label, barColor, badgeBg, Icon }) => {
+                  const count = stats.charCounts[key] || 0
+                  const pct =
+                    stats.totalVisits > 0
+                      ? Math.round((count / stats.totalVisits) * 100)
+                      : 0
+                  return (
+                    <div
+                      key={key}
+                      className="p-2.5 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/25 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-[8px] border border-[#2d374a] flex items-center justify-center shrink-0 ${badgeBg}`}
+                          >
+                            <Icon className="w-3.5 h-3.5 text-[#2d374a]" />
+                          </span>
+                          <span className="font-bold text-[#2d374a] truncate">
+                            {label}
+                          </span>
+                        </div>
+                        <span className="font-extrabold text-[#2d374a] shrink-0 tabular-nums">
+                          {count}{' '}
+                          <span className="font-semibold text-[#294156]/75">
+                            ({pct}%)
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-white border border-[#2d374a]/20 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${count > 0 ? Math.max(4, pct) : 0}%`,
+                            backgroundColor: barColor,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* 5. Top najwierniejszych klientów (Wg liczby wizyt) */}
+          <section className="lg:col-span-2 bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#2d374a]" />
+                <h3 className="font-title text-lg sm:text-xl text-[#2d374a]">
+                  Top najwierniejszych klientów
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-[#294156]/70">
+                Kliknij, aby otworzyć kartę psa
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {stats.topClients.map((client, idx) => (
+                <button
+                  key={client.key}
+                  type="button"
+                  onClick={() => onSelectDogKey?.(client.key)}
+                  className="w-full text-left p-3 rounded-[14px] bg-[#f9f9f9] hover:bg-[#f3e206]/40 border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-between gap-3 cursor-pointer transition-all"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-[10px] border-2 border-[#2d374a] flex items-center justify-center font-title text-sm shrink-0 ${
+                        idx === 0
+                          ? 'bg-[#f3e206] text-[#2d374a]'
+                          : idx === 1
+                            ? 'bg-[#c2e8fb] text-[#2d374a]'
+                            : idx === 2
+                              ? 'bg-[#e6c6db] text-[#2d374a]'
+                              : 'bg-white text-[#294156]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm sm:text-base text-[#2d374a] truncate">
+                        {client.name}
+                      </div>
+                      <div className="text-xs text-[#294156]/80 truncate">
+                        {client.breed || 'Rasa nieznana'}
+                        {client.ownerName ? ` · ${client.ownerName}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right">
+                      <div className="font-extrabold text-sm text-[#2d374a] tabular-nums">
+                        {client.count} {client.count === 1 ? 'wizyta' : client.count < 5 ? 'wizyty' : 'wizyt'}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#294156]/70 tabular-nums">
+                        {formatDurationHm(client.totalMinutes)}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#2d374a]/60" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
