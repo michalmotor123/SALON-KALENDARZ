@@ -758,12 +758,6 @@ export default function AdminPage() {
     }
   }
 
-  const handleGoToToday = () => {
-    setSelectedDate(todayStr)
-    syncMonthToDateStr(todayStr)
-    setAdminError('')
-  }
-
   const handleSelectDay = (dateStr) => {
     setSelectedDate(dateStr)
     syncMonthToDateStr(dateStr)
@@ -1333,7 +1327,7 @@ export default function AdminPage() {
 
             {calendarView === 'day' ? (
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="px-1">
                   <div>
                     <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
                       {formatPolishDate(selectedDate)}
@@ -1342,18 +1336,6 @@ export default function AdminPage() {
                       Przewijaj daty w lewo i prawo
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleGoToToday}
-                    className={`px-3 py-1.5 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
-                      selectedDate === todayStr
-                        ? 'bg-[#b0ddd3] text-[#2d374a]'
-                        : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                    }`}
-                  >
-                    Dziś
-                  </button>
                 </div>
 
                 <div
@@ -1435,24 +1417,9 @@ export default function AdminPage() {
                 </button>
 
                 <div className="text-center min-w-0 flex-1 px-1">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
-                      {calendarView === 'month' ? monthTitle : weekTitle}
-                    </h2>
-                    {calendarView === 'month' && (
-                      <button
-                        type="button"
-                        onClick={handleGoToToday}
-                        className={`px-2.5 py-1 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
-                          selectedDate === todayStr
-                            ? 'bg-[#b0ddd3] text-[#2d374a]'
-                            : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                        }`}
-                      >
-                        Dziś
-                      </button>
-                    )}
-                  </div>
+                  <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
+                    {calendarView === 'month' ? monthTitle : weekTitle}
+                  </h2>
                   <p className="text-xs font-semibold text-[#294156] mt-0.5">
                     {calendarView === 'month'
                       ? 'Dotknij dzień, aby zobaczyć wizyty i ustawienia'
