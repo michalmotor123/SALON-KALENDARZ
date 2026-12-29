@@ -53,6 +53,7 @@ import {
 import DogsTab from '../components/DogsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
 import TimePicker from '../components/TimePicker'
+import DatePicker from '../components/DatePicker'
 import { VisitCharacteristicsForm } from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
@@ -2648,13 +2649,10 @@ export default function AdminPage() {
                   >
                     Data
                   </label>
-                  <input
+                  <DatePicker
                     id="booking-date"
-                    type="date"
-                    required
                     value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
+                    onChange={setFormDate}
                   />
                 </div>
                 <div>
