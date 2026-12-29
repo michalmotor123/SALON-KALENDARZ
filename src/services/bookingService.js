@@ -139,6 +139,12 @@ export async function createBooking({
       phone: phone.trim(),
       source,
       notes: notes.trim(),
+      visitFlags: {
+        severeMatting: false,
+        shortCutConsent: false,
+        fleasTicks: false,
+      },
+      visitNotes: '',
       createdAt: serverTimestamp(),
     })
   })
@@ -158,6 +164,9 @@ export async function createAdminBooking({
   phone,
   source = 'Telefon',
   notes = '',
+  dogId = '',
+  visitFlags = null,
+  visitNotes = '',
 }) {
   const docRef = await addDoc(collection(db, BOOKINGS_COL), {
     date,
@@ -172,6 +181,13 @@ export async function createAdminBooking({
     phone: phone.trim(),
     source,
     notes: notes.trim(),
+    ...(dogId ? { dogId } : {}),
+    visitFlags: {
+      severeMatting: Boolean(visitFlags?.severeMatting),
+      shortCutConsent: Boolean(visitFlags?.shortCutConsent),
+      fleasTicks: Boolean(visitFlags?.fleasTicks),
+    },
+    visitNotes: (visitNotes || '').trim(),
     createdAt: serverTimestamp(),
   })
   return docRef.id
@@ -191,10 +207,13 @@ export async function updateAdminBooking(
     phone,
     source = 'Telefon',
     notes = '',
+    dogId = '',
+    visitFlags = null,
+    visitNotes = '',
   }
 ) {
   const ref = doc(db, BOOKINGS_COL, bookingId)
-  await updateDoc(ref, {
+  const payload = {
     date,
     serviceId: (serviceId || '').trim(),
     serviceName: (serviceName || '').trim(),
@@ -208,7 +227,45 @@ export async function updateAdminBooking(
     source,
     notes: notes.trim(),
     updatedAt: serverTimestamp(),
-  })
+  }
+  if (dogId) {
+    payload.dogId = dogId
+  }
+  if (visitFlags) {
+    payload.visitFlags = {
+      severeMatting: Boolean(visitFlags.severeMatting),
+      shortCutConsent: Boolean(visitFlags.shortCutConsent),
+      fleasTicks: Boolean(visitFlags.fleasTicks),
+    }
+  }
+  if (typeof visitNotes === 'string') {
+    payload.visitNotes = visitNotes.trim()
+  }
+  await updateDoc(ref, payload)
+}
+
+export async function updateBookingVisitDetails(
+  bookingId,
+  { visitFlags, visitNotes, dogId }
+) {
+  const ref = doc(db, BOOKINGS_COL, bookingId)
+  const payload = {
+    updatedAt: serverTimestamp(),
+  }
+  if (visitFlags !== undefined) {
+    payload.visitFlags = {
+      severeMatting: Boolean(visitFlags?.severeMatting),
+      shortCutConsent: Boolean(visitFlags?.shortCutConsent),
+      fleasTicks: Boolean(visitFlags?.fleasTicks),
+    }
+  }
+  if (visitNotes !== undefined) {
+    payload.visitNotes = (visitNotes || '').trim()
+  }
+  if (dogId) {
+    payload.dogId = dogId
+  }
+  await updateDoc(ref, payload)
 }
 
 export async function deleteBooking(bookingId) {

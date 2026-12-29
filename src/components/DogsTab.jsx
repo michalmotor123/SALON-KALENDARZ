@@ -1,0 +1,1004 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  Check,
+  Clock,
+  Dog,
+  Edit3,
+  MessageSquare,
+  Phone,
+  Plus,
+  Scissors,
+  Search,
+  Sparkles,
+  StickyNote,
+  User,
+  X,
+} from 'lucide-react'
+import {
+  DOG_SIZES,
+  createDog,
+  doesBookingBelongToDog,
+  inferSizeFromServiceId,
+  normalizePhone,
+  parseDogNameAndBreed,
+  updateDog,
+  updateDogGeneralNotes,
+} from '../services/dogService'
+import { updateBookingVisitDetails } from '../services/bookingService'
+import { formatPolishDate } from '../utils/slots'
+import {
+  DEFAULT_VISIT_FLAGS,
+  VisitCharacteristicsForm,
+  VisitFlagBadges,
+  hasAnyVisitFlag,
+} from './VisitCharacteristics'
+
+function formatVisitCount(count) {
+  if (count === 1) return '1 wizyta'
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} wizyty`
+  }
+  return `${count} wizyt`
+}
+
+export default function DogsTab({
+  dogs,
+  bookings,
+  selectedDogKey,
+  onSelectDogKey,
+}) {
+  const [searchQuery, setSearchQuery] = useState('')
+
+  // Modal tworzenia / edycji karty psa
+  const [dogModalOpen, setDogModalOpen] = useState(false)
+  const [editingDogId, setEditingDogId] = useState(null)
+  const [formName, setFormName] = useState('')
+  const [formBreed, setFormBreed] = useState('')
+  const [formSize, setFormSize] = useState('M')
+  const [formOwnerName, setFormOwnerName] = useState('')
+  const [formPhone, setFormPhone] = useState('')
+  const [formGeneralNotes, setFormGeneralNotes] = useState('')
+  const [dogFormError, setDogFormError] = useState('')
+  const [savingDog, setSavingDog] = useState(false)
+  const [linkingBookingsForVirtual, setLinkingBookingsForVirtual] = useState([])
+
+  // Edycja ogólnych notatek w widoku szczegółowym
+  const [generalNotesDraft, setGeneralNotesDraft] = useState('')
+  const [savingGeneralNotes, setSavingGeneralNotes] = useState(false)
+  const [generalNotesSavedMsg, setGeneralNotesSavedMsg] = useState('')
+
+  // Lokalny stan notatek z wizyt i zapisów na żywo
+  const [visitNotesDrafts, setVisitNotesDrafts] = useState({})
+  const [savingFlagKeyByBooking, setSavingFlagKeyByBooking] = useState({})
+  const [savingNoteByBooking, setSavingNoteByBooking] = useState({})
+  const [savedNoteMsgByBooking, setSavedNoteMsgByBooking] = useState({})
+  const [creatingQuickKey, setCreatingQuickKey] = useState(null)
+  const [tabError, setTabError] = useState('')
+
+  // Buduj połączoną listę kart: zapisane w `dogs` + wykryte z `bookings` bez karty
+  const combinedDogEntries = useMemo(() => {
+    const entries = dogs.map((dog) => {
+      const matchedBookings = bookings
+        .filter((b) => doesBookingBelongToDog(b, dog))
+        .sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date)
+          const aTime = a.startTime || a.time || ''
+          const bTime = b.startTime || b.time || ''
+          return bTime.localeCompare(aTime)
+        })
+
+      return {
+        key: `dog:${dog.id}`,
+        isSaved: true,
+        dog,
+        name: dog.name || '',
+        breed: dog.breed || '',
+        sizeCategory: dog.sizeCategory || '',
+        ownerName: dog.ownerName || '',
+        phone: dog.phone || '',
+        generalNotes: dog.generalNotes || '',
+        bookings: matchedBookings,
+        lastVisitDate: matchedBookings[0]?.date || null,
+        visitCount: matchedBookings.length,
+        hasAlertFlags: matchedBookings.some((b) => hasAnyVisitFlag(b.visitFlags)),
+      }
+    })
+
+    // Znajdź wizyty, które nie pasują do żadnej zapisanej karty psa
+    const unmatchedByKey = new Map()
+    bookings.forEach((b) => {
+      const matchesSaved = dogs.some((d) => doesBookingBelongToDog(b, d))
+      if (matchesSaved) return
+
+      const { name, breed } = parseDogNameAndBreed(b.dogName)
+      const normPhone = normalizePhone(b.phone)
+      const virtualKey = `virtual:${normPhone}::${name.toLowerCase()}`
+
+      if (!unmatchedByKey.has(virtualKey)) {
+        unmatchedByKey.set(virtualKey, {
+          key: virtualKey,
+          isSaved: false,
+          dog: null,
+          name: name || b.dogName || 'Pies',
+          breed,
+          sizeCategory: inferSizeFromServiceId(b.serviceId),
+          ownerName: b.ownerName || '',
+          phone: b.phone || '',
+          generalNotes: '',
+          bookings: [],
+        })
+      }
+      const group = unmatchedByKey.get(virtualKey)
+      if (!group.breed && breed) group.breed = breed
+      if (!group.ownerName && b.ownerName) group.ownerName = b.ownerName
+      group.bookings.push(b)
+    })
+
+    const virtualEntries = Array.from(unmatchedByKey.values()).map((entry) => {
+      entry.bookings.sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date)
+        const aTime = a.startTime || a.time || ''
+        const bTime = b.startTime || b.time || ''
+        return bTime.localeCompare(aTime)
+      })
+      return {
+        ...entry,
+        lastVisitDate: entry.bookings[0]?.date || null,
+        visitCount: entry.bookings.length,
+        hasAlertFlags: entry.bookings.some((b) => hasAnyVisitFlag(b.visitFlags)),
+      }
+    })
+
+    return [...entries, ...virtualEntries].sort((a, b) => {
+      if (a.isSaved !== b.isSaved) return a.isSaved ? -1 : 1
+      return (a.name || '').localeCompare(b.name || '', 'pl', {
+        sensitivity: 'base',
+      })
+    })
+  }, [dogs, bookings])
+
+  const selectedEntry = useMemo(
+    () => combinedDogEntries.find((e) => e.key === selectedDogKey) || null,
+    [combinedDogEntries, selectedDogKey]
+  )
+
+  useEffect(() => {
+    if (selectedEntry) {
+      setGeneralNotesDraft(selectedEntry.generalNotes || '')
+      setGeneralNotesSavedMsg('')
+      const drafts = {}
+      selectedEntry.bookings.forEach((b) => {
+        drafts[b.id] = b.visitNotes || ''
+      })
+      setVisitNotesDrafts(drafts)
+    }
+  }, [selectedEntry?.key, selectedEntry?.generalNotes])
+
+  // Filtrowanie wyszukiwarką
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return combinedDogEntries
+    const qDigits = normalizePhone(q)
+
+    return combinedDogEntries.filter((entry) => {
+      const nameMatch = entry.name.toLowerCase().includes(q)
+      const breedMatch = entry.breed.toLowerCase().includes(q)
+      const ownerMatch = entry.ownerName.toLowerCase().includes(q)
+      const phoneMatch =
+        entry.phone.toLowerCase().includes(q) ||
+        (qDigits.length >= 3 && normalizePhone(entry.phone).includes(qDigits))
+      return nameMatch || breedMatch || ownerMatch || phoneMatch
+    })
+  }, [combinedDogEntries, searchQuery])
+
+  const openNewDogModal = (prefill = null) => {
+    setEditingDogId(null)
+    setFormName(prefill?.name || '')
+    setFormBreed(prefill?.breed || '')
+    setFormSize(prefill?.sizeCategory || 'M')
+    setFormOwnerName(prefill?.ownerName || '')
+    setFormPhone(prefill?.phone || '')
+    setFormGeneralNotes(prefill?.generalNotes || '')
+    setLinkingBookingsForVirtual(prefill?.bookings || [])
+    setDogFormError('')
+    setDogModalOpen(true)
+  }
+
+  const openEditDogModal = (entry) => {
+    if (!entry.isSaved) {
+      openNewDogModal(entry)
+      return
+    }
+    setEditingDogId(entry.dog.id)
+    setFormName(entry.name)
+    setFormBreed(entry.breed)
+    setFormSize(entry.sizeCategory || 'M')
+    setFormOwnerName(entry.ownerName)
+    setFormPhone(entry.phone)
+    setFormGeneralNotes(entry.generalNotes)
+    setLinkingBookingsForVirtual([])
+    setDogFormError('')
+    setDogModalOpen(true)
+  }
+
+  const handleSaveDogModal = async (e) => {
+    e.preventDefault()
+    setDogFormError('')
+
+    if (formName.trim().length < 2) {
+      setDogFormError('Wpisz imię psa (min. 2 znaki).')
+      return
+    }
+    if (formPhone.trim().length < 5) {
+      setDogFormError('Wpisz numer telefonu właściciela.')
+      return
+    }
+
+    setSavingDog(true)
+    try {
+      if (editingDogId) {
+        await updateDog(editingDogId, {
+          name: formName,
+          breed: formBreed,
+          sizeCategory: formSize,
+          ownerName: formOwnerName,
+          phone: formPhone,
+          generalNotes: formGeneralNotes,
+        })
+      } else {
+        const newId = await createDog({
+          name: formName,
+          breed: formBreed,
+          sizeCategory: formSize,
+          ownerName: formOwnerName,
+          phone: formPhone,
+          generalNotes: formGeneralNotes,
+        })
+        if (linkingBookingsForVirtual.length > 0) {
+          await Promise.all(
+            linkingBookingsForVirtual.map((b) =>
+              updateBookingVisitDetails(b.id, { dogId: newId })
+            )
+          )
+        }
+        onSelectDogKey(`dog:${newId}`)
+      }
+      setDogModalOpen(false)
+    } catch (err) {
+      setDogFormError(err.message || 'Nie udało się zapisać karty psa.')
+    } finally {
+      setSavingDog(false)
+    }
+  }
+
+  const handleQuickCreateCard = async (entry, e) => {
+    if (e) e.stopPropagation()
+    setTabError('')
+    setCreatingQuickKey(entry.key)
+    try {
+      const newId = await createDog({
+        name: entry.name,
+        breed: entry.breed,
+        sizeCategory: entry.sizeCategory || 'M',
+        ownerName: entry.ownerName,
+        phone: entry.phone,
+        generalNotes: '',
+      })
+      if (entry.bookings?.length > 0) {
+        await Promise.all(
+          entry.bookings.map((b) =>
+            updateBookingVisitDetails(b.id, { dogId: newId })
+          )
+        )
+      }
+      if (selectedDogKey === entry.key) {
+        onSelectDogKey(`dog:${newId}`)
+      }
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się utworzyć karty psa.')
+    } finally {
+      setCreatingQuickKey(null)
+    }
+  }
+
+  const handleSaveGeneralNotes = async () => {
+    if (!selectedEntry?.isSaved) return
+    setTabError('')
+    setSavingGeneralNotes(true)
+    setGeneralNotesSavedMsg('')
+    try {
+      await updateDogGeneralNotes(selectedEntry.dog.id, generalNotesDraft)
+      setGeneralNotesSavedMsg('Zapisano notatki')
+      setTimeout(() => setGeneralNotesSavedMsg(''), 2500)
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się zapisać notatek o psie.')
+    } finally {
+      setSavingGeneralNotes(false)
+    }
+  }
+
+  const handleLiveFlagToggle = async (booking, flagKey, checked) => {
+    setTabError('')
+    setSavingFlagKeyByBooking((prev) => ({ ...prev, [booking.id]: flagKey }))
+    try {
+      const nextFlags = {
+        ...DEFAULT_VISIT_FLAGS,
+        ...(booking.visitFlags || {}),
+        [flagKey]: checked,
+      }
+      await updateBookingVisitDetails(booking.id, { visitFlags: nextFlags })
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się zapisać flagi wizyty.')
+    } finally {
+      setSavingFlagKeyByBooking((prev) => ({ ...prev, [booking.id]: null }))
+    }
+  }
+
+  const handleSaveVisitNote = async (booking) => {
+    setTabError('')
+    setSavingNoteByBooking((prev) => ({ ...prev, [booking.id]: true }))
+    try {
+      const noteValue =
+        visitNotesDrafts[booking.id] !== undefined
+          ? visitNotesDrafts[booking.id]
+          : booking.visitNotes || ''
+      await updateBookingVisitDetails(booking.id, { visitNotes: noteValue })
+      setSavedNoteMsgByBooking((prev) => ({ ...prev, [booking.id]: 'Zapisano!' }))
+      setTimeout(() => {
+        setSavedNoteMsgByBooking((prev) => ({ ...prev, [booking.id]: '' }))
+      }, 2500)
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się zapisać notatki z wizyty.')
+    } finally {
+      setSavingNoteByBooking((prev) => ({ ...prev, [booking.id]: false }))
+    }
+  }
+
+  // WIDOK SZCZEGÓŁOWY KARTY PSA
+  if (selectedEntry) {
+    return (
+      <div className="space-y-5">
+        {tabError && (
+          <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span>{tabError}</span>
+            </div>
+            <button type="button" onClick={() => setTabError('')} className="p-1 cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Przycisk powrotu */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectDogKey(null)}
+            className="btn-secondary !py-2 !px-4 !text-sm !min-h-[44px]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Wróć do listy psów</span>
+          </button>
+
+          {selectedEntry.isSaved ? (
+            <button
+              type="button"
+              onClick={() => openEditDogModal(selectedEntry)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Edytuj dane psa</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={creatingQuickKey === selectedEntry.key}
+              onClick={(e) => handleQuickCreateCard(selectedEntry, e)}
+              className="btn !py-2 !px-4 !text-sm !min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>
+                {creatingQuickKey === selectedEntry.key
+                  ? 'Tworzenie...'
+                  : 'Zapisz jako kartę psa'}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {/* Nagłówek karty psa */}
+        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+                  {selectedEntry.name}
+                </h2>
+                {selectedEntry.sizeCategory && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                    Rozmiar {selectedEntry.sizeCategory}
+                  </span>
+                )}
+                {!selectedEntry.isSaved && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                    Wykryty z wizyt (brak karty)
+                  </span>
+                )}
+              </div>
+              {selectedEntry.breed && (
+                <p className="text-base font-bold text-[#294156] m-0">
+                  Rasa: {selectedEntry.breed}
+                </p>
+              )}
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
+              <Calendar className="w-4 h-4" />
+              <span>{formatVisitCount(selectedEntry.visitCount)}</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t-2 border-[#2d374a]/10">
+            <div className="flex items-center gap-2 text-base font-bold text-[#294156]">
+              <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+              <span>
+                {selectedEntry.ownerName || (
+                  <span className="opacity-60 font-semibold">Brak imienia właściciela</span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-base font-bold">
+              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+              {selectedEntry.phone ? (
+                <a
+                  href={`tel:${selectedEntry.phone}`}
+                  className="underline text-[#2d374a] hover:opacity-80"
+                >
+                  {selectedEntry.phone}
+                </a>
+              ) : (
+                <span className="opacity-60 font-semibold">Brak telefonu</span>
+              )}
+            </div>
+          </div>
+
+          {/* Stała sekcja na Ogólne notatki o psie */}
+          <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[18px] p-4 space-y-2.5">
+            <label
+              htmlFor="dog-general-notes"
+              className="flex items-center gap-2 font-title text-lg text-[#2d374a]"
+            >
+              <StickyNote className="w-5 h-5" />
+              <span>Ogólne notatki o psie</span>
+            </label>
+            {selectedEntry.isSaved ? (
+              <>
+                <textarea
+                  id="dog-general-notes"
+                  rows={3}
+                  placeholder="Preferencje cięcia, wrażliwe miejsca, używane ostrza, charakter, alergie..."
+                  value={generalNotesDraft}
+                  onChange={(e) => setGeneralNotesDraft(e.target.value)}
+                  className="input-brutal !min-h-[84px] py-2 resize-y text-sm bg-white"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-h-[20px]">
+                    {generalNotesSavedMsg && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{generalNotesSavedMsg}</span>
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingGeneralNotes}
+                    onClick={handleSaveGeneralNotes}
+                    className="btn-secondary !py-2 !px-4 !text-sm !min-h-[44px]"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>
+                      {savingGeneralNotes ? 'Zapisywanie...' : 'Zapisz notatki o psie'}
+                    </span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm font-semibold text-[#294156] m-0">
+                Kliknij „Zapisz jako kartę psa”, aby odblokować stałe notatki o psie (ostrza, alergie, charakter).
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Chronologiczna historia wizyt (od najnowszej do najstarszej) */}
+        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-4">
+          <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] flex items-center gap-2">
+            <Scissors className="w-5 h-5" />
+            <span>Historia wizyt ({selectedEntry.bookings.length})</span>
+          </h3>
+
+          {selectedEntry.bookings.length === 0 ? (
+            <div className="bg-[#c2e8fb]/40 border-2 border-[#2d374a] rounded-[16px] p-5 text-center font-semibold text-[#294156]">
+              Ten pies nie ma jeszcze przypisanych wizyt w kalendarzu.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {selectedEntry.bookings.map((booking) => {
+                const draftNote =
+                  visitNotesDrafts[booking.id] !== undefined
+                    ? visitNotesDrafts[booking.id]
+                    : booking.visitNotes || ''
+
+                return (
+                  <article
+                    key={booking.id}
+                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 space-y-3"
+                  >
+                    {/* Nagłówek wizyty: data + godziny + plakietki ostrzegawcze */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c2e8fb] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] capitalize">
+                          <Calendar className="w-3.5 h-3.5" />
+                          <span>{formatPolishDate(booking.date)}</span>
+                        </span>
+
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>
+                            {booking.startTime || booking.time}
+                            {booking.endTime ? ` – ${booking.endTime}` : ''}
+                          </span>
+                        </span>
+                      </div>
+
+                      {booking.serviceName && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                          <Scissors className="w-3.5 h-3.5" />
+                          <span>{booking.serviceName}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Wyraźne kolorowe plakietki jeśli zaznaczono checkboxy */}
+                    <VisitFlagBadges visitFlags={booking.visitFlags} />
+
+                    {/* Notatka z rezerwacji (klienta / z kalendarza) */}
+                    {booking.notes && (
+                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>
+                          <strong className="font-bold">Uwagi z rezerwacji:</strong>{' '}
+                          {booking.notes}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Charakterystyka wizyty (zapis na żywo do Firestore) */}
+                    <VisitCharacteristicsForm
+                      idPrefix={`history-${booking.id}`}
+                      flags={booking.visitFlags || DEFAULT_VISIT_FLAGS}
+                      visitNotes={draftNote}
+                      savingFlagKey={savingFlagKeyByBooking[booking.id]}
+                      savingNotes={Boolean(savingNoteByBooking[booking.id])}
+                      savedNotesMsg={savedNoteMsgByBooking[booking.id] || ''}
+                      onFlagToggle={(flagKey, checked) =>
+                        handleLiveFlagToggle(booking, flagKey, checked)
+                      }
+                      onNotesChange={(val) =>
+                        setVisitNotesDrafts((prev) => ({ ...prev, [booking.id]: val }))
+                      }
+                      onSaveNotes={() => handleSaveVisitNote(booking)}
+                      showSaveButton
+                    />
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        {dogModalOpen && (
+          <DogFormModal
+            editingDogId={editingDogId}
+            formName={formName}
+            setFormName={setFormName}
+            formBreed={formBreed}
+            setFormBreed={setFormBreed}
+            formSize={formSize}
+            setFormSize={setFormSize}
+            formOwnerName={formOwnerName}
+            setFormOwnerName={setFormOwnerName}
+            formPhone={formPhone}
+            setFormPhone={setFormPhone}
+            formGeneralNotes={formGeneralNotes}
+            setFormGeneralNotes={setFormGeneralNotes}
+            dogFormError={dogFormError}
+            savingDog={savingDog}
+            onClose={() => setDogModalOpen(false)}
+            onSubmit={handleSaveDogModal}
+          />
+        )}
+      </div>
+    )
+  }
+
+  // WIDOK LISTY PSÓW
+  return (
+    <div className="space-y-4">
+      {tabError && (
+        <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span>{tabError}</span>
+          </div>
+          <button type="button" onClick={() => setTabError('')} className="p-1 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Pasek wyszukiwania i przycisk + Nowa karta psa */}
+      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-title text-2xl text-[#2d374a] leading-none">
+              Karty psów ({combinedDogEntries.length})
+            </h2>
+            <p className="text-xs sm:text-sm font-semibold text-[#294156] mt-1">
+              Dzienniczek wizyt, alergii, ostrzy i uwag
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openNewDogModal(null)}
+            className="btn w-full sm:w-auto !py-2.5 !px-5 !text-base !min-h-[44px]"
+          >
+            <Plus className="w-5 h-5" />
+            <span>+ Nowa karta psa</span>
+          </button>
+        </div>
+
+        <div className="relative">
+          <Search className="w-5 h-5 text-[#294156] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Szukaj po imieniu psa, rasie, właścicielu lub telefonie..."
+            className="input-brutal !pl-11 !min-h-[46px]"
+          />
+        </div>
+      </section>
+
+      {/* Lista kart */}
+      {filteredEntries.length === 0 ? (
+        <div className="bg-white rounded-[22px] hard-shadow-md p-6 text-center space-y-3">
+          <Dog className="w-10 h-10 text-[#2d374a] mx-auto opacity-60" />
+          <p className="font-bold text-[#294156] m-0">
+            {searchQuery
+              ? 'Nie znaleziono psa pasującego do wyszukiwania.'
+              : 'Brak kart psów. Dodaj pierwszą kartę ręcznie lub z wizyty.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3">
+          {filteredEntries.map((entry) => (
+            <div
+              key={entry.key}
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelectDogKey(entry.key)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onSelectDogKey(entry.key)
+                }
+              }}
+              className="bg-white hover:bg-[#c2e8fb]/20 border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-title text-xl text-[#2d374a] leading-tight">
+                      {entry.name}
+                    </span>
+                    {entry.breed && (
+                      <span className="text-sm font-bold text-[#294156]">
+                        ({entry.breed})
+                      </span>
+                    )}
+                    {entry.sizeCategory && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]">
+                        {entry.sizeCategory}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {!entry.isSaved && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
+                      Z wizyt
+                    </span>
+                  )}
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                    {formatVisitCount(entry.visitCount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-bold text-[#294156]">
+                {entry.ownerName && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                    <span>{entry.ownerName}</span>
+                  </span>
+                )}
+
+                {entry.phone && (
+                  <a
+                    href={`tel:${entry.phone}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
+                  >
+                    <Phone className="w-4 h-4 shrink-0" />
+                    <span>{entry.phone}</span>
+                  </a>
+                )}
+
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                  <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
+                  <span>
+                    Ostatnia wizyta:{' '}
+                    {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
+                  </span>
+                </span>
+              </div>
+
+              {!entry.isSaved && (
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    disabled={creatingQuickKey === entry.key}
+                    onClick={(e) => handleQuickCreateCard(entry, e)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {creatingQuickKey === entry.key
+                        ? 'Tworzenie...'
+                        : 'Utwórz kartę psa'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {dogModalOpen && (
+        <DogFormModal
+          editingDogId={editingDogId}
+          formName={formName}
+          setFormName={setFormName}
+          formBreed={formBreed}
+          setFormBreed={setFormBreed}
+          formSize={formSize}
+          setFormSize={setFormSize}
+          formOwnerName={formOwnerName}
+          setFormOwnerName={setFormOwnerName}
+          formPhone={formPhone}
+          setFormPhone={setFormPhone}
+          formGeneralNotes={formGeneralNotes}
+          setFormGeneralNotes={setFormGeneralNotes}
+          dogFormError={dogFormError}
+          savingDog={savingDog}
+          onClose={() => setDogModalOpen(false)}
+          onSubmit={handleSaveDogModal}
+        />
+      )}
+    </div>
+  )
+}
+
+function DogFormModal({
+  editingDogId,
+  formName,
+  setFormName,
+  formBreed,
+  setFormBreed,
+  formSize,
+  setFormSize,
+  formOwnerName,
+  setFormOwnerName,
+  formPhone,
+  setFormPhone,
+  formGeneralNotes,
+  setFormGeneralNotes,
+  dogFormError,
+  savingDog,
+  onClose,
+  onSubmit,
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#2d374a]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dog-modal-title"
+    >
+      <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="dog-modal-title" className="font-title text-2xl text-[#2d374a]">
+            {editingDogId ? 'Edytuj dane psa' : 'Nowa karta psa'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Zamknij"
+            className="w-10 h-10 rounded-full bg-[#f9f9f9] border-2 border-[#2d374a] flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5 text-[#2d374a]" />
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="dog-form-name"
+                className="block font-bold text-sm text-[#2d374a] mb-1"
+              >
+                Imię psa *
+              </label>
+              <input
+                id="dog-form-name"
+                type="text"
+                required
+                placeholder="np. Fafik"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="input-brutal !min-h-[44px]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="dog-form-breed"
+                className="block font-bold text-sm text-[#2d374a] mb-1"
+              >
+                Rasa
+              </label>
+              <input
+                id="dog-form-breed"
+                type="text"
+                placeholder="np. Pudel miniaturowy"
+                value={formBreed}
+                onChange={(e) => setFormBreed(e.target.value)}
+                className="input-brutal !min-h-[44px]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-sm text-[#2d374a] mb-2">
+              Kategoria rozmiaru (S–XXL)
+            </label>
+            <div className="grid grid-cols-5 gap-2">
+              {DOG_SIZES.map((sz) => {
+                const active = formSize === sz
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setFormSize(sz)}
+                    className={`min-h-[44px] rounded-[10px] border-2 border-[#2d374a] font-extrabold text-sm cursor-pointer transition-all ${
+                      active
+                        ? 'bg-[#f3e206] shadow-[2px_2px_0_#2d374a]'
+                        : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/40'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="dog-form-owner"
+                className="block font-bold text-sm text-[#2d374a] mb-1"
+              >
+                Imię i nazwisko właściciela
+              </label>
+              <input
+                id="dog-form-owner"
+                type="text"
+                placeholder="np. Anna Kowalska"
+                value={formOwnerName}
+                onChange={(e) => setFormOwnerName(e.target.value)}
+                className="input-brutal !min-h-[44px]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="dog-form-phone"
+                className="block font-bold text-sm text-[#2d374a] mb-1"
+              >
+                Telefon *
+              </label>
+              <input
+                id="dog-form-phone"
+                type="tel"
+                inputMode="tel"
+                required
+                placeholder="np. 500 600 700"
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                className="input-brutal !min-h-[44px]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="dog-form-notes"
+              className="block font-bold text-sm text-[#2d374a] mb-1"
+            >
+              Ogólna notatka o psie (charakter / alergie / ostrza)
+            </label>
+            <textarea
+              id="dog-form-notes"
+              rows={3}
+              placeholder="np. Wrażliwy na suszarkę, ostrze 5mm na grzbiecie, alergia na kurczaka..."
+              value={formGeneralNotes}
+              onChange={(e) => setFormGeneralNotes(e.target.value)}
+              className="input-brutal !min-h-[84px] py-2 resize-y"
+            />
+          </div>
+
+          {dogFormError && (
+            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{dogFormError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-secondary w-full sm:w-auto !min-h-[44px]"
+            >
+              Anuluj
+            </button>
+            <button
+              type="submit"
+              disabled={savingDog}
+              className="btn w-full sm:w-auto !min-h-[44px]"
+            >
+              {savingDog
+                ? 'Zapisywanie...'
+                : editingDogId
+                ? 'Zapisz zmiany'
+                : 'Utwórz kartę psa'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

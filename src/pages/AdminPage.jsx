@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   AlertTriangle,
+  BookOpen,
   Calendar,
   Check,
   ChevronLeft,
@@ -9,6 +10,7 @@ import {
   Clock,
   Dog,
   Edit3,
+  FileText,
   Lock,
   LogOut,
   MessageSquare,
@@ -16,6 +18,7 @@ import {
   Plus,
   Scissors,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   User,
   X,
@@ -34,7 +37,21 @@ import {
   subscribeAvailableDays,
   subscribeBookings,
   updateAdminBooking,
+  updateBookingVisitDetails,
 } from '../services/bookingService'
+import {
+  createDog,
+  findMatchingDog,
+  inferSizeFromServiceId,
+  parseDogNameAndBreed,
+  subscribeDogs,
+} from '../services/dogService'
+import DogsTab from '../components/DogsTab'
+import {
+  DEFAULT_VISIT_FLAGS,
+  VisitCharacteristicsForm,
+  VisitFlagBadges,
+} from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
   formatPolishDate,
@@ -145,7 +162,13 @@ export default function AdminPage() {
   // Dane z Firestore
   const [availableDays, setAvailableDays] = useState([])
   const [bookings, setBookings] = useState([])
+  const [dogs, setDogs] = useState([])
   const [adminError, setAdminError] = useState('')
+
+  // Nawigacja zakładek panelu admina
+  const [activeTab, setActiveTab] = useState('calendar')
+  const [selectedDogKey, setSelectedDogKey] = useState(null)
+  const [creatingDogFromBookingId, setCreatingDogFromBookingId] = useState(null)
 
   const todayStr = getTodayDateStr()
   const [todayYear, todayMonth] = todayStr.split('-').map(Number)
@@ -174,10 +197,14 @@ export default function AdminPage() {
   const [formDate, setFormDate] = useState(todayStr)
   const [formStartTime, setFormStartTime] = useState('10:00')
   const [formEndTime, setFormEndTime] = useState('12:30')
+  const [formOwnerName, setFormOwnerName] = useState('')
   const [formDogName, setFormDogName] = useState('')
   const [formPhone, setFormPhone] = useState('')
   const [formSource, setFormSource] = useState('Telefon')
   const [formNotes, setFormNotes] = useState('')
+  const [formVisitFlags, setFormVisitFlags] = useState(DEFAULT_VISIT_FLAGS)
+  const [formVisitNotes, setFormVisitNotes] = useState('')
+  const [formAutoCreateDog, setFormAutoCreateDog] = useState(false)
   const [formError, setFormError] = useState('')
   const [savingBooking, setSavingBooking] = useState(false)
 
@@ -204,9 +231,15 @@ export default function AdminPage() {
       () => setAdminError('Brak uprawnień lub błąd odczytu bookings.')
     )
 
+    const unsubDogs = subscribeDogs(
+      (list) => setDogs(list),
+      () => setAdminError('Brak uprawnień lub błąd odczytu dogs.')
+    )
+
     return () => {
       unsubDays()
       unsubBookings()
+      unsubDogs()
     }
   }, [user])
 
@@ -372,10 +405,14 @@ export default function AdminPage() {
     setFormDate(selectedDate)
     setFormStartTime(defaultStart)
     setFormEndTime(defaultEnd)
+    setFormOwnerName('')
     setFormDogName('')
     setFormPhone('')
     setFormSource('Telefon')
     setFormNotes('')
+    setFormVisitFlags(DEFAULT_VISIT_FLAGS)
+    setFormVisitNotes('')
+    setFormAutoCreateDog(false)
     setFormError('')
     setModalOpen(true)
   }
@@ -394,12 +431,48 @@ export default function AdminPage() {
     setFormDate(booking.date)
     setFormStartTime(start)
     setFormEndTime(end)
+    setFormOwnerName(booking.ownerName || '')
     setFormDogName(booking.dogName || '')
     setFormPhone(booking.phone || '')
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
+    setFormVisitFlags({
+      ...DEFAULT_VISIT_FLAGS,
+      ...(booking.visitFlags || {}),
+    })
+    setFormVisitNotes(booking.visitNotes || '')
+    setFormAutoCreateDog(false)
     setFormError('')
     setModalOpen(true)
+  }
+
+  const matchedModalDog = useMemo(() => {
+    if (!modalOpen) return null
+    return findMatchingDog(dogs, {
+      dogName: formDogName,
+      phone: formPhone,
+    })
+  }, [modalOpen, dogs, formDogName, formPhone])
+
+  const handleCreateDogFromBooking = async (booking) => {
+    setAdminError('')
+    setCreatingDogFromBookingId(booking.id)
+    try {
+      const { name, breed } = parseDogNameAndBreed(booking.dogName)
+      const newDogId = await createDog({
+        name: name || booking.dogName,
+        breed,
+        sizeCategory: inferSizeFromServiceId(booking.serviceId),
+        ownerName: booking.ownerName || '',
+        phone: booking.phone || '',
+        generalNotes: '',
+      })
+      await updateBookingVisitDetails(booking.id, { dogId: newDogId })
+    } catch (err) {
+      setAdminError(err.message || 'Nie udało się utworzyć karty psa.')
+    } finally {
+      setCreatingDogFromBookingId(null)
+    }
   }
 
   const handleFormServiceChange = (serviceId) => {
@@ -463,21 +536,40 @@ export default function AdminPage() {
     }
 
     const service = SERVICES.find((s) => s.id === formServiceId) || SERVICES[0]
-    const payload = {
-      date: formDate,
-      serviceId: service.id,
-      serviceName: service.name,
-      startTime: formStartTime,
-      endTime: formEndTime,
-      durationMinutes: endMin - startMin,
-      dogName: formDogName,
-      phone: formPhone,
-      source: formSource,
-      notes: formNotes,
-    }
 
     setSavingBooking(true)
     try {
+      let resolvedDogId = matchedModalDog?.id || ''
+
+      if (!resolvedDogId && formAutoCreateDog) {
+        const { name, breed } = parseDogNameAndBreed(formDogName)
+        resolvedDogId = await createDog({
+          name: name || formDogName,
+          breed,
+          sizeCategory: inferSizeFromServiceId(service.id),
+          ownerName: formOwnerName,
+          phone: formPhone,
+          generalNotes: '',
+        })
+      }
+
+      const payload = {
+        date: formDate,
+        serviceId: service.id,
+        serviceName: service.name,
+        startTime: formStartTime,
+        endTime: formEndTime,
+        durationMinutes: endMin - startMin,
+        ownerName: formOwnerName,
+        dogName: formDogName,
+        phone: formPhone,
+        source: formSource,
+        notes: formNotes,
+        dogId: resolvedDogId,
+        visitFlags: formVisitFlags,
+        visitNotes: formVisitNotes,
+      }
+
       if (editingBookingId) {
         await updateAdminBooking(editingBookingId, payload)
       } else {
@@ -592,7 +684,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-20 md:pb-0">
       {/* Pasek górny CRM */}
       <div className="bg-white rounded-[22px] hard-shadow-md p-4 sm:p-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -624,6 +716,49 @@ export default function AdminPage() {
         </div>
       </div>
 
+      {/* Nawigacja zakładek u góry (widoczna na każdym ekranie) */}
+      <nav
+        aria-label="Sekcje panelu administratora"
+        className="grid grid-cols-2 gap-2 bg-white rounded-[18px] hard-shadow-md p-2"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab('calendar')}
+          className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'calendar'
+              ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+          }`}
+        >
+          <Calendar className="w-5 h-5 shrink-0" />
+          <span>Kalendarz</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (activeTab === 'dogs') {
+              setSelectedDogKey(null)
+            } else {
+              setActiveTab('dogs')
+            }
+          }}
+          className={`min-h-[46px] px-4 py-2 rounded-[12px] border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'dogs'
+              ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+          }`}
+        >
+          <BookOpen className="w-5 h-5 shrink-0" />
+          <span>Karty psów</span>
+          {dogs.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-[#2d374a] text-white text-xs font-extrabold">
+              {dogs.length}
+            </span>
+          )}
+        </button>
+      </nav>
+
       {adminError && (
         <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2.5">
@@ -640,7 +775,16 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Sekcja 1: Kalendarz miesięczny */}
+      {activeTab === 'dogs' ? (
+        <DogsTab
+          dogs={dogs}
+          bookings={bookings}
+          selectedDogKey={selectedDogKey}
+          onSelectDogKey={setSelectedDogKey}
+        />
+      ) : (
+        <>
+          {/* Sekcja 1: Kalendarz miesięczny */}
       <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
@@ -941,6 +1085,8 @@ export default function AdminPage() {
                 const source = booking.source || 'Online'
                 const sourceStyle =
                   SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
+                const matchedDog = findMatchingDog(dogs, booking)
+                const isCreatingDog = creatingDogFromBookingId === booking.id
 
                 return (
                   <article
@@ -1002,6 +1148,9 @@ export default function AdminPage() {
                       </div>
                     </div>
 
+                    {/* Wyraźne kolorowe plakietki (skołtunienie / skrócenie / pchły) */}
+                    <VisitFlagBadges visitFlags={booking.visitFlags} />
+
                     {/* Notatka */}
                     {booking.notes && (
                       <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
@@ -1010,8 +1159,50 @@ export default function AdminPage() {
                       </div>
                     )}
 
-                    {/* Akcje: Edytuj / Usuń */}
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    {/* Notatka z wizyty (dzienniczek) */}
+                    {booking.visitNotes && (
+                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>
+                          <strong className="font-bold">Notatka z wizyty:</strong>{' '}
+                          {booking.visitNotes}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Powiązanie z kartą psa */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div>
+                        {matchedDog ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDogKey(`dog:${matchedDog.id}`)
+                              setActiveTab('dogs')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#b0ddd3] hover:bg-[#9ed3c7] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Karta psa: {matchedDog.name}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isCreatingDog}
+                            onClick={() => handleCreateDogFromBooking(booking)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>
+                              {isCreatingDog
+                                ? 'Tworzenie karty...'
+                                : '+ Utwórz kartę psa'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                       {isConfirming ? (
                         <>
                           <button
@@ -1050,6 +1241,7 @@ export default function AdminPage() {
                           </button>
                         </>
                       )}
+                      </div>
                     </div>
                   </article>
                 )
@@ -1058,6 +1250,45 @@ export default function AdminPage() {
           )}
         </div>
       </section>
+        </>
+      )}
+
+      {/* Stała dolna nawigacja na telefonach (mobile-first) */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#2d374a] px-3 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
+        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('calendar')}
+            className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'calendar'
+                ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Kalendarz</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (activeTab === 'dogs') {
+                setSelectedDogKey(null)
+              } else {
+                setActiveTab('dogs')
+              }
+            }}
+            className={`min-h-[46px] rounded-[12px] border-2 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'dogs'
+                ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Karty psów</span>
+          </button>
+        </div>
+      </div>
 
       {/* Modal dodawania i edycji wizyty */}
       {modalOpen && (
@@ -1191,7 +1422,27 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* Dane psa */}
+              {/* Dane właściciela i psa */}
+              <div>
+                <label
+                  htmlFor="booking-owner"
+                  className="block font-bold text-sm text-[#2d374a] mb-1"
+                >
+                  Imię i nazwisko właściciela{' '}
+                  <span className="font-normal text-xs text-[#294156]">
+                    (opcjonalnie)
+                  </span>
+                </label>
+                <input
+                  id="booking-owner"
+                  type="text"
+                  placeholder="np. Anna Kowalska"
+                  value={formOwnerName}
+                  onChange={(e) => setFormOwnerName(e.target.value)}
+                  className="input-brutal !min-h-[44px]"
+                />
+              </div>
+
               <div>
                 <label
                   htmlFor="booking-dog"
@@ -1228,6 +1479,33 @@ export default function AdminPage() {
                   className="input-brutal !min-h-[44px]"
                 />
               </div>
+
+              {/* Automatyczne sprawdzanie karty psa */}
+              {formDogName.trim().length >= 2 && formPhone.trim().length >= 5 && (
+                <div>
+                  {matchedModalDog ? (
+                    <div className="bg-[#b0ddd3]/60 border-2 border-[#2d374a] rounded-[12px] px-3 py-2 text-xs sm:text-sm font-bold text-[#2d374a] flex items-center gap-2">
+                      <Check className="w-4 h-4 shrink-0 text-emerald-700" />
+                      <span>
+                        Znaleziono kartę psa: {matchedModalDog.name}
+                        {matchedModalDog.breed ? ` (${matchedModalDog.breed})` : ''}
+                      </span>
+                    </div>
+                  ) : (
+                    <label className="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-[12px] bg-[#f3e206]/35 border-2 border-[#2d374a] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={formAutoCreateDog}
+                        onChange={(e) => setFormAutoCreateDog(e.target.checked)}
+                        className="w-5 h-5 accent-[#2d374a] rounded cursor-pointer shrink-0"
+                      />
+                      <span className="text-xs sm:text-sm font-bold text-[#2d374a]">
+                        Brak karty psa — utwórz kartę automatycznie po zapisie
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
 
               {/* Źródło zapisu */}
               <div>
@@ -1275,6 +1553,18 @@ export default function AdminPage() {
                   className="input-brutal !min-h-[72px] py-2 resize-y"
                 />
               </div>
+
+              {/* Charakterystyka wizyty (flagi + notatka z wizyty) */}
+              <VisitCharacteristicsForm
+                idPrefix="modal-visit"
+                flags={formVisitFlags}
+                visitNotes={formVisitNotes}
+                onFlagToggle={(key, checked) =>
+                  setFormVisitFlags((prev) => ({ ...prev, [key]: checked }))
+                }
+                onNotesChange={setFormVisitNotes}
+                showSaveButton={false}
+              />
 
               {formError && (
                 <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">

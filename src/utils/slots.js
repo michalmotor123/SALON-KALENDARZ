@@ -120,8 +120,6 @@ export const DEFAULT_DAY_CONFIG = {
   manualStatus: 'auto',
 }
 
-export const MAX_DAILY_BOOKINGS = 3
-
 /**
  * Zwraca efektywny status dnia dla klienta:
  * - 'available' (zielony)
@@ -165,15 +163,6 @@ export function getDayEffectiveStatus({
   }
 
   if (manualStatus === 'full') {
-    return {
-      status: 'full',
-      manualStatus,
-      isOpen,
-      slots: [],
-    }
-  }
-
-  if (manualStatus === 'auto' && dayBookings.length >= MAX_DAILY_BOOKINGS) {
     return {
       status: 'full',
       manualStatus,
