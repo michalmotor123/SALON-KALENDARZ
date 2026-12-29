@@ -19,6 +19,7 @@ import {
   Plus,
   Scissors,
   Sparkles,
+  StickyNote,
   Trash2,
   User,
   X,
@@ -1769,12 +1770,23 @@ export default function AdminPage() {
                         </div>
                       )}
 
-                      <div className="flex items-center gap-2 font-bold text-base">
-                        <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                        <span>
-                          {booking.dogName}
-                          {booking.breed ? ` (${booking.breed})` : ''}
-                        </span>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 font-bold text-base">
+                          <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                          <span>
+                            {booking.dogName}
+                            {booking.breed ? ` (${booking.breed})` : ''}
+                          </span>
+                        </div>
+
+                        {matchedDog?.generalNotes?.trim() && (
+                          <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
+                            <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
+                            <span className="whitespace-pre-line break-words">
+                              {matchedDog.generalNotes.trim()}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2 font-bold text-base">
