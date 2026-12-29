@@ -1,17 +1,42 @@
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Calendar, Lock } from 'lucide-react'
+import { Calendar, Lock, LogOut } from 'lucide-react'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { auth } from '../firebase'
 import logoImg from '../assets/Menu/LOGO.svg'
 
 export default function Layout({ children }) {
   const location = useLocation()
   const isAdmin = location.pathname.startsWith('/admin')
   const currentYear = new Date().getFullYear()
+  const [adminUser, setAdminUser] = useState(null)
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
+      setAdminUser(currentUser)
+    })
+    return () => unsub()
+  }, [])
+
+  const handleLogout = async () => {
+    await signOut(auth)
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-brick">
       {/* Header w pudrowym różu (#e6c6db) z falą z czyste-psyjemnosci */}
       <header className="relative bg-[#e6c6db] z-30">
-        <div className="max-w-4xl mx-auto px-4 h-[76px] sm:h-[84px] flex items-center justify-end gap-3 relative">
+        <div className="max-w-4xl mx-auto px-4 h-[76px] sm:h-[84px] flex items-center justify-between gap-3 relative">
+          {/* Lewa strona headera */}
+          <div className="relative z-20 flex items-center">
+            {isAdmin && (
+              <Link to="/" className="btn-header-cta">
+                <Calendar className="w-4 h-4" />
+                <span>Widok klienta</span>
+              </Link>
+            )}
+          </div>
+
           {/* Logo wyśrodkowane i wystające poza dolną krawędź headera nad falą */}
           <Link
             to="/"
@@ -25,13 +50,20 @@ export default function Layout({ children }) {
             />
           </Link>
 
-          {/* Prawa strona headera - CTA */}
+          {/* Prawa strona headera */}
           <div className="relative z-20 flex items-center gap-2.5">
             {isAdmin ? (
-              <Link to="/" className="btn-header-cta">
-                <Calendar className="w-4 h-4" />
-                <span>Widok klienta</span>
-              </Link>
+              adminUser ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Wyloguj"
+                  aria-label="Wyloguj"
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer hover:-translate-y-0.5 transition-all active:translate-y-0"
+                >
+                  <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              ) : null
             ) : (
               <Link
                 to="/admin"

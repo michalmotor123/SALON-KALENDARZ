@@ -13,7 +13,6 @@ import {
   Edit3,
   FileText,
   Lock,
-  LogOut,
   MessageSquare,
   Phone,
   Plus,
@@ -26,7 +25,6 @@ import {
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signOut,
 } from 'firebase/auth'
 import { auth } from '../firebase'
 import { SERVICES } from '../constants/services'
@@ -793,10 +791,6 @@ export default function AdminPage() {
     }
   }
 
-  const handleLogout = async () => {
-    await signOut(auth)
-  }
-
   if (authLoading) {
     return (
       <div className="max-w-md mx-auto py-12 text-center font-bold text-lg text-[#2d374a]">
@@ -881,37 +875,6 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-5 pb-20 md:pb-0">
-      {/* Pasek górny CRM */}
-      <div className="bg-white rounded-[22px] hard-shadow-md p-4 sm:p-5 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
-            Księga Wizyt (CRM)
-          </h1>
-          <p className="text-xs sm:text-sm font-semibold text-[#294156] mt-1 truncate">
-            {user.email}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="btn !py-2 !px-3.5 sm:!px-5 !text-sm sm:!text-base"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Dodaj wizytę</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Wyloguj"
-            className="btn-secondary !py-2 !px-3 !text-sm"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Wyloguj</span>
-          </button>
-        </div>
-      </div>
-
       {/* Nawigacja zakładek u góry (widoczna na każdym ekranie) */}
       <nav
         aria-label="Sekcje panelu administratora"
