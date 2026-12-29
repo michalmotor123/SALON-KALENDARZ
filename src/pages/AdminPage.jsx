@@ -1758,18 +1758,7 @@ export default function AdminPage() {
                     </div>
 
                     {/* Dane psa i kontakt */}
-                    <div
-                      className={`grid grid-cols-1 ${
-                        booking.ownerName ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                      } gap-2 text-[#294156]`}
-                    >
-                      {booking.ownerName && (
-                        <div className="flex items-center gap-2 font-bold text-base">
-                          <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <span>{booking.ownerName}</span>
-                        </div>
-                      )}
-
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 font-bold text-base">
                           <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
@@ -1789,14 +1778,23 @@ export default function AdminPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 font-bold text-base">
-                        <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                        <a
-                          href={`tel:${booking.phone}`}
-                          className="underline text-[#2d374a] hover:opacity-80"
-                        >
-                          {booking.phone}
-                        </a>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
+                        {booking.ownerName && (
+                          <div className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                            <span>{booking.ownerName}</span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                          <a
+                            href={`tel:${booking.phone}`}
+                            className="underline text-[#2d374a] hover:opacity-80"
+                          >
+                            {booking.phone}
+                          </a>
+                        </div>
                       </div>
                     </div>
 
@@ -2404,11 +2402,7 @@ export default function AdminPage() {
                           </div>
 
                           {/* Pies, rasa, właściciel, klikalny telefon */}
-                          <div
-                            className={`grid grid-cols-1 ${
-                              booking.ownerName ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                            } gap-2 text-[#294156]`}
-                          >
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
                             <div className="flex items-center gap-2 font-bold text-base">
                               <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
                               <span>
@@ -2417,21 +2411,23 @@ export default function AdminPage() {
                               </span>
                             </div>
 
-                            {booking.ownerName && (
-                              <div className="flex items-center gap-2 font-bold text-base">
-                                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                <span>{booking.ownerName}</span>
-                              </div>
-                            )}
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base">
+                              {booking.ownerName && (
+                                <div className="flex items-center gap-2">
+                                  <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                  <span>{booking.ownerName}</span>
+                                </div>
+                              )}
 
-                            <div className="flex items-center gap-2 font-bold text-base">
-                              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                              <a
-                                href={`tel:${booking.phone}`}
-                                className="underline text-[#2d374a] hover:opacity-80"
-                              >
-                                {booking.phone}
-                              </a>
+                              <div className="flex items-center gap-2">
+                                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <a
+                                  href={`tel:${booking.phone}`}
+                                  className="underline text-[#2d374a] hover:opacity-80"
+                                >
+                                  {booking.phone}
+                                </a>
+                              </div>
                             </div>
                           </div>
 

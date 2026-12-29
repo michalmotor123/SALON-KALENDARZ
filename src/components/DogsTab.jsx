@@ -536,7 +536,7 @@ export default function DogsTab({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t-2 border-[#2d374a]/10">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t-2 border-[#2d374a]/10">
             <div className="flex items-center gap-2 text-base font-bold text-[#294156]">
               <User className="w-4 h-4 text-[#2d374a] shrink-0" />
               <span>
