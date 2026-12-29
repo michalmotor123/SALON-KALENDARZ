@@ -183,6 +183,65 @@ function getBookingMinutesRange(booking) {
   }
 }
 
+const WEEK_GRID_HOUR_HEIGHT = 64
+
+const WEEK_BLOCK_STYLES = {
+  Online:
+    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-emerald-700 hover:bg-[#b0ddd3]',
+  Telefon:
+    'bg-[#c2e8fb]/80 border-[#2d374a] border-l-[5px] border-l-sky-700 hover:bg-[#c2e8fb]',
+  SMS: 'bg-[#f3e206]/50 border-[#2d374a] border-l-[5px] border-l-amber-600 hover:bg-[#f3e206]/75',
+  'Inna platforma':
+    'bg-[#e6c6db]/80 border-[#2d374a] border-l-[5px] border-l-rose-600 hover:bg-[#e6c6db]',
+}
+
+function layoutDayBookingsForGrid(dayBookings = []) {
+  if (dayBookings.length === 0) return []
+  const items = dayBookings
+    .map((booking) => ({
+      booking,
+      range: getBookingMinutesRange(booking),
+    }))
+    .sort((a, b) => a.range.startMin - b.range.startMin)
+
+  const clusters = []
+  let currentCluster = []
+  let clusterEnd = -1
+
+  items.forEach((item) => {
+    if (currentCluster.length === 0 || item.range.startMin < clusterEnd) {
+      currentCluster.push(item)
+      clusterEnd = Math.max(clusterEnd, item.range.endMin)
+    } else {
+      clusters.push(currentCluster)
+      currentCluster = [item]
+      clusterEnd = item.range.endMin
+    }
+  })
+  if (currentCluster.length > 0) clusters.push(currentCluster)
+
+  const positioned = []
+  clusters.forEach((cluster) => {
+    const laneEnds = []
+    const assigned = cluster.map((item) => {
+      let laneIdx = laneEnds.findIndex((endMin) => endMin <= item.range.startMin)
+      if (laneIdx === -1) {
+        laneIdx = laneEnds.length
+        laneEnds.push(item.range.endMin)
+      } else {
+        laneEnds[laneIdx] = item.range.endMin
+      }
+      return { ...item, colIndex: laneIdx }
+    })
+    const totalCols = Math.max(1, laneEnds.length)
+    assigned.forEach((item) => {
+      positioned.push({ ...item, totalCols })
+    })
+  })
+
+  return positioned
+}
+
 function buildSmsReminderHref(booking) {
   const phone = (booking.phone || '').replace(/\s+/g, '')
   const dateLabel = booking.date
@@ -561,6 +620,41 @@ export default function AdminPage() {
 
   const weekDates = useMemo(() => getWeekDays(selectedDate), [selectedDate])
   const weekTitle = useMemo(() => formatWeekRangeTitle(weekDates), [weekDates])
+
+  const weekTimeRange = useMemo(() => {
+    let minMin = 8 * 60
+    let maxMin = 18 * 60
+
+    weekDates.forEach((dStr) => {
+      const cfg = availableMap.get(dStr)
+      if (cfg?.startTime) {
+        minMin = Math.min(minMin, timeToMinutes(cfg.startTime))
+      }
+      if (cfg?.endTime) {
+        maxMin = Math.max(maxMin, timeToMinutes(cfg.endTime))
+      }
+      const list = bookingsByDateMap.get(dStr) || []
+      list.forEach((b) => {
+        const r = getBookingMinutesRange(b)
+        minMin = Math.min(minMin, r.startMin)
+        maxMin = Math.max(maxMin, r.endMin)
+      })
+    })
+
+    const startHour = Math.max(6, Math.floor(minMin / 60))
+    const endHour = Math.min(22, Math.max(startHour + 1, Math.ceil(maxMin / 60)))
+    const hours = []
+    for (let h = startHour; h < endHour; h++) {
+      hours.push(h)
+    }
+    return {
+      startHour,
+      endHour,
+      startMin: startHour * 60,
+      endMin: endHour * 60,
+      hours,
+    }
+  }, [weekDates, availableMap, bookingsByDateMap])
 
   const selectedDayTotalMinutes = useMemo(() => {
     return selectedDayBookings.reduce(
@@ -1692,130 +1786,261 @@ export default function AdminPage() {
           )}
 
           {calendarView === 'week' && (
-            <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3">
-              {weekDates.map((dayDateStr) => {
-                const dayConfig = availableMap.get(dayDateStr)
-                const dayBookings = bookingsByDateMap.get(dayDateStr) || []
-                const isToday = dayDateStr === todayStr
-                const isSelected = dayDateStr === selectedDate
+            <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+              <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b-2 border-[#2d374a]/15 flex items-center justify-between gap-2 text-xs font-semibold text-[#294156]">
+                <span>Kliknij dzień na górze, aby otworzyć widok Dzień, lub wolną godzinę, aby dopisać wizytę.</span>
+                <button
+                  type="button"
+                  onClick={() => openAddModal(selectedDate)}
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-extrabold text-[#2d374a] cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Dodaj</span>
+                </button>
+              </div>
 
-                const { status } = getDayEffectiveStatus({
-                  dateStr: dayDateStr,
-                  dayConfig,
-                  dayBookings,
-                  serviceDurationMinutes: 150,
-                  todayStr,
-                  ignorePast: true,
-                })
+              <div className="overflow-x-auto">
+                <div className="min-w-[820px] lg:min-w-full">
+                  {/* Nagłówek dni tygodnia (Pn–Nd) */}
+                  <div className="flex border-b-2 border-[#2d374a] bg-[#f9f9f9]">
+                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-30 bg-[#f9f9f9] border-r-2 border-[#2d374a] flex items-center justify-center text-[11px] font-extrabold text-[#294156] uppercase">
+                      Godz.
+                    </div>
 
-                return (
-                  <div
-                    key={dayDateStr}
-                    className={`bg-white rounded-[20px] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] overflow-hidden flex flex-col ${
-                      isSelected ? 'ring-2 ring-[#2d374a]/30' : ''
-                    }`}
-                  >
-                    {/* Nagłówek dnia (kliknięcie przełącza na widok Dzień) */}
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDayView(dayDateStr)}
-                      className={`w-full text-left px-3.5 py-2.5 border-b-2 border-[#2d374a] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                        isToday
-                          ? 'bg-[#c2e8fb] hover:bg-[#b0ddd3]'
-                          : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/60'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          title={STATUS_LABEL_PL[status]}
-                          className={`w-3 h-3 rounded-full border border-[#2d374a] shrink-0 ${STATUS_DOT_STYLES[status]}`}
-                        />
-                        <span className="font-bold text-sm text-[#2d374a] truncate">
-                          {formatWeekDayHeader(dayDateStr)}
-                        </span>
-                        {isToday && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#2d374a] text-white text-[10px] font-extrabold uppercase shrink-0">
-                            Dziś
-                          </span>
-                        )}
-                      </div>
+                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/25">
+                      {weekDates.map((dayDateStr) => {
+                        const dayConfig = availableMap.get(dayDateStr)
+                        const dayBookings = bookingsByDateMap.get(dayDateStr) || []
+                        const isToday = dayDateStr === todayStr
+                        const isSelected = dayDateStr === selectedDate
+                        const [, mStr, dStr] = dayDateStr.split('-')
+                        const [y, m, d] = dayDateStr.split('-').map(Number)
+                        const shortWeekday = new Date(y, m - 1, d).toLocaleDateString(
+                          'pl-PL',
+                          { weekday: 'short' }
+                        )
 
-                      <span className="px-2 py-0.5 rounded-full bg-white border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a] shrink-0">
-                        {formatVisitsCount(dayBookings.length)}
-                      </span>
-                    </button>
+                        const { status } = getDayEffectiveStatus({
+                          dateStr: dayDateStr,
+                          dayConfig,
+                          dayBookings,
+                          serviceDurationMinutes: 150,
+                          todayStr,
+                          ignorePast: true,
+                        })
 
-                    {/* Lista wizyt lub stan pusty */}
-                    <div className="p-2.5 flex-1 flex flex-col gap-2">
-                      {dayBookings.length === 0 ? (
-                        <div className="flex items-center justify-between gap-2 py-2 px-1">
-                          <span className="text-xs font-semibold text-[#294156]/70">
-                            Brak wizyt
-                          </span>
+                        return (
                           <button
+                            key={dayDateStr}
                             type="button"
-                            onClick={() => openAddModal(dayDateStr)}
-                            aria-label={`Dodaj wizytę na ${dayDateStr}`}
-                            title="Dodaj wizytę"
-                            className="w-8 h-8 rounded-full bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer"
+                            onClick={() => handleOpenDayView(dayDateStr)}
+                            className={`px-2 py-2.5 text-left cursor-pointer transition-colors flex flex-col gap-1 ${
+                              isToday
+                                ? 'bg-[#c2e8fb]'
+                                : isSelected
+                                ? 'bg-[#f3e206]/25'
+                                : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/50'
+                            }`}
                           >
-                            <Plus className="w-4 h-4" />
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-extrabold uppercase text-[#294156]">
+                                {shortWeekday} {dStr}.{mStr}
+                              </span>
+                              <span
+                                title={STATUS_LABEL_PL[status]}
+                                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${STATUS_DOT_STYLES[status]}`}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-bold text-[#2d374a]">
+                                {dayBookings.length > 0
+                                  ? formatVisitsCount(dayBookings.length)
+                                  : 'Brak wizyt'}
+                              </span>
+                              {isToday && (
+                                <span className="px-1.5 py-0.2 rounded-full bg-[#2d374a] text-white text-[9px] font-extrabold uppercase">
+                                  Dziś
+                                </span>
+                              )}
+                            </div>
                           </button>
-                        </div>
-                      ) : (
-                        <>
-                          {dayBookings.map((booking) => {
-                            const startTime = booking.startTime || booking.time
-                            const sizeShort = getBookingSizeShort(booking)
-                            const dogMeta = [booking.breed, sizeShort]
-                              .filter(Boolean)
-                              .join(' / ')
-
-                            return (
-                              <button
-                                key={booking.id}
-                                type="button"
-                                onClick={() => openEditModal(booking)}
-                                className="w-full text-left bg-[#f9f9f9] hover:bg-[#c2e8fb]/45 border-2 border-[#2d374a]/80 rounded-[12px] px-2.5 py-2 cursor-pointer transition-colors space-y-0.5"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
-                                    <Clock className="w-3 h-3" />
-                                    <span>{startTime}</span>
-                                  </span>
-                                  {booking.ownerName && (
-                                    <span className="text-xs font-semibold text-[#294156] truncate">
-                                      {booking.ownerName}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-sm font-bold text-[#2d374a] leading-snug pt-0.5">
-                                  {booking.dogName}
-                                  {dogMeta && (
-                                    <span className="font-semibold text-xs text-[#294156]">
-                                      {' '}
-                                      ({dogMeta})
-                                    </span>
-                                  )}
-                                </div>
-                              </button>
-                            )
-                          })}
-
-                          <button
-                            type="button"
-                            onClick={() => openAddModal(dayDateStr)}
-                            className="mt-auto w-full py-1.5 rounded-[10px] border border-dashed border-[#2d374a]/40 hover:border-[#2d374a] hover:bg-[#f9f9f9] text-xs font-bold text-[#294156] flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Dodaj</span>
-                          </button>
-                        </>
-                      )}
+                        )
+                      })}
                     </div>
                   </div>
-                )
-              })}
+
+                  {/* Siatka godzinowa */}
+                  <div
+                    className="flex relative"
+                    style={{
+                      height: `${
+                        weekTimeRange.hours.length * WEEK_GRID_HOUR_HEIGHT
+                      }px`,
+                    }}
+                  >
+                    {/* Lewa oś godzin (sticky) */}
+                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-20 bg-white border-r-2 border-[#2d374a]">
+                      {weekTimeRange.hours.map((hour) => (
+                        <div
+                          key={hour}
+                          className="border-b border-[#2d374a]/15 pr-2 pt-1 text-right text-xs font-extrabold text-[#294156]"
+                          style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
+                        >
+                          {String(hour).padStart(2, '0')}:00
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 7 kolumn dni */}
+                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/20 relative">
+                      {weekDates.map((dayDateStr) => {
+                        const dayConfig = availableMap.get(dayDateStr)
+                        const dayBookings = bookingsByDateMap.get(dayDateStr) || []
+                        const positionedBookings =
+                          layoutDayBookingsForGrid(dayBookings)
+
+                        const { status } = getDayEffectiveStatus({
+                          dateStr: dayDateStr,
+                          dayConfig,
+                          dayBookings,
+                          serviceDurationMinutes: 150,
+                          todayStr,
+                          ignorePast: true,
+                        })
+
+                        const isClosed = status === 'closed'
+                        const workStartMin = timeToMinutes(
+                          dayConfig?.startTime || '09:00'
+                        )
+                        const workEndMin = timeToMinutes(
+                          dayConfig?.endTime || '17:00'
+                        )
+                        const totalRangeMin =
+                          weekTimeRange.endMin - weekTimeRange.startMin
+
+                        return (
+                          <div
+                            key={dayDateStr}
+                            className={`relative ${
+                              isClosed ? 'bg-gray-100/75' : 'bg-white'
+                            }`}
+                          >
+                            {/* Zaciemnienie poza godzinami pracy */}
+                            {!isClosed && workStartMin > weekTimeRange.startMin && (
+                              <div
+                                className="absolute inset-x-0 top-0 bg-gray-100/65 pointer-events-none"
+                                style={{
+                                  height: `${
+                                    ((Math.min(workStartMin, weekTimeRange.endMin) -
+                                      weekTimeRange.startMin) /
+                                      totalRangeMin) *
+                                    100
+                                  }%`,
+                                }}
+                              />
+                            )}
+                            {!isClosed && workEndMin < weekTimeRange.endMin && (
+                              <div
+                                className="absolute inset-x-0 bottom-0 bg-gray-100/65 pointer-events-none"
+                                style={{
+                                  height: `${
+                                    ((weekTimeRange.endMin -
+                                      Math.max(workEndMin, weekTimeRange.startMin)) /
+                                      totalRangeMin) *
+                                    100
+                                  }%`,
+                                }}
+                              />
+                            )}
+
+                            {/* Linie godzinowe + kliknięcie w pusty slot */}
+                            {weekTimeRange.hours.map((hour) => {
+                              const slotTimeStr = `${String(hour).padStart(2, '0')}:00`
+                              return (
+                                <button
+                                  key={hour}
+                                  type="button"
+                                  onClick={() => openAddModal(dayDateStr, slotTimeStr)}
+                                  title={`Dodaj wizytę ${dayDateStr} o ${slotTimeStr}`}
+                                  className="w-full block border-b border-[#2d374a]/15 hover:bg-[#f3e206]/15 cursor-pointer relative transition-colors"
+                                  style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
+                                >
+                                  <span className="absolute inset-x-0 top-1/2 border-b border-dashed border-[#2d374a]/10 pointer-events-none" />
+                                </button>
+                              )
+                            })}
+
+                            {/* Bloki wizyt */}
+                            {positionedBookings.map(
+                              ({ booking, range, colIndex, totalCols }) => {
+                                const clampedStart = Math.max(
+                                  range.startMin,
+                                  weekTimeRange.startMin
+                                )
+                                const clampedEnd = Math.min(
+                                  range.endMin,
+                                  weekTimeRange.endMin
+                                )
+                                const topPx =
+                                  ((clampedStart - weekTimeRange.startMin) / 60) *
+                                  WEEK_GRID_HOUR_HEIGHT
+                                const heightPx = Math.max(
+                                  36,
+                                  ((clampedEnd - clampedStart) / 60) *
+                                    WEEK_GRID_HOUR_HEIGHT
+                                )
+                                const source = booking.source || 'Online'
+                                const blockStyle =
+                                  WEEK_BLOCK_STYLES[source] ||
+                                  WEEK_BLOCK_STYLES.Telefon
+                                const sizeShort = getBookingSizeShort(booking)
+                                const dogMeta = [booking.breed, sizeShort]
+                                  .filter(Boolean)
+                                  .join(' / ')
+
+                                return (
+                                  <button
+                                    key={booking.id}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      openEditModal(booking)
+                                    }}
+                                    style={{
+                                      top: `${topPx + 1}px`,
+                                      height: `${heightPx - 2}px`,
+                                      left: `calc(${(colIndex / totalCols) * 100}% + 2px)`,
+                                      width: `calc(${100 / totalCols}% - 4px)`,
+                                    }}
+                                    className={`absolute z-10 rounded-[10px] border text-left px-2 py-1.5 overflow-hidden shadow-sm cursor-pointer transition-colors flex flex-col justify-start ${blockStyle}`}
+                                  >
+                                    <div className="text-[11px] font-extrabold text-[#2d374a] leading-tight truncate">
+                                      {range.startStr} – {range.endStr}
+                                    </div>
+                                    <div className="text-xs font-extrabold text-[#2d374a] leading-snug truncate mt-0.5">
+                                      {booking.dogName}
+                                    </div>
+                                    {dogMeta && (
+                                      <div className="text-[11px] font-semibold text-[#294156] leading-tight truncate">
+                                        {dogMeta}
+                                      </div>
+                                    )}
+                                    {booking.ownerName && heightPx >= 72 && (
+                                      <div className="text-[11px] font-semibold text-[#294156]/90 leading-tight truncate mt-0.5">
+                                        {booking.ownerName}
+                                      </div>
+                                    )}
+                                  </button>
+                                )
+                              }
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </section>
           )}
 
