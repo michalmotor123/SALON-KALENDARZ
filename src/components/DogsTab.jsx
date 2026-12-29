@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Dog,
   Edit3,
@@ -29,7 +31,7 @@ import {
   updateDogGeneralNotes,
 } from '../services/dogService'
 import { updateBookingVisitDetails } from '../services/bookingService'
-import { formatPolishDate } from '../utils/slots'
+import { formatPolishDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
 import {
   DEFAULT_VISIT_FLAGS,
   VisitCharacteristicsForm,
@@ -78,6 +80,7 @@ export default function DogsTab({
 
   // Lokalny stan notatek z wizyt i zapisów na żywo
   const [visitNotesDrafts, setVisitNotesDrafts] = useState({})
+  const [expandedVisitsById, setExpandedVisitsById] = useState({})
   const [savingFlagKeyByBooking, setSavingFlagKeyByBooking] = useState({})
   const [savingNoteByBooking, setSavingNoteByBooking] = useState({})
   const [savedNoteMsgByBooking, setSavedNoteMsgByBooking] = useState({})
@@ -171,6 +174,10 @@ export default function DogsTab({
     () => combinedDogEntries.find((e) => e.key === selectedDogKey) || null,
     [combinedDogEntries, selectedDogKey]
   )
+
+  useEffect(() => {
+    setExpandedVisitsById({})
+  }, [selectedEntry?.key])
 
   useEffect(() => {
     if (selectedEntry) {
@@ -390,6 +397,52 @@ export default function DogsTab({
 
   // WIDOK SZCZEGÓŁOWY KARTY PSA
   if (selectedEntry) {
+    const todayStr = getTodayDateStr()
+    const now = new Date()
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    const visitSummary = selectedEntry.bookings.reduce(
+      (acc, b) => {
+        acc.total += 1
+        if (b.date < todayStr) {
+          acc.completed += 1
+        } else if (b.date > todayStr) {
+          acc.upcoming += 1
+        } else {
+          const refTime = b.endTime || b.startTime || b.time || ''
+          if (refTime && timeToMinutes(refTime) <= nowMinutes) {
+            acc.completed += 1
+          } else {
+            acc.upcoming += 1
+          }
+        }
+        return acc
+      },
+      { total: 0, completed: 0, upcoming: 0 }
+    )
+
+    const toggleVisitExpanded = (bookingId) => {
+      setExpandedVisitsById((prev) => ({
+        ...prev,
+        [bookingId]: !prev[bookingId],
+      }))
+    }
+
+    const anyVisitExpanded = selectedEntry.bookings.some(
+      (b) => Boolean(expandedVisitsById[b.id])
+    )
+
+    const toggleAllVisits = () => {
+      if (anyVisitExpanded) {
+        setExpandedVisitsById({})
+      } else {
+        const all = {}
+        selectedEntry.bookings.forEach((b) => {
+          all[b.id] = true
+        })
+        setExpandedVisitsById(all)
+      }
+    }
+
     return (
       <div className="space-y-5">
         {tabError && (
@@ -498,6 +551,34 @@ export default function DogsTab({
             </div>
           </div>
 
+          {/* Podsumowanie liczbowe ilości wizyt */}
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
+            <div className="bg-[#c2e8fb]/50 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
+              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
+                {visitSummary.total}
+              </div>
+              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
+                Wszystkie wizyty
+              </div>
+            </div>
+            <div className="bg-[#b0ddd3]/60 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
+              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
+                {visitSummary.completed}
+              </div>
+              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
+                Odbyte
+              </div>
+            </div>
+            <div className="bg-[#f3e206]/45 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
+              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
+                {visitSummary.upcoming}
+              </div>
+              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
+                Zaplanowane
+              </div>
+            </div>
+          </div>
+
           {/* Stała sekcja na Ogólne notatki o psie */}
           <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[18px] p-4 space-y-2.5">
             <label
@@ -548,77 +629,131 @@ export default function DogsTab({
         </section>
 
         {/* Chronologiczna historia wizyt (od najnowszej do najstarszej) */}
-        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-4">
-          <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] flex items-center gap-2">
-            <Scissors className="w-5 h-5" />
-            <span>Historia wizyt ({selectedEntry.bookings.length})</span>
-          </h3>
+        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] flex items-center gap-2 m-0">
+              <Scissors className="w-5 h-5" />
+              <span>Historia wizyt ({selectedEntry.bookings.length})</span>
+            </h3>
+
+            {selectedEntry.bookings.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleAllVisits}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb]/50 border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+              >
+                {anyVisitExpanded ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>Zwiń wszystkie</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>Rozwiń wszystkie</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
 
           {selectedEntry.bookings.length === 0 ? (
             <div className="bg-[#c2e8fb]/40 border-2 border-[#2d374a] rounded-[16px] p-5 text-center font-semibold text-[#294156]">
               Ten pies nie ma jeszcze przypisanych wizyt w kalendarzu.
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-2.5">
               {selectedEntry.bookings.map((booking) => {
                 const draftNote =
                   visitNotesDrafts[booking.id] !== undefined
                     ? visitNotesDrafts[booking.id]
                     : booking.visitNotes || ''
+                const isExpanded = Boolean(expandedVisitsById[booking.id])
+                const hasNote = Boolean(
+                  (booking.visitNotes || '').trim() || (booking.notes || '').trim()
+                )
 
                 return (
                   <article
                     key={booking.id}
-                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 space-y-3"
+                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] rounded-[16px] overflow-hidden"
                   >
-                    {/* Nagłówek wizyty: data + godziny + plakietki ostrzegawcze */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c2e8fb] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] capitalize">
-                          <Calendar className="w-3.5 h-3.5" />
+                    {/* Klikalny kompaktowy nagłówek wizyty */}
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleVisitExpanded(booking.id)}
+                      className="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#c2e8fb]/25 transition-colors cursor-pointer"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#c2e8fb] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] capitalize">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
                           <span>{formatPolishDate(booking.date)}</span>
                         </span>
 
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
-                          <Clock className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                          <Clock className="w-3 h-3 shrink-0" />
                           <span>
                             {booking.startTime || booking.time}
                             {booking.endTime ? ` – ${booking.endTime}` : ''}
                           </span>
                         </span>
+
+                        {booking.serviceName && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a] truncate max-w-full">
+                            <Scissors className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{booking.serviceName}</span>
+                          </span>
+                        )}
+
+                        {hasNote && (
+                          <span
+                            title="Wizyta zawiera notatkę"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e6c6db]/70 border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]"
+                          >
+                            <StickyNote className="w-3 h-3 shrink-0" />
+                            <span>Notatka</span>
+                          </span>
+                        )}
                       </div>
 
-                      {booking.serviceName && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                          <Scissors className="w-3.5 h-3.5" />
-                          <span>{booking.serviceName}</span>
-                        </span>
-                      )}
-                    </div>
+                      <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white border-2 border-[#2d374a] text-[#2d374a] shrink-0">
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </span>
+                    </button>
 
-                    {/* Notatka z rezerwacji (klienta / z kalendarza) */}
-                    {booking.notes && (
-                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
-                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
-                        <span>
-                          <strong className="font-bold">Uwagi z rezerwacji:</strong>{' '}
-                          {booking.notes}
-                        </span>
+                    {/* Rozwijana zawartość wizyty */}
+                    {isExpanded && (
+                      <div className="px-3.5 pb-3.5 pt-3 border-t-2 border-[#2d374a]/15 space-y-3 bg-white/60">
+                        {/* Notatka z rezerwacji (klienta / z kalendarza) */}
+                        {booking.notes && (
+                          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                            <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                            <span>
+                              <strong className="font-bold">Uwagi z rezerwacji:</strong>{' '}
+                              {booking.notes}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Notatka z wizyty (zapis na żywo do Firestore) */}
+                        <VisitCharacteristicsForm
+                          idPrefix={`history-${booking.id}`}
+                          visitNotes={draftNote}
+                          savingNotes={Boolean(savingNoteByBooking[booking.id])}
+                          savedNotesMsg={savedNoteMsgByBooking[booking.id] || ''}
+                          onNotesChange={(val) =>
+                            setVisitNotesDrafts((prev) => ({ ...prev, [booking.id]: val }))
+                          }
+                          onSaveNotes={() => handleSaveVisitNote(booking)}
+                          showSaveButton
+                        />
                       </div>
                     )}
-
-                    {/* Notatka z wizyty (zapis na żywo do Firestore) */}
-                    <VisitCharacteristicsForm
-                      idPrefix={`history-${booking.id}`}
-                      visitNotes={draftNote}
-                      savingNotes={Boolean(savingNoteByBooking[booking.id])}
-                      savedNotesMsg={savedNoteMsgByBooking[booking.id] || ''}
-                      onNotesChange={(val) =>
-                        setVisitNotesDrafts((prev) => ({ ...prev, [booking.id]: val }))
-                      }
-                      onSaveNotes={() => handleSaveVisitNote(booking)}
-                      showSaveButton
-                    />
                   </article>
                 )
               })}
