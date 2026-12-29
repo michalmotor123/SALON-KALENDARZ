@@ -15,10 +15,33 @@ export const DOG_SIZES = ['S', 'M', 'L', 'XL', 'XXL']
 export function normalizePhone(phone) {
   if (!phone) return ''
   const digits = String(phone).replace(/\D/g, '')
-  if (digits.length > 9 && digits.startsWith('48')) {
-    return digits.slice(2)
+  if (digits.length > 9) {
+    return digits.slice(-9)
   }
   return digits
+}
+
+export function normalizeDogName(dogName) {
+  if (!dogName) return ''
+  const parsed = parseDogNameAndBreed(dogName)
+  return (parsed.name || '').trim().toLowerCase()
+}
+
+export function getServiceIdForSize(sizeCategory) {
+  switch ((sizeCategory || '').toUpperCase()) {
+    case 'S':
+      return 'grooming-s'
+    case 'M':
+      return 'grooming-m'
+    case 'L':
+      return 'grooming-l'
+    case 'XL':
+      return 'grooming-xl'
+    case 'XXL':
+      return 'grooming-xxl'
+    default:
+      return null
+  }
 }
 
 export function parseDogNameAndBreed(rawDogName) {
@@ -60,14 +83,14 @@ export function findMatchingDog(dogs, { dogId, dogName, phone }) {
   }
 
   const normPhone = normalizePhone(phone)
-  const parsedName = parseDogNameAndBreed(dogName).name.toLowerCase()
-  if (!normPhone || !parsedName) return null
+  const normName = normalizeDogName(dogName)
+  if (!normPhone || !normName) return null
 
   return (
     dogs.find((d) => {
-      const dPhone = normalizePhone(d.phone)
-      const dName = (d.name || '').trim().toLowerCase()
-      return dPhone === normPhone && dName === parsedName
+      const dPhone = d.normalizedPhone || normalizePhone(d.phone)
+      const dName = d.normalizedDogName || normalizeDogName(d.name)
+      return dPhone === normPhone && dName === normName
     }) || null
   )
 }
@@ -76,13 +99,36 @@ export function doesBookingBelongToDog(booking, dog) {
   if (!booking || !dog) return false
   if (booking.dogId && dog.id && booking.dogId === dog.id) return true
 
-  const bPhone = normalizePhone(booking.phone)
-  const dPhone = normalizePhone(dog.phone)
+  const bPhone = booking.normalizedPhone || normalizePhone(booking.phone)
+  const dPhone = dog.normalizedPhone || normalizePhone(dog.phone)
   if (!bPhone || !dPhone || bPhone !== dPhone) return false
 
-  const bName = parseDogNameAndBreed(booking.dogName).name.toLowerCase()
-  const dName = (dog.name || '').trim().toLowerCase()
+  const bName = booking.normalizedDogName || normalizeDogName(booking.dogName)
+  const dName = dog.normalizedDogName || normalizeDogName(dog.name)
   return Boolean(bName && dName && bName === dName)
+}
+
+export function searchMatchingDogs(dogs, { phoneQuery = '', dogNameQuery = '' }) {
+  if (!dogs || dogs.length === 0) return []
+
+  const rawDigits = String(phoneQuery || '').replace(/\D/g, '')
+  const phoneNeedle = rawDigits.length > 9 ? rawDigits.slice(-9) : rawDigits
+  const hasPhoneQuery = phoneNeedle.length >= 3
+
+  const nameNeedle = (dogNameQuery || '').trim().toLowerCase()
+  const hasNameQuery = nameNeedle.length >= 2
+
+  if (!hasPhoneQuery && !hasNameQuery) return []
+
+  const matches = dogs.filter((d) => {
+    const dPhone = d.normalizedPhone || normalizePhone(d.phone)
+    const dName = d.normalizedDogName || normalizeDogName(d.name)
+    const phoneMatch = hasPhoneQuery && dPhone.includes(phoneNeedle)
+    const nameMatch = hasNameQuery && dName.includes(nameNeedle)
+    return phoneMatch || nameMatch
+  })
+
+  return matches.slice(0, 8)
 }
 
 export function subscribeDogs(callback, onError) {
@@ -114,13 +160,19 @@ export async function createDog({
   ownerName = '',
   phone = '',
   generalNotes = '',
+  lastVisitDate = '',
 }) {
+  const trimmedName = (name || '').trim()
+  const trimmedPhone = (phone || '').trim()
   const docRef = await addDoc(collection(db, DOGS_COL), {
-    name: (name || '').trim(),
+    name: trimmedName,
     breed: (breed || '').trim(),
     sizeCategory: DOG_SIZES.includes(sizeCategory) ? sizeCategory : 'M',
     ownerName: (ownerName || '').trim(),
-    phone: (phone || '').trim(),
+    phone: trimmedPhone,
+    normalizedPhone: normalizePhone(trimmedPhone),
+    normalizedDogName: normalizeDogName(trimmedName),
+    lastVisitDate: (lastVisitDate || '').trim(),
     generalNotes: (generalNotes || '').trim(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -132,14 +184,30 @@ export async function updateDog(
   dogId,
   { name, breed = '', sizeCategory = 'M', ownerName = '', phone = '', generalNotes = '' }
 ) {
+  const trimmedName = (name || '').trim()
+  const trimmedPhone = (phone || '').trim()
   const ref = doc(db, DOGS_COL, dogId)
   await updateDoc(ref, {
-    name: (name || '').trim(),
+    name: trimmedName,
     breed: (breed || '').trim(),
     sizeCategory: DOG_SIZES.includes(sizeCategory) ? sizeCategory : 'M',
     ownerName: (ownerName || '').trim(),
-    phone: (phone || '').trim(),
+    phone: trimmedPhone,
+    normalizedPhone: normalizePhone(trimmedPhone),
+    normalizedDogName: normalizeDogName(trimmedName),
     generalNotes: (generalNotes || '').trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateDogLastVisitDate(dogId, currentLastVisitDate, visitDate) {
+  const cleanVisitDate = (visitDate || '').trim()
+  if (!dogId || !cleanVisitDate) return
+  if (currentLastVisitDate && cleanVisitDate <= currentLastVisitDate) return
+
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    lastVisitDate: cleanVisitDate,
     updatedAt: serverTimestamp(),
   })
 }
@@ -150,4 +218,72 @@ export async function updateDogGeneralNotes(dogId, generalNotes) {
     generalNotes: (generalNotes || '').trim(),
     updatedAt: serverTimestamp(),
   })
+}
+
+/**
+ * Synchronizes unlinked bookings (without dogId) against the dogs collection
+ * using (normalizedPhone, normalizedDogName). Creates missing dog cards and
+ * updates lastVisitDate when a booking is newer.
+ */
+export async function syncUnlinkedBookings(bookings, dogs) {
+  const unlinked = (bookings || []).filter((b) => !b.dogId)
+  if (unlinked.length === 0) return { linked: 0, created: 0 }
+
+  const dogMapByKey = new Map()
+  ;(dogs || []).forEach((d) => {
+    const dPhone = d.normalizedPhone || normalizePhone(d.phone)
+    const dName = d.normalizedDogName || normalizeDogName(d.name)
+    if (dPhone && dName) {
+      const key = `${dPhone}::${dName}`
+      if (!dogMapByKey.has(key)) {
+        dogMapByKey.set(key, {
+          id: d.id,
+          lastVisitDate: d.lastVisitDate || '',
+        })
+      }
+    }
+  })
+
+  let linked = 0
+  let created = 0
+
+  for (const b of unlinked) {
+    const normPhone = b.normalizedPhone || normalizePhone(b.phone)
+    const parsed = parseDogNameAndBreed(b.dogName)
+    const cleanName = parsed.name || (b.dogName || '').trim()
+    const normName = b.normalizedDogName || normalizeDogName(cleanName)
+
+    if (!normPhone || !normName) continue
+
+    const key = `${normPhone}::${normName}`
+    let dogEntry = dogMapByKey.get(key)
+
+    if (!dogEntry) {
+      const newDogId = await createDog({
+        name: cleanName,
+        breed: (b.breed || '').trim() || parsed.breed,
+        sizeCategory: inferSizeFromServiceId(b.serviceId),
+        ownerName: b.ownerName || '',
+        phone: b.phone || '',
+        generalNotes: '',
+        lastVisitDate: b.date || '',
+      })
+      dogEntry = { id: newDogId, lastVisitDate: b.date || '' }
+      dogMapByKey.set(key, dogEntry)
+      created += 1
+    } else if (b.date && (!dogEntry.lastVisitDate || b.date > dogEntry.lastVisitDate)) {
+      await updateDogLastVisitDate(dogEntry.id, dogEntry.lastVisitDate, b.date)
+      dogEntry.lastVisitDate = b.date
+    }
+
+    await updateDoc(doc(db, 'bookings', b.id), {
+      dogId: dogEntry.id,
+      normalizedPhone: normPhone,
+      normalizedDogName: normName,
+      updatedAt: serverTimestamp(),
+    })
+    linked += 1
+  }
+
+  return { linked, created }
 }

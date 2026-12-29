@@ -42,9 +42,15 @@ import {
 import {
   createDog,
   findMatchingDog,
+  getServiceIdForSize,
   inferSizeFromServiceId,
+  normalizeDogName,
+  normalizePhone,
   parseDogNameAndBreed,
+  searchMatchingDogs,
   subscribeDogs,
+  syncUnlinkedBookings,
+  updateDogLastVisitDate,
 } from '../services/dogService'
 import DogsTab from '../components/DogsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
@@ -164,6 +170,8 @@ export default function AdminPage() {
   const [availableDays, setAvailableDays] = useState([])
   const [bookings, setBookings] = useState([])
   const [dogs, setDogs] = useState([])
+  const [bookingsLoaded, setBookingsLoaded] = useState(false)
+  const [dogsLoaded, setDogsLoaded] = useState(false)
   const [adminError, setAdminError] = useState('')
 
   // Nawigacja zakładek panelu admina
@@ -206,11 +214,13 @@ export default function AdminPage() {
   const [formNotes, setFormNotes] = useState('')
   const [formVisitFlags, setFormVisitFlags] = useState(DEFAULT_VISIT_FLAGS)
   const [formVisitNotes, setFormVisitNotes] = useState('')
-  const [formAutoCreateDog, setFormAutoCreateDog] = useState(false)
+  const [formDogId, setFormDogId] = useState('')
+  const [activeSuggestionField, setActiveSuggestionField] = useState(null)
   const [formError, setFormError] = useState('')
   const [savingBooking, setSavingBooking] = useState(false)
 
   const dayPanelRef = useRef(null)
+  const syncInProgressRef = useRef(false)
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -221,7 +231,11 @@ export default function AdminPage() {
   }, [])
 
   useEffect(() => {
-    if (!user) return
+    if (!user) {
+      setBookingsLoaded(false)
+      setDogsLoaded(false)
+      return
+    }
 
     const unsubDays = subscribeAvailableDays(
       (days) => setAvailableDays(days),
@@ -229,12 +243,18 @@ export default function AdminPage() {
     )
 
     const unsubBookings = subscribeBookings(
-      (list) => setBookings(list),
+      (list) => {
+        setBookings(list)
+        setBookingsLoaded(true)
+      },
       () => setAdminError('Brak uprawnień lub błąd odczytu bookings.')
     )
 
     const unsubDogs = subscribeDogs(
-      (list) => setDogs(list),
+      (list) => {
+        setDogs(list)
+        setDogsLoaded(true)
+      },
       () => setAdminError('Brak uprawnień lub błąd odczytu dogs.')
     )
 
@@ -244,6 +264,35 @@ export default function AdminPage() {
       unsubDogs()
     }
   }, [user])
+
+  // Automatyczna synchronizacja nieprzypisanych wizyt w tle po otwarciu/odświeżeniu #/admin
+  useEffect(() => {
+    if (!user || !bookingsLoaded || !dogsLoaded) return
+    const hasUnlinked = bookings.some((b) => !b.dogId)
+    if (!hasUnlinked) return
+
+    if (syncInProgressRef.current) return
+
+    let cancelled = false
+    const runSync = async () => {
+      syncInProgressRef.current = true
+      try {
+        await syncUnlinkedBookings(bookings, dogs)
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Błąd automatycznej synchronizacji wizyt z kartami psów:', err)
+        }
+      } finally {
+        syncInProgressRef.current = false
+      }
+    }
+
+    runSync()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user, bookingsLoaded, dogsLoaded, bookings, dogs])
 
   const availableMap = useMemo(() => {
     const map = new Map()
@@ -415,7 +464,8 @@ export default function AdminPage() {
     setFormNotes('')
     setFormVisitFlags(DEFAULT_VISIT_FLAGS)
     setFormVisitNotes('')
-    setFormAutoCreateDog(false)
+    setFormDogId('')
+    setActiveSuggestionField(null)
     setFormError('')
     setModalOpen(true)
   }
@@ -446,7 +496,8 @@ export default function AdminPage() {
       ...(booking.visitFlags || {}),
     })
     setFormVisitNotes(booking.visitNotes || '')
-    setFormAutoCreateDog(false)
+    setFormDogId(booking.dogId || '')
+    setActiveSuggestionField(null)
     setFormError('')
     setModalOpen(true)
   }
@@ -454,10 +505,109 @@ export default function AdminPage() {
   const matchedModalDog = useMemo(() => {
     if (!modalOpen) return null
     return findMatchingDog(dogs, {
+      dogId: formDogId,
       dogName: formDogName,
       phone: formPhone,
     })
-  }, [modalOpen, dogs, formDogName, formPhone])
+  }, [modalOpen, dogs, formDogId, formDogName, formPhone])
+
+  const dogSuggestions = useMemo(() => {
+    if (!modalOpen || !user) return []
+    return searchMatchingDogs(dogs, {
+      phoneQuery: formPhone,
+      dogNameQuery: formDogName,
+    })
+  }, [modalOpen, user, dogs, formPhone, formDogName])
+
+  const renderDogSuggestions = (fieldKey, title) => {
+    if (activeSuggestionField !== fieldKey || dogSuggestions.length === 0 || matchedModalDog) {
+      return null
+    }
+    return (
+      <div className="mt-1 bg-white border-2 border-[#2d374a] rounded-[12px] shadow-[4px_4px_0_#2d374a] max-h-52 overflow-y-auto divide-y divide-[#2d374a]/15 z-30">
+        <div className="px-3 py-1.5 bg-[#f3e206]/45 text-[11px] font-extrabold text-[#2d374a] flex items-center justify-between">
+          <span>{title}</span>
+          <button
+            type="button"
+            onClick={() => setActiveSuggestionField(null)}
+            className="underline cursor-pointer"
+          >
+            Ukryj
+          </button>
+        </div>
+        {dogSuggestions.map((dog) => (
+          <button
+            key={dog.id}
+            type="button"
+            onClick={() => handleSelectSuggestedDog(dog)}
+            className="w-full text-left px-3 py-2 hover:bg-[#c2e8fb]/60 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-sm text-[#2d374a]">
+                {dog.name}
+                {dog.breed ? ` (${dog.breed})` : ''}
+              </span>
+              {dog.sizeCategory && (
+                <span className="px-1.5 py-0.5 rounded bg-[#b0ddd3] border border-[#2d374a] text-[10px] font-extrabold text-[#2d374a]">
+                  {dog.sizeCategory}
+                </span>
+              )}
+            </div>
+            <div className="text-xs font-semibold text-[#294156]">
+              {dog.ownerName ? `${dog.ownerName} • ` : ''}
+              {dog.phone}
+            </div>
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  const handleSelectSuggestedDog = (dog) => {
+    setFormDogId(dog.id)
+    setFormOwnerName(dog.ownerName || '')
+    setFormPhone(dog.phone || '')
+    setFormDogName(dog.name || '')
+    setFormBreed(dog.breed || '')
+    const matchedServiceId = getServiceIdForSize(dog.sizeCategory)
+    if (matchedServiceId) {
+      setFormServiceId(matchedServiceId)
+      const service = SERVICES.find((s) => s.id === matchedServiceId)
+      if (service && formStartTime && formStartTime.includes(':')) {
+        const startMin = timeToMinutes(formStartTime)
+        setFormEndTime(minutesToTime(startMin + service.durationMinutes))
+      }
+    }
+    setActiveSuggestionField(null)
+  }
+
+  const handleFormDogNameChange = (value) => {
+    setFormDogName(value)
+    setActiveSuggestionField('dog')
+    if (formDogId) {
+      const selected = dogs.find((d) => d.id === formDogId)
+      const selectedNormName = selected
+        ? selected.normalizedDogName || normalizeDogName(selected.name)
+        : ''
+      if (normalizeDogName(value) !== selectedNormName) {
+        setFormDogId('')
+      }
+    }
+  }
+
+  const handleFormPhoneChange = (value) => {
+    setFormPhone(value)
+    setActiveSuggestionField('phone')
+    if (formDogId) {
+      const selected = dogs.find((d) => d.id === formDogId)
+      const selectedNormPhone = selected
+        ? selected.normalizedPhone || normalizePhone(selected.phone)
+        : ''
+      if (normalizePhone(value) !== selectedNormPhone) {
+        setFormDogId('')
+      }
+    }
+  }
 
   const handleCreateDogFromBooking = async (booking) => {
     setAdminError('')
@@ -544,9 +694,18 @@ export default function AdminPage() {
 
     setSavingBooking(true)
     try {
-      let resolvedDogId = matchedModalDog?.id || ''
+      let resolvedDogId = formDogId || matchedModalDog?.id || ''
+      const existingDog = resolvedDogId
+        ? dogs.find((d) => d.id === resolvedDogId)
+        : null
 
-      if (!resolvedDogId && formAutoCreateDog) {
+      if (existingDog) {
+        await updateDogLastVisitDate(
+          existingDog.id,
+          existingDog.lastVisitDate,
+          formDate
+        )
+      } else {
         const parsed = parseDogNameAndBreed(formDogName)
         resolvedDogId = await createDog({
           name: parsed.name || formDogName,
@@ -555,6 +714,7 @@ export default function AdminPage() {
           ownerName: formOwnerName,
           phone: formPhone,
           generalNotes: '',
+          lastVisitDate: formDate,
         })
       }
 
@@ -1453,7 +1613,7 @@ export default function AdminPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="relative">
                   <label
                     htmlFor="booking-dog"
                     className="block font-bold text-sm text-[#2d374a] mb-1"
@@ -1464,11 +1624,14 @@ export default function AdminPage() {
                     id="booking-dog"
                     type="text"
                     required
+                    autoComplete="off"
                     placeholder="np. Fafik"
                     value={formDogName}
-                    onChange={(e) => setFormDogName(e.target.value)}
+                    onFocus={() => setActiveSuggestionField('dog')}
+                    onChange={(e) => handleFormDogNameChange(e.target.value)}
                     className="input-brutal !min-h-[44px]"
                   />
+                  {renderDogSuggestions('dog', 'Podpowiedzi z kart psów')}
                 </div>
 
                 <div>
@@ -1488,7 +1651,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div>
+              <div className="relative">
                 <label
                   htmlFor="booking-phone"
                   className="block font-bold text-sm text-[#2d374a] mb-1"
@@ -1500,11 +1663,14 @@ export default function AdminPage() {
                   type="tel"
                   inputMode="tel"
                   required
+                  autoComplete="off"
                   placeholder="np. 500 600 700"
                   value={formPhone}
-                  onChange={(e) => setFormPhone(e.target.value)}
+                  onFocus={() => setActiveSuggestionField('phone')}
+                  onChange={(e) => handleFormPhoneChange(e.target.value)}
                   className="input-brutal !min-h-[44px]"
                 />
+                {renderDogSuggestions('phone', 'Pasujące karty psów')}
               </div>
 
               {/* Automatyczne sprawdzanie karty psa */}
@@ -1514,22 +1680,17 @@ export default function AdminPage() {
                     <div className="bg-[#b0ddd3]/60 border-2 border-[#2d374a] rounded-[12px] px-3 py-2 text-xs sm:text-sm font-bold text-[#2d374a] flex items-center gap-2">
                       <Check className="w-4 h-4 shrink-0 text-emerald-700" />
                       <span>
-                        Znaleziono kartę psa: {matchedModalDog.name}
+                        Połączono z kartą psa: {matchedModalDog.name}
                         {matchedModalDog.breed ? ` (${matchedModalDog.breed})` : ''}
                       </span>
                     </div>
                   ) : (
-                    <label className="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-[12px] bg-[#f3e206]/35 border-2 border-[#2d374a] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={formAutoCreateDog}
-                        onChange={(e) => setFormAutoCreateDog(e.target.checked)}
-                        className="w-5 h-5 accent-[#2d374a] rounded cursor-pointer shrink-0"
-                      />
-                      <span className="text-xs sm:text-sm font-bold text-[#2d374a]">
-                        Brak karty psa — utwórz kartę automatycznie po zapisie
+                    <div className="bg-[#f3e206]/35 border-2 border-[#2d374a] rounded-[12px] px-3 py-2 text-xs sm:text-sm font-bold text-[#2d374a] flex items-center gap-2">
+                      <Dog className="w-4 h-4 shrink-0 text-[#2d374a]" />
+                      <span>
+                        Brak karty — nowa karta psa zostanie utworzona automatycznie po zapisie
                       </span>
-                    </label>
+                    </div>
                   )}
                 </div>
               )}

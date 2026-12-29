@@ -12,6 +12,7 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase'
+import { normalizeDogName, normalizePhone } from './dogService'
 
 const AVAILABLE_DAYS_COL = 'availableDays'
 const BOOKINGS_COL = 'bookings'
@@ -99,6 +100,7 @@ export async function createBooking({
   durationMinutes,
   ownerName = '',
   dogName,
+  breed = '',
   phone,
   source = 'Online',
   notes = '',
@@ -138,6 +140,8 @@ export async function createBooking({
       dogName: dogName.trim(),
       breed: (breed || '').trim(),
       phone: phone.trim(),
+      normalizedPhone: normalizePhone(phone),
+      normalizedDogName: normalizeDogName(dogName),
       source,
       notes: notes.trim(),
       visitFlags: {
@@ -182,6 +186,8 @@ export async function createAdminBooking({
     dogName: dogName.trim(),
     breed: (breed || '').trim(),
     phone: phone.trim(),
+    normalizedPhone: normalizePhone(phone),
+    normalizedDogName: normalizeDogName(dogName),
     source,
     notes: notes.trim(),
     ...(dogId ? { dogId } : {}),
@@ -229,6 +235,8 @@ export async function updateAdminBooking(
     dogName: dogName.trim(),
     breed: (breed || '').trim(),
     phone: phone.trim(),
+    normalizedPhone: normalizePhone(phone),
+    normalizedDogName: normalizeDogName(dogName),
     source,
     notes: notes.trim(),
     updatedAt: serverTimestamp(),
