@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   Award,
@@ -212,15 +213,90 @@ function resolveBookingDog(booking, dogs) {
   }
 }
 
+const VALID_PRESETS = new Set(['month', 'prev_month', 'quarter', 'year', 'all', 'custom'])
+const VALID_SIZES = new Set(['all', 'S', 'M', 'L'])
+
 export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
   const todayStr = getTodayDateStr()
   const initialRange = useMemo(() => getPresetRange('month', todayStr), [todayStr])
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  const [datePreset, setDatePreset] = useState('month')
-  const [dateFrom, setDateFrom] = useState(initialRange.from)
-  const [dateTo, setDateTo] = useState(initialRange.to)
-  const [selectedBreed, setSelectedBreed] = useState('')
-  const [selectedSize, setSelectedSize] = useState('all')
+  const [datePreset, setDatePreset] = useState(() => {
+    const p = searchParams.get('preset')
+    return VALID_PRESETS.has(p) ? p : 'month'
+  })
+  const [dateFrom, setDateFrom] = useState(() => {
+    const p = searchParams.get('preset')
+    const f = searchParams.get('from')
+    if (p === 'custom' && f && /^\d{4}-\d{2}-\d{2}$/.test(f)) return f
+    if (VALID_PRESETS.has(p) && p !== 'custom') return getPresetRange(p, todayStr).from
+    return initialRange.from
+  })
+  const [dateTo, setDateTo] = useState(() => {
+    const p = searchParams.get('preset')
+    const t = searchParams.get('to')
+    if (p === 'custom' && t && /^\d{4}-\d{2}-\d{2}$/.test(t)) return t
+    if (VALID_PRESETS.has(p) && p !== 'custom') return getPresetRange(p, todayStr).to
+    return initialRange.to
+  })
+  const [selectedBreed, setSelectedBreed] = useState(() => searchParams.get('breed') || '')
+  const [selectedSize, setSelectedSize] = useState(() => {
+    const s = searchParams.get('size')
+    return VALID_SIZES.has(s) ? s : 'all'
+  })
+
+  useEffect(() => {
+    const curPreset = searchParams.get('preset') || 'month'
+    const curFrom = searchParams.get('from') || ''
+    const curTo = searchParams.get('to') || ''
+    const curBreed = searchParams.get('breed') || ''
+    const curSize = searchParams.get('size') || 'all'
+    const targetFrom = datePreset === 'custom' ? dateFrom : ''
+    const targetTo = datePreset === 'custom' ? dateTo : ''
+
+    if (
+      curPreset === datePreset &&
+      curFrom === targetFrom &&
+      curTo === targetTo &&
+      curBreed === selectedBreed &&
+      curSize === selectedSize
+    ) {
+      return
+    }
+
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (datePreset !== 'month') {
+          next.set('preset', datePreset)
+        } else {
+          next.delete('preset')
+        }
+        if (datePreset === 'custom' && dateFrom) {
+          next.set('from', dateFrom)
+        } else {
+          next.delete('from')
+        }
+        if (datePreset === 'custom' && dateTo) {
+          next.set('to', dateTo)
+        } else {
+          next.delete('to')
+        }
+        if (selectedBreed) {
+          next.set('breed', selectedBreed)
+        } else {
+          next.delete('breed')
+        }
+        if (selectedSize !== 'all') {
+          next.set('size', selectedSize)
+        } else {
+          next.delete('size')
+        }
+        return next
+      },
+      { replace: true }
+    )
+  }, [datePreset, dateFrom, dateTo, selectedBreed, selectedSize, searchParams, setSearchParams])
 
   const handleSelectPreset = (presetId) => {
     setDatePreset(presetId)

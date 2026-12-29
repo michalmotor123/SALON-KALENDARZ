@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
@@ -54,8 +55,32 @@ export default function DogsTab({
   selectedDogKey,
   onSelectDogKey,
 }) {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [selectedBreed, setSelectedBreed] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
+  const [selectedBreed, setSelectedBreed] = useState(() => searchParams.get('breed') || '')
+
+  useEffect(() => {
+    const currentQ = searchParams.get('q') || ''
+    const currentBreed = searchParams.get('breed') || ''
+    if (currentQ === searchQuery && currentBreed === selectedBreed) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (searchQuery) {
+          next.set('q', searchQuery)
+        } else {
+          next.delete('q')
+        }
+        if (selectedBreed) {
+          next.set('breed', selectedBreed)
+        } else {
+          next.delete('breed')
+        }
+        return next
+      },
+      { replace: true }
+    )
+  }, [searchQuery, selectedBreed, searchParams, setSearchParams])
 
   // Modal tworzenia / edycji karty psa
   const [dogModalOpen, setDogModalOpen] = useState(false)

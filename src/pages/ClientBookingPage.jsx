@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   CalendarDays,
   CheckCircle2,
@@ -55,15 +56,39 @@ function formatSlotsCountLabel(count) {
   return `${count} wolnych`
 }
 
+const CONFIRMED_BOOKING_STORAGE_KEY = 'salon_client_confirmed_booking'
+
+function isValidDateStr(val) {
+  if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false
+  const [y, m, d] = val.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d
+}
+
+function parseMonthStr(val) {
+  if (!val || !/^\d{4}-\d{2}$/.test(val)) return null
+  const [y, m] = val.split('-').map(Number)
+  if (!y || m < 1 || m > 12) return null
+  return { year: y, monthIndex: m - 1 }
+}
+
 export default function ClientBookingPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [availableDays, setAvailableDays] = useState([])
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
-  const [selectedService, setSelectedService] = useState(null)
-  const [selectedDate, setSelectedDate] = useState(null)
+  const [selectedService, setSelectedService] = useState(() => {
+    const paramService = searchParams.get('service')
+    return paramService ? SERVICES.find((s) => s.id === paramService) || null : null
+  })
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const paramDate = searchParams.get('date')
+    return isValidDateStr(paramDate) ? paramDate : null
+  })
   const [selectedSlot, setSelectedSlot] = useState(null)
+  const pendingSlotRef = useRef(searchParams.get('slot') || null)
   const [dogName, setDogName] = useState('')
   const [breed, setBreed] = useState('')
   const [phone, setPhone] = useState('')
@@ -71,7 +96,14 @@ export default function ClientBookingPage() {
 
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
-  const [confirmedBooking, setConfirmedBooking] = useState(null)
+  const [confirmedBooking, setConfirmedBooking] = useState(() => {
+    try {
+      const raw = window.sessionStorage.getItem(CONFIRMED_BOOKING_STORAGE_KEY)
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
 
   useEffect(() => {
     let daysReady = false
@@ -116,9 +148,23 @@ export default function ClientBookingPage() {
   const currentYear = todayYear
   const currentMonth = todayMonth - 1
 
-  const [viewYear, setViewYear] = useState(currentYear)
-  const [viewMonth, setViewMonth] = useState(currentMonth)
-  const [hasNavigatedMonth, setHasNavigatedMonth] = useState(false)
+  const [viewYear, setViewYear] = useState(() => {
+    const paramMonth = parseMonthStr(searchParams.get('month'))
+    if (paramMonth) return paramMonth.year
+    const paramDate = searchParams.get('date')
+    if (isValidDateStr(paramDate)) return Number(paramDate.split('-')[0])
+    return currentYear
+  })
+  const [viewMonth, setViewMonth] = useState(() => {
+    const paramMonth = parseMonthStr(searchParams.get('month'))
+    if (paramMonth) return paramMonth.monthIndex
+    const paramDate = searchParams.get('date')
+    if (isValidDateStr(paramDate)) return Number(paramDate.split('-')[1]) - 1
+    return currentMonth
+  })
+  const [hasNavigatedMonth, setHasNavigatedMonth] = useState(() =>
+    Boolean(parseMonthStr(searchParams.get('month')))
+  )
 
   const availableMap = useMemo(() => {
     const map = new Map()
@@ -239,17 +285,101 @@ export default function ClientBookingPage() {
     return { date: selectedDate, ...dayConfig, ...info }
   }, [selectedDate, availableMap, bookingsByDateMap, effectiveDuration, todayStr])
 
+  // Przywróć wybrany slot z URL po załadowaniu dostępnych terminów
+  useEffect(() => {
+    if (loading || !pendingSlotRef.current || !activeDay) return
+    const match = activeDay.slots.find((s) => s.startTime === pendingSlotRef.current)
+    pendingSlotRef.current = null
+    if (match) {
+      setSelectedSlot(match)
+    }
+  }, [loading, activeDay])
+
+  // Synchronizuj stan rezerwacji z URL oraz sessionStorage, aby odświeżenie zachowywało widok
+  useEffect(() => {
+    try {
+      if (confirmedBooking) {
+        window.sessionStorage.setItem(
+          CONFIRMED_BOOKING_STORAGE_KEY,
+          JSON.stringify(confirmedBooking)
+        )
+      } else {
+        window.sessionStorage.removeItem(CONFIRMED_BOOKING_STORAGE_KEY)
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [confirmedBooking])
+
+  useEffect(() => {
+    if (loading) return
+    const targetService = selectedService?.id || ''
+    const targetDate = selectedDate || ''
+    const targetSlot = selectedSlot?.startTime || ''
+    const isDefaultMonth = viewYear === currentYear && viewMonth === currentMonth
+    const targetMonth =
+      !isDefaultMonth || hasNavigatedMonth
+        ? `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`
+        : ''
+
+    const curService = searchParams.get('service') || ''
+    const curDate = searchParams.get('date') || ''
+    const curSlot = searchParams.get('slot') || ''
+    const curMonth = searchParams.get('month') || ''
+
+    if (
+      curService === targetService &&
+      curDate === targetDate &&
+      curSlot === targetSlot &&
+      curMonth === targetMonth
+    ) {
+      return
+    }
+
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (targetService) next.set('service', targetService)
+        else next.delete('service')
+
+        if (targetDate) next.set('date', targetDate)
+        else next.delete('date')
+
+        if (targetSlot) next.set('slot', targetSlot)
+        else next.delete('slot')
+
+        if (targetMonth) next.set('month', targetMonth)
+        else next.delete('month')
+
+        return next
+      },
+      { replace: true }
+    )
+  }, [
+    loading,
+    selectedService,
+    selectedDate,
+    selectedSlot,
+    viewYear,
+    viewMonth,
+    currentYear,
+    currentMonth,
+    hasNavigatedMonth,
+    searchParams,
+    setSearchParams,
+  ])
+
   // Jeśli wybrany dzień zniknął lub zmienił kolor na czerwony/szary, wyczyść wybór
   useEffect(() => {
-    if (selectedDate && !activeDay) {
+    if (!loading && selectedDate && !activeDay) {
       setSelectedDate(null)
       setSelectedSlot(null)
     }
-  }, [selectedDate, activeDay])
+  }, [loading, selectedDate, activeDay])
 
   // Jeśli wybrana godzina została właśnie zajęta przez kogoś innego na żywo (onSnapshot), odznacz ją
   useEffect(() => {
-    if (selectedSlot && activeDay) {
+    if (!loading && selectedSlot && activeDay) {
       const stillFree = activeDay.slots.some(
         (s) => s.startTime === selectedSlot.startTime
       )
@@ -258,7 +388,7 @@ export default function ClientBookingPage() {
         setSubmitError('Wybrana godzina została właśnie zarezerwowana. Wybierz inny termin.')
       }
     }
-  }, [activeDay, selectedSlot])
+  }, [loading, activeDay, selectedSlot])
 
   const handleSelectService = (service) => {
     setSelectedService(service)

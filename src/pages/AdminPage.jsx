@@ -71,11 +71,39 @@ import {
 const WEEKDAYS_PL = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
 
 const CALENDAR_VIEW_STORAGE_KEY = 'salon_admin_calendar_view'
+const CALENDAR_STATE_STORAGE_KEY = 'salon_admin_calendar_state'
 const CALENDAR_VIEWS = [
   { id: 'month', label: 'Miesiąc' },
   { id: 'week', label: 'Tydzień' },
   { id: 'day', label: 'Dzień' },
 ]
+
+function isValidDateStr(val) {
+  if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false
+  const [y, m, d] = val.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d
+}
+
+function parseMonthStr(val) {
+  if (!val || !/^\d{4}-\d{2}$/.test(val)) return null
+  const [y, m] = val.split('-').map(Number)
+  if (!y || m < 1 || m > 12) return null
+  return { year: y, monthIndex: m - 1 }
+}
+
+function formatMonthStr(year, monthIndex) {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}`
+}
+
+function readStoredCalendarState() {
+  try {
+    const raw = window.sessionStorage.getItem(CALENDAR_STATE_STORAGE_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
 
 function addDaysToDateStr(dateStr, deltaDays) {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -383,6 +411,17 @@ export default function AdminPage() {
   function navigateAdminTab(tab, dogKey = null) {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
+      // Usuń parametry specyficzne dla innych zakładek przy przełączaniu
+      next.delete('view')
+      next.delete('date')
+      next.delete('month')
+      next.delete('q')
+      next.delete('breed')
+      next.delete('preset')
+      next.delete('from')
+      next.delete('to')
+      next.delete('size')
+
       if (tab === 'dogs') {
         next.set('tab', 'dogs')
         if (dogKey) {
@@ -396,6 +435,9 @@ export default function AdminPage() {
       } else {
         next.delete('tab')
         next.delete('dog')
+        next.set('view', calendarView)
+        next.set('date', selectedDate)
+        next.set('month', formatMonthStr(viewYear, viewMonth))
       }
       return next
     })
@@ -410,8 +452,16 @@ export default function AdminPage() {
   const todayStr = getTodayDateStr()
   const [todayYear, todayMonth] = todayStr.split('-').map(Number)
 
-  // Kalendarz miesiąca, tygodnia, dnia i wybrany dzień
+  // Kalendarz miesiąca, tygodnia, dnia i wybrany dzień (odtwarzane z URL / pamięci)
   const [calendarView, setCalendarView] = useState(() => {
+    const paramView = searchParams.get('view')
+    if (paramView === 'month' || paramView === 'week' || paramView === 'day') {
+      return paramView
+    }
+    const stored = readStoredCalendarState()
+    if (stored?.view === 'month' || stored?.view === 'week' || stored?.view === 'day') {
+      return stored.view
+    }
     try {
       const saved = window.localStorage.getItem(CALENDAR_VIEW_STORAGE_KEY)
       if (saved === 'month' || saved === 'week' || saved === 'day') {
@@ -422,9 +472,63 @@ export default function AdminPage() {
     }
     return 'month'
   })
-  const [viewYear, setViewYear] = useState(todayYear)
-  const [viewMonth, setViewMonth] = useState(todayMonth - 1)
-  const [selectedDate, setSelectedDate] = useState(todayStr)
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const paramDate = searchParams.get('date')
+    if (isValidDateStr(paramDate)) return paramDate
+    const stored = readStoredCalendarState()
+    if (isValidDateStr(stored?.date)) return stored.date
+    return todayStr
+  })
+  const [viewYear, setViewYear] = useState(() => {
+    const paramMonth = parseMonthStr(searchParams.get('month'))
+    if (paramMonth) return paramMonth.year
+    const paramDate = searchParams.get('date')
+    if (isValidDateStr(paramDate)) return Number(paramDate.split('-')[0])
+    const stored = readStoredCalendarState()
+    const storedMonth = parseMonthStr(stored?.month)
+    if (storedMonth) return storedMonth.year
+    return todayYear
+  })
+  const [viewMonth, setViewMonth] = useState(() => {
+    const paramMonth = parseMonthStr(searchParams.get('month'))
+    if (paramMonth) return paramMonth.monthIndex
+    const paramDate = searchParams.get('date')
+    if (isValidDateStr(paramDate)) return Number(paramDate.split('-')[1]) - 1
+    const stored = readStoredCalendarState()
+    const storedMonth = parseMonthStr(stored?.month)
+    if (storedMonth) return storedMonth.monthIndex
+    return todayMonth - 1
+  })
+
+  useEffect(() => {
+    const monthStr = formatMonthStr(viewYear, viewMonth)
+    try {
+      window.sessionStorage.setItem(
+        CALENDAR_STATE_STORAGE_KEY,
+        JSON.stringify({ view: calendarView, date: selectedDate, month: monthStr })
+      )
+    } catch {
+      // ignore storage errors
+    }
+    if (activeTab !== 'calendar') return
+    if (
+      searchParams.get('view') === calendarView &&
+      searchParams.get('date') === selectedDate &&
+      searchParams.get('month') === monthStr
+    ) {
+      return
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('view', calendarView)
+        next.set('date', selectedDate)
+        next.set('month', monthStr)
+        return next
+      },
+      { replace: true }
+    )
+  }, [activeTab, calendarView, selectedDate, viewYear, viewMonth, searchParams, setSearchParams])
 
   const handleChangeCalendarView = (nextView) => {
     setCalendarView(nextView)
@@ -632,7 +736,7 @@ export default function AdminPage() {
   const weekDates = useMemo(() => getWeekDays(selectedDate), [selectedDate])
   const weekTitle = useMemo(() => formatWeekRangeTitle(weekDates), [weekDates])
 
-  const [dayStripAnchor, setDayStripAnchor] = useState(todayStr)
+  const [dayStripAnchor, setDayStripAnchor] = useState(() => selectedDate)
   const dayStripDates = useMemo(() => {
     const dates = []
     for (let offset = -30; offset <= 60; offset++) {
