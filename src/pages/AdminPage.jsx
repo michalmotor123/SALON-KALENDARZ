@@ -1413,17 +1413,19 @@ export default function AdminPage() {
                     <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
                       {calendarView === 'month' ? monthTitle : weekTitle}
                     </h2>
-                    <button
-                      type="button"
-                      onClick={handleGoToToday}
-                      className={`px-2.5 py-1 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
-                        selectedDate === todayStr
-                          ? 'bg-[#b0ddd3] text-[#2d374a]'
-                          : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                      }`}
-                    >
-                      Dziś
-                    </button>
+                    {calendarView === 'month' && (
+                      <button
+                        type="button"
+                        onClick={handleGoToToday}
+                        className={`px-2.5 py-1 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
+                          selectedDate === todayStr
+                            ? 'bg-[#b0ddd3] text-[#2d374a]'
+                            : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                        }`}
+                      >
+                        Dziś
+                      </button>
+                    )}
                   </div>
                   <p className="text-xs font-semibold text-[#294156] mt-0.5">
                     {calendarView === 'month'
