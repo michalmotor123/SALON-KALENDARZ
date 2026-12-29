@@ -7,6 +7,7 @@ import {
   Clock,
   Dog,
   Edit3,
+  Filter,
   MessageSquare,
   Phone,
   Plus,
@@ -35,6 +36,8 @@ import {
   VisitFlagBadges,
   hasAnyVisitFlag,
 } from './VisitCharacteristics'
+import BreedAutocomplete from './BreedAutocomplete'
+import { normalizeBreedText } from '../data/dogBreeds'
 
 function formatVisitCount(count) {
   if (count === 1) return '1 wizyta'
@@ -53,6 +56,7 @@ export default function DogsTab({
   onSelectDogKey,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedBreed, setSelectedBreed] = useState('')
 
   // Modal tworzenia / edycji karty psa
   const [dogModalOpen, setDogModalOpen] = useState(false)
@@ -115,7 +119,8 @@ export default function DogsTab({
       const matchesSaved = dogs.some((d) => doesBookingBelongToDog(b, d))
       if (matchesSaved) return
 
-      const { name, breed } = parseDogNameAndBreed(b.dogName)
+      const { name, breed: parsedBreed } = parseDogNameAndBreed(b.dogName)
+      const breed = (b.breed || '').trim() || parsedBreed
       const normPhone = normalizePhone(b.phone)
       const virtualKey = `virtual:${normPhone}::${name.toLowerCase()}`
 
@@ -179,22 +184,46 @@ export default function DogsTab({
     }
   }, [selectedEntry?.key, selectedEntry?.generalNotes])
 
-  // Filtrowanie wyszukiwarką
+  // Rasy występujące faktycznie w kartach psów (z liczbą psów)
+  const availableBreeds = useMemo(() => {
+    const map = new Map()
+    combinedDogEntries.forEach((entry) => {
+      const rawBreed = (entry.breed || '').trim()
+      if (!rawBreed) return
+      const norm = normalizeBreedText(rawBreed)
+      if (!norm) return
+      if (!map.has(norm)) {
+        map.set(norm, { norm, label: rawBreed, count: 0 })
+      }
+      map.get(norm).count += 1
+    })
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count
+      return a.label.localeCompare(b.label, 'pl', { sensitivity: 'base' })
+    })
+  }, [combinedDogEntries])
+
+  // Filtrowanie wyszukiwarką tekstową + filtrem rasy
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    if (!q) return combinedDogEntries
+    const qNorm = normalizeBreedText(searchQuery)
     const qDigits = normalizePhone(q)
 
     return combinedDogEntries.filter((entry) => {
-      const nameMatch = entry.name.toLowerCase().includes(q)
-      const breedMatch = entry.breed.toLowerCase().includes(q)
-      const ownerMatch = entry.ownerName.toLowerCase().includes(q)
+      if (selectedBreed && normalizeBreedText(entry.breed) !== selectedBreed) {
+        return false
+      }
+      if (!q) return true
+
+      const nameMatch = normalizeBreedText(entry.name).includes(qNorm)
+      const breedMatch = normalizeBreedText(entry.breed).includes(qNorm)
+      const ownerMatch = normalizeBreedText(entry.ownerName).includes(qNorm)
       const phoneMatch =
         entry.phone.toLowerCase().includes(q) ||
         (qDigits.length >= 3 && normalizePhone(entry.phone).includes(qDigits))
       return nameMatch || breedMatch || ownerMatch || phoneMatch
     })
-  }, [combinedDogEntries, searchQuery])
+  }, [combinedDogEntries, searchQuery, selectedBreed])
 
   const openNewDogModal = (prefill = null) => {
     setEditingDogId(null)
@@ -667,16 +696,58 @@ export default function DogsTab({
           </button>
         </div>
 
-        <div className="relative">
-          <Search className="w-5 h-5 text-[#294156] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Szukaj po imieniu psa, rasie, właścicielu lub telefonie..."
-            className="input-brutal !pl-11 !min-h-[46px]"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
+          <div className="relative">
+            <Search className="w-5 h-5 text-[#294156] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Szukaj po imieniu psa, rasie, właścicielu lub telefonie..."
+              className="input-brutal !pl-11 !min-h-[46px]"
+            />
+          </div>
+
+          {availableBreeds.length > 0 && (
+            <div className="relative sm:min-w-[240px]">
+              <Filter className="w-4 h-4 text-[#2d374a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label="Filtruj po rasie"
+                value={selectedBreed}
+                onChange={(e) => setSelectedBreed(e.target.value)}
+                className="input-brutal !pl-10 !min-h-[46px] cursor-pointer bg-white font-bold"
+              >
+                <option value="">
+                  Filtruj po rasie ({combinedDogEntries.length})
+                </option>
+                {availableBreeds.map((b) => (
+                  <option key={b.norm} value={b.norm}>
+                    {b.label} ({b.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
+
+        {(selectedBreed || searchQuery) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#294156]">
+            <span>
+              Wyświetlono: {filteredEntries.length} z {combinedDogEntries.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('')
+                setSelectedBreed('')
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a] text-[#2d374a] cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Wyczyść filtry</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Lista kart */}
@@ -684,8 +755,8 @@ export default function DogsTab({
         <div className="bg-white rounded-[22px] hard-shadow-md p-6 text-center space-y-3">
           <Dog className="w-10 h-10 text-[#2d374a] mx-auto opacity-60" />
           <p className="font-bold text-[#294156] m-0">
-            {searchQuery
-              ? 'Nie znaleziono psa pasującego do wyszukiwania.'
+            {searchQuery || selectedBreed
+              ? 'Nie znaleziono psa pasującego do wybranych filtrów.'
               : 'Brak kart psów. Dodaj pierwszą kartę ręcznie lub z wizyty.'}
           </p>
         </div>
@@ -879,13 +950,12 @@ function DogFormModal({
               >
                 Rasa
               </label>
-              <input
+              <BreedAutocomplete
                 id="dog-form-breed"
-                type="text"
-                placeholder="np. Pudel miniaturowy"
                 value={formBreed}
-                onChange={(e) => setFormBreed(e.target.value)}
-                className="input-brutal !min-h-[44px]"
+                onChange={setFormBreed}
+                placeholder="np. Pudel Miniaturowy"
+                className="!min-h-[44px]"
               />
             </div>
           </div>

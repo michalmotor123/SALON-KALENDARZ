@@ -47,6 +47,7 @@ import {
   subscribeDogs,
 } from '../services/dogService'
 import DogsTab from '../components/DogsTab'
+import BreedAutocomplete from '../components/BreedAutocomplete'
 import {
   DEFAULT_VISIT_FLAGS,
   VisitCharacteristicsForm,
@@ -199,6 +200,7 @@ export default function AdminPage() {
   const [formEndTime, setFormEndTime] = useState('12:30')
   const [formOwnerName, setFormOwnerName] = useState('')
   const [formDogName, setFormDogName] = useState('')
+  const [formBreed, setFormBreed] = useState('')
   const [formPhone, setFormPhone] = useState('')
   const [formSource, setFormSource] = useState('Telefon')
   const [formNotes, setFormNotes] = useState('')
@@ -407,6 +409,7 @@ export default function AdminPage() {
     setFormEndTime(defaultEnd)
     setFormOwnerName('')
     setFormDogName('')
+    setFormBreed('')
     setFormPhone('')
     setFormSource('Telefon')
     setFormNotes('')
@@ -426,13 +429,15 @@ export default function AdminPage() {
         timeToMinutes(start) +
           (Number(booking.durationMinutes) || matchedService.durationMinutes)
       )
+    const parsedDog = parseDogNameAndBreed(booking.dogName)
     setEditingBookingId(booking.id)
     setFormServiceId(matchedService.id)
     setFormDate(booking.date)
     setFormStartTime(start)
     setFormEndTime(end)
     setFormOwnerName(booking.ownerName || '')
-    setFormDogName(booking.dogName || '')
+    setFormDogName(booking.breed ? booking.dogName || '' : parsedDog.name || booking.dogName || '')
+    setFormBreed(booking.breed || parsedDog.breed || '')
     setFormPhone(booking.phone || '')
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
@@ -461,7 +466,7 @@ export default function AdminPage() {
       const { name, breed } = parseDogNameAndBreed(booking.dogName)
       const newDogId = await createDog({
         name: name || booking.dogName,
-        breed,
+        breed: booking.breed || breed,
         sizeCategory: inferSizeFromServiceId(booking.serviceId),
         ownerName: booking.ownerName || '',
         phone: booking.phone || '',
@@ -527,7 +532,7 @@ export default function AdminPage() {
       return
     }
     if (formDogName.trim().length < 2) {
-      setFormError('Wpisz imię psa i rasę.')
+      setFormError('Wpisz imię psa (min. 2 znaki).')
       return
     }
     if (formPhone.trim().length < 5) {
@@ -542,10 +547,10 @@ export default function AdminPage() {
       let resolvedDogId = matchedModalDog?.id || ''
 
       if (!resolvedDogId && formAutoCreateDog) {
-        const { name, breed } = parseDogNameAndBreed(formDogName)
+        const parsed = parseDogNameAndBreed(formDogName)
         resolvedDogId = await createDog({
-          name: name || formDogName,
-          breed,
+          name: parsed.name || formDogName,
+          breed: formBreed.trim() || parsed.breed,
           sizeCategory: inferSizeFromServiceId(service.id),
           ownerName: formOwnerName,
           phone: formPhone,
@@ -562,6 +567,7 @@ export default function AdminPage() {
         durationMinutes: endMin - startMin,
         ownerName: formOwnerName,
         dogName: formDogName,
+        breed: formBreed,
         phone: formPhone,
         source: formSource,
         notes: formNotes,
@@ -1134,7 +1140,10 @@ export default function AdminPage() {
 
                       <div className="flex items-center gap-2 font-bold text-base">
                         <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                        <span>{booking.dogName}</span>
+                        <span>
+                          {booking.dogName}
+                          {booking.breed ? ` (${booking.breed})` : ''}
+                        </span>
                       </div>
 
                       <div className="flex items-center gap-2 font-bold text-base">
@@ -1443,22 +1452,40 @@ export default function AdminPage() {
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="booking-dog"
-                  className="block font-bold text-sm text-[#2d374a] mb-1"
-                >
-                  Imię psa i rasa
-                </label>
-                <input
-                  id="booking-dog"
-                  type="text"
-                  required
-                  placeholder="np. Fafik, Pudel"
-                  value={formDogName}
-                  onChange={(e) => setFormDogName(e.target.value)}
-                  className="input-brutal !min-h-[44px]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="booking-dog"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Imię psa *
+                  </label>
+                  <input
+                    id="booking-dog"
+                    type="text"
+                    required
+                    placeholder="np. Fafik"
+                    value={formDogName}
+                    onChange={(e) => setFormDogName(e.target.value)}
+                    className="input-brutal !min-h-[44px]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="booking-breed"
+                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                  >
+                    Rasa psa
+                  </label>
+                  <BreedAutocomplete
+                    id="booking-breed"
+                    value={formBreed}
+                    onChange={setFormBreed}
+                    placeholder="np. Pudel Miniaturowy"
+                    className="!min-h-[44px]"
+                  />
+                </div>
               </div>
 
               <div>

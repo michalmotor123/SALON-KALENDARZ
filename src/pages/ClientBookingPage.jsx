@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { SERVICES, getServiceImage } from '../constants/services'
 import ServiceBrushTitle from '../components/ServiceBrushTitle'
+import BreedAutocomplete from '../components/BreedAutocomplete'
 import {
   createBooking,
   subscribeAvailableDays,
@@ -64,6 +65,7 @@ export default function ClientBookingPage() {
   const [selectedDate, setSelectedDate] = useState(null)
   const [selectedSlot, setSelectedSlot] = useState(null)
   const [dogName, setDogName] = useState('')
+  const [breed, setBreed] = useState('')
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
 
@@ -281,7 +283,7 @@ export default function ClientBookingPage() {
     }
 
     if (dogName.trim().length < 2) {
-      setSubmitError('Wpisz imię psa i rasę (min. 2 znaki).')
+      setSubmitError('Wpisz imię psa (min. 2 znaki).')
       return
     }
 
@@ -302,6 +304,7 @@ export default function ClientBookingPage() {
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
         dogName,
+        breed,
         phone,
         source: 'Online',
         notes,
@@ -315,11 +318,13 @@ export default function ClientBookingPage() {
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
         dogName: dogName.trim(),
+        breed: breed.trim(),
         phone: phone.trim(),
         notes: notes.trim(),
       })
       setSelectedSlot(null)
       setDogName('')
+      setBreed('')
       setPhone('')
       setNotes('')
     } catch (err) {
@@ -388,7 +393,10 @@ export default function ClientBookingPage() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Dog className="w-5 h-5 shrink-0 text-[#2d374a]" />
-                <span>Psiak: {confirmedBooking.dogName}</span>
+                <span>
+                  Psiak: {confirmedBooking.dogName}
+                  {confirmedBooking.breed ? ` (${confirmedBooking.breed})` : ''}
+                </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-5 h-5 shrink-0 text-[#2d374a]" />
@@ -802,22 +810,39 @@ export default function ClientBookingPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="dogName"
-                className="block font-bold text-base text-[#2d374a] mb-1.5"
-              >
-                Imię psa i rasa
-              </label>
-              <input
-                id="dogName"
-                type="text"
-                required
-                placeholder="np. Fafik, Border Collie"
-                value={dogName}
-                onChange={(e) => setDogName(e.target.value)}
-                className="input-brutal"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="dogName"
+                  className="block font-bold text-base text-[#2d374a] mb-1.5"
+                >
+                  Imię psa
+                </label>
+                <input
+                  id="dogName"
+                  type="text"
+                  required
+                  placeholder="np. Fafik"
+                  value={dogName}
+                  onChange={(e) => setDogName(e.target.value)}
+                  className="input-brutal"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="dogBreed"
+                  className="block font-bold text-base text-[#2d374a] mb-1.5"
+                >
+                  Rasa psa <span className="font-normal text-sm text-[#294156]">(opcjonalnie)</span>
+                </label>
+                <BreedAutocomplete
+                  id="dogBreed"
+                  value={breed}
+                  onChange={setBreed}
+                  placeholder="np. Border Collie, Maltańczyk..."
+                />
+              </div>
             </div>
 
             <div>
