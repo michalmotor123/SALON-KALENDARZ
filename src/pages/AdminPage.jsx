@@ -52,6 +52,7 @@ import {
 } from '../services/dogService'
 import DogsTab from '../components/DogsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
+import TimePicker from '../components/TimePicker'
 import {
   DEFAULT_VISIT_FLAGS,
   VisitCharacteristicsForm,
@@ -1153,12 +1154,11 @@ export default function AdminPage() {
                 >
                   Od:
                 </label>
-                <input
+                <TimePicker
                   id="day-start-time"
-                  type="time"
                   value={dayStartTime}
-                  onChange={(e) => setDayStartTime(e.target.value)}
-                  className="input-brutal !min-h-[38px] !py-1 !text-xs"
+                  onChange={setDayStartTime}
+                  compact
                 />
               </div>
               <div className="flex-1 min-w-[100px]">
@@ -1168,12 +1168,12 @@ export default function AdminPage() {
                 >
                   Do:
                 </label>
-                <input
+                <TimePicker
                   id="day-end-time"
-                  type="time"
                   value={dayEndTime}
-                  onChange={(e) => setDayEndTime(e.target.value)}
-                  className="input-brutal !min-h-[38px] !py-1 !text-xs"
+                  onChange={setDayEndTime}
+                  compact
+                  align="right"
                 />
               </div>
               <button
@@ -1541,13 +1541,10 @@ export default function AdminPage() {
                   >
                     Od godziny
                   </label>
-                  <input
+                  <TimePicker
                     id="booking-start"
-                    type="time"
-                    required
                     value={formStartTime}
-                    onChange={(e) => handleFormStartTimeChange(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
+                    onChange={handleFormStartTimeChange}
                   />
                 </div>
                 <div>
@@ -1557,13 +1554,11 @@ export default function AdminPage() {
                   >
                     Do godziny
                   </label>
-                  <input
+                  <TimePicker
                     id="booking-end"
-                    type="time"
-                    required
                     value={formEndTime}
-                    onChange={(e) => setFormEndTime(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
+                    onChange={setFormEndTime}
+                    align="right"
                   />
                 </div>
               </div>
