@@ -57,6 +57,7 @@ import { VisitCharacteristicsForm } from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
   formatPolishDate,
+  formatShortDate,
   getDayEffectiveStatus,
   getTodayDateStr,
   minutesToTime,
@@ -462,6 +463,7 @@ export default function AdminPage() {
   const [savingBooking, setSavingBooking] = useState(false)
 
   const dayPanelRef = useRef(null)
+  const dayStripRef = useRef(null)
   const syncInProgressRef = useRef(false)
 
   useEffect(() => {
@@ -620,6 +622,37 @@ export default function AdminPage() {
 
   const weekDates = useMemo(() => getWeekDays(selectedDate), [selectedDate])
   const weekTitle = useMemo(() => formatWeekRangeTitle(weekDates), [weekDates])
+
+  const [dayStripAnchor, setDayStripAnchor] = useState(todayStr)
+  const dayStripDates = useMemo(() => {
+    const dates = []
+    for (let offset = -30; offset <= 60; offset++) {
+      dates.push(addDaysToDateStr(dayStripAnchor, offset))
+    }
+    return dates
+  }, [dayStripAnchor])
+
+  useEffect(() => {
+    if (calendarView !== 'day') return
+    if (dayStripDates.length > 0) {
+      const first = dayStripDates[0]
+      const last = dayStripDates[dayStripDates.length - 1]
+      if (selectedDate < first || selectedDate > last) {
+        setDayStripAnchor(selectedDate)
+        return
+      }
+    }
+    const container = dayStripRef.current
+    if (!container) return
+    const activeEl = container.querySelector(`[data-date="${selectedDate}"]`)
+    if (activeEl) {
+      activeEl.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      })
+    }
+  }, [calendarView, selectedDate, dayStripDates])
 
   const weekTimeRange = useMemo(() => {
     let minMin = 8 * 60
@@ -1271,35 +1304,22 @@ export default function AdminPage() {
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handlePrevRange}
-                aria-label={
-                  calendarView === 'month'
-                    ? 'Poprzedni miesiąc'
-                    : calendarView === 'week'
-                    ? 'Poprzedni tydzień'
-                    : 'Poprzedni dzień'
-                }
-                className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
-              >
-                <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
-              </button>
+            {calendarView === 'day' ? (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <div>
+                    <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
+                      {formatPolishDate(selectedDate)}
+                    </h2>
+                    <p className="text-xs font-semibold text-[#294156]">
+                      Przewijaj daty w lewo i prawo
+                    </p>
+                  </div>
 
-              <div className="text-center min-w-0 flex-1 px-1">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
-                    {calendarView === 'month'
-                      ? monthTitle
-                      : calendarView === 'week'
-                      ? weekTitle
-                      : formatPolishDate(selectedDate)}
-                  </h2>
                   <button
                     type="button"
                     onClick={handleGoToToday}
-                    className={`px-2.5 py-1 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
+                    className={`px-3 py-1.5 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
                       selectedDate === todayStr
                         ? 'bg-[#b0ddd3] text-[#2d374a]'
                         : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
@@ -1308,30 +1328,123 @@ export default function AdminPage() {
                     Dziś
                   </button>
                 </div>
-                <p className="text-xs font-semibold text-[#294156] mt-0.5">
-                  {calendarView === 'month'
-                    ? 'Dotknij dzień, aby zobaczyć wizyty i ustawienia'
-                    : calendarView === 'week'
-                    ? 'Przegląd tygodnia (pn–nd)'
-                    : 'Szczegółowy grafik dnia'}
-                </p>
-              </div>
 
-              <button
-                type="button"
-                onClick={handleNextRange}
-                aria-label={
-                  calendarView === 'month'
-                    ? 'Następny miesiąc'
-                    : calendarView === 'week'
-                    ? 'Następny tydzień'
-                    : 'Następny dzień'
-                }
-                className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
-              >
-                <ChevronRight className="w-5 h-5 text-[#2d374a]" />
-              </button>
-            </div>
+                <div
+                  ref={dayStripRef}
+                  className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1 px-0.5 scroll-smooth"
+                >
+                  {dayStripDates.map((dateStr) => {
+                    const isSelected = dateStr === selectedDate
+                    const isToday = dateStr === todayStr
+                    const dayConfig = availableMap.get(dateStr)
+                    const dayBookings = bookingsByDateMap.get(dateStr) || []
+                    const { dayNum, weekday, monthShort } =
+                      formatShortDate(dateStr)
+                    const { status } = getDayEffectiveStatus({
+                      dateStr,
+                      dayConfig,
+                      dayBookings,
+                      serviceDurationMinutes: 150,
+                      todayStr,
+                      ignorePast: true,
+                    })
+
+                    return (
+                      <button
+                        key={dateStr}
+                        type="button"
+                        data-date={dateStr}
+                        onClick={() => handleSelectDay(dateStr)}
+                        className={`relative min-w-[64px] sm:min-w-[70px] py-2 px-2 rounded-[14px] border-2 flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-all select-none ${
+                          isSelected
+                            ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5'
+                            : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
+                        }`}
+                      >
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-extrabold uppercase text-[#294156]">
+                            {weekday}
+                          </span>
+                          <span
+                            className={`w-2 h-2 rounded-full border border-[#2d374a] ${STATUS_DOT_STYLES[status]}`}
+                          />
+                        </div>
+
+                        <span
+                          className={`font-title text-2xl sm:text-[26px] leading-none text-[#2d374a] ${
+                            isToday ? 'underline decoration-2' : ''
+                          }`}
+                        >
+                          {dayNum}
+                        </span>
+
+                        <span className="text-[11px] font-bold uppercase text-[#294156] leading-none">
+                          {monthShort}
+                        </span>
+
+                        {dayBookings.length > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2d374a] text-white border border-white text-[10px] font-extrabold flex items-center justify-center">
+                            {dayBookings.length}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrevRange}
+                  aria-label={
+                    calendarView === 'month'
+                      ? 'Poprzedni miesiąc'
+                      : 'Poprzedni tydzień'
+                  }
+                  className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
+                >
+                  <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
+                </button>
+
+                <div className="text-center min-w-0 flex-1 px-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
+                      {calendarView === 'month' ? monthTitle : weekTitle}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={handleGoToToday}
+                      className={`px-2.5 py-1 rounded-full border-2 border-[#2d374a] text-xs font-extrabold cursor-pointer transition-all ${
+                        selectedDate === todayStr
+                          ? 'bg-[#b0ddd3] text-[#2d374a]'
+                          : 'bg-white hover:bg-[#c2e8fb] text-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                      }`}
+                    >
+                      Dziś
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold text-[#294156] mt-0.5">
+                    {calendarView === 'month'
+                      ? 'Dotknij dzień, aby zobaczyć wizyty i ustawienia'
+                      : 'Przegląd tygodnia (pn–nd)'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleNextRange}
+                  aria-label={
+                    calendarView === 'month'
+                      ? 'Następny miesiąc'
+                      : 'Następny tydzień'
+                  }
+                  className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
+                >
+                  <ChevronRight className="w-5 h-5 text-[#2d374a]" />
+                </button>
+              </div>
+            )}
           </section>
 
           {calendarView === 'month' && (
