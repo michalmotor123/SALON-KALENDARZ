@@ -1420,11 +1420,6 @@ export default function AdminPage() {
                   <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
                     {calendarView === 'month' ? monthTitle : weekTitle}
                   </h2>
-                  <p className="text-xs font-semibold text-[#294156] mt-0.5">
-                    {calendarView === 'month'
-                      ? 'Dotknij dzień, aby zobaczyć wizyty i ustawienia'
-                      : 'Przegląd tygodnia (pn–nd)'}
-                  </p>
                 </div>
 
                 <button
