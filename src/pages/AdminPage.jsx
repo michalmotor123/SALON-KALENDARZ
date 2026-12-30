@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Calendar,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -14,6 +15,8 @@ import {
   Dog,
   Edit3,
   FileText,
+  ImagePlus,
+  Loader2,
   Lock,
   MessageSquare,
   Phone,
@@ -41,6 +44,7 @@ import {
   updateBookingVisitDetails,
 } from '../services/bookingService'
 import {
+  addDogGalleryPhotos,
   createDog,
   findMatchingDog,
   getServiceIdForSize,
@@ -53,7 +57,10 @@ import {
   syncUnlinkedBookings,
   updateDogLastVisitDate,
 } from '../services/dogService'
-import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
+import {
+  getOptimizedDogPhotoUrl,
+  uploadVisitPhoto,
+} from '../services/cloudinaryService'
 import DogsTab from '../components/DogsTab'
 import StatsTab from '../components/StatsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
@@ -507,6 +514,11 @@ export default function AdminPage() {
   const [bookingsLoaded, setBookingsLoaded] = useState(false)
   const [dogsLoaded, setDogsLoaded] = useState(false)
   const [adminError, setAdminError] = useState('')
+  const visitPhotoGalleryInputRef = useRef(null)
+  const visitPhotoCameraInputRef = useRef(null)
+  const visitPhotoTargetRef = useRef(null)
+  const [photoMenuBookingId, setPhotoMenuBookingId] = useState(null)
+  const [uploadingVisitPhotoState, setUploadingVisitPhotoState] = useState(null)
 
   // Nawigacja zakładek panelu admina (synchronizowana z URL, aby odświeżenie zachowywało widok)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1211,12 +1223,98 @@ export default function AdminPage() {
         ownerName: booking.ownerName || '',
         phone: booking.phone || '',
         generalNotes: '',
+        lastVisitDate: booking.date || '',
       })
       await updateBookingVisitDetails(booking.id, { dogId: newDogId })
     } catch (err) {
       setAdminError(err.message || 'Nie udało się utworzyć karty psa.')
     } finally {
       setCreatingDogFromBookingId(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!photoMenuBookingId) return
+    const handleOutside = (e) => {
+      if (!e.target.closest?.('[data-visit-photo-menu]')) {
+        setPhotoMenuBookingId(null)
+      }
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setPhotoMenuBookingId(null)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [photoMenuBookingId])
+
+  const handleVisitPhotoFileChange = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    const targetBooking = visitPhotoTargetRef.current
+    if (files.length === 0 || !targetBooking) return
+
+    setAdminError('')
+    const matchedDog = findMatchingDog(dogs, targetBooking)
+    let targetDogId = matchedDog?.id || ''
+
+    try {
+      if (!targetDogId) {
+        const { name, breed } = parseDogNameAndBreed(targetBooking.dogName)
+        const cleanName = name || (targetBooking.dogName || '').trim()
+        if (!cleanName) {
+          setAdminError('Brak nazwy psa — nie można zapisać zdjęcia w galerii.')
+          return
+        }
+        targetDogId = await createDog({
+          name: cleanName,
+          breed: targetBooking.breed || breed,
+          sizeCategory: inferSizeFromServiceId(targetBooking.serviceId),
+          ownerName: targetBooking.ownerName || '',
+          phone: targetBooking.phone || '',
+          generalNotes: '',
+          lastVisitDate: targetBooking.date || '',
+        })
+        await updateBookingVisitDetails(targetBooking.id, { dogId: targetDogId })
+      }
+
+      const uploadedItems = []
+      let firstError = ''
+      for (let i = 0; i < files.length; i += 1) {
+        setUploadingVisitPhotoState({
+          bookingId: targetBooking.id,
+          current: i + 1,
+          total: files.length,
+        })
+        try {
+          const secureUrl = await uploadVisitPhoto(files[i])
+          uploadedItems.push({
+            id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            url: secureUrl,
+            addedAt: new Date().toISOString(),
+            visitDate: targetBooking.date || '',
+            bookingId: targetBooking.id || '',
+          })
+        } catch (err) {
+          if (!firstError) {
+            firstError = err?.message || 'Nie udało się wysłać części zdjęć.'
+          }
+        }
+      }
+
+      if (uploadedItems.length > 0) {
+        await addDogGalleryPhotos(targetDogId, uploadedItems)
+      }
+      if (firstError) {
+        setAdminError(firstError)
+      }
+    } catch (err) {
+      setAdminError(err?.message || 'Nie udało się zapisać zdjęć z wizyty.')
+    } finally {
+      setUploadingVisitPhotoState(null)
     }
   }
 
@@ -1361,6 +1459,12 @@ export default function AdminPage() {
     const isCreatingDog = creatingDogFromBookingId === booking.id
     const bookingPrice = getBookingPrice(booking)
     const serviceLabel = getBookingServiceShortLabel(booking)
+    const isPhotoMenuOpen = photoMenuBookingId === booking.id
+    const isUploadingThisBooking = uploadingVisitPhotoState?.bookingId === booking.id
+    const visitPhotos = (matchedDog?.gallery || []).filter((item) => {
+      if (item.bookingId) return item.bookingId === booking.id
+      return Boolean(booking.date && item.visitDate === booking.date)
+    })
 
     return (
       <article
@@ -1493,6 +1597,44 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* Zdjęcia dodane z tej wizyty */}
+        {visitPhotos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {visitPhotos.map((item, idx) => (
+              <button
+                key={item.id || item.url || idx}
+                type="button"
+                onClick={() =>
+                  setLightboxImage({
+                    images: visitPhotos.map((vp, vIdx) => ({
+                      src: vp.url,
+                      alt: `${booking.dogName || matchedDog?.name || 'Pies'} — wizyta ${
+                        booking.date
+                          ? booking.date.split('-').reverse().join('.')
+                          : vIdx + 1
+                      }`,
+                    })),
+                    initialIndex: idx,
+                  })
+                }
+                title="Powiększ zdjęcie z wizyty"
+                aria-label={`Powiększ zdjęcie z wizyty ${idx + 1}`}
+                className="w-11 h-11 rounded-[10px] overflow-hidden border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.12)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
+              >
+                <img
+                  src={getOptimizedDogPhotoUrl(
+                    item.url,
+                    'c_fill,w_120,h_120,q_auto,f_auto'
+                  )}
+                  alt={`Zdjęcie z wizyty ${idx + 1}`}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Dół karty: drugorzędne źródło zapisu + kompaktowe akcje */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#2d374a]/10">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#294156]/70">
@@ -1523,6 +1665,71 @@ export default function AdminPage() {
               </>
             ) : (
               <>
+                <div data-visit-photo-menu className="relative inline-block">
+                  <button
+                    type="button"
+                    disabled={Boolean(uploadingVisitPhotoState)}
+                    onClick={() =>
+                      setPhotoMenuBookingId((prev) =>
+                        prev === booking.id ? null : booking.id
+                      )
+                    }
+                    aria-expanded={isPhotoMenuOpen}
+                    title="Dodaj zdjęcie z wizyty do galerii psa"
+                    className="inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] bg-[#e6c6db]/75 hover:bg-[#e6c6db] border border-[#2d374a]/18 hover:border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors disabled:opacity-60"
+                  >
+                    {isUploadingThisBooking ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        <span>
+                          Wysyłanie {uploadingVisitPhotoState.current}/
+                          {uploadingVisitPhotoState.total}...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-3.5 h-3.5 shrink-0" />
+                        <span>Dodaj zdjęcie</span>
+                      </>
+                    )}
+                  </button>
+
+                  {isPhotoMenuOpen && !uploadingVisitPhotoState && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 bottom-full mb-2 z-30 min-w-[180px] bg-white border border-[#2d374a]/18 rounded-[14px] shadow-[0_4px_12px_rgba(45,55,74,0.16)] p-1.5 flex flex-col gap-1"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          visitPhotoTargetRef.current = booking
+                          setPhotoMenuBookingId(null)
+                          visitPhotoGalleryInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#c2e8fb] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                      >
+                        <ImagePlus className="w-4 h-4 shrink-0" />
+                        <span>Z galerii (wiele)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          visitPhotoTargetRef.current = booking
+                          setPhotoMenuBookingId(null)
+                          visitPhotoCameraInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#f3e206] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                      >
+                        <Camera className="w-4 h-4 shrink-0" />
+                        <span>Zrób zdjęcie</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => openEditModal(booking)}
@@ -3060,10 +3267,29 @@ export default function AdminPage() {
         </div>
       )}
 
+      <input
+        ref={visitPhotoGalleryInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleVisitPhotoFileChange}
+        className="hidden"
+      />
+      <input
+        ref={visitPhotoCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleVisitPhotoFileChange}
+        className="hidden"
+      />
+
       {lightboxImage && (
         <ImageLightbox
           src={lightboxImage.src}
           alt={lightboxImage.alt}
+          images={lightboxImage.images}
+          initialIndex={lightboxImage.initialIndex}
           onClose={() => setLightboxImage(null)}
         />
       )}

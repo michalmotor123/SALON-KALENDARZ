@@ -236,11 +236,20 @@ export async function addDogGalleryPhotos(dogId, items) {
   if (!dogId || !Array.isArray(items) || items.length === 0) return
   const validItems = items
     .filter((item) => item && typeof item.url === 'string' && item.url.trim())
-    .map((item) => ({
-      id: item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      url: item.url.trim(),
-      addedAt: item.addedAt || new Date().toISOString(),
-    }))
+    .map((item) => {
+      const entry = {
+        id: item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        url: item.url.trim(),
+        addedAt: item.addedAt || new Date().toISOString(),
+      }
+      if (typeof item.visitDate === 'string' && item.visitDate.trim()) {
+        entry.visitDate = item.visitDate.trim()
+      }
+      if (typeof item.bookingId === 'string' && item.bookingId.trim()) {
+        entry.bookingId = item.bookingId.trim()
+      }
+      return entry
+    })
   if (validItems.length === 0) return
 
   const ref = doc(db, DOGS_COL, dogId)

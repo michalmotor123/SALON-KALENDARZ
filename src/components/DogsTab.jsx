@@ -1104,9 +1104,12 @@ export default function DogsTab({
 
         {/* Galeria zdjęć psa */}
         {(() => {
-          const sortedGallery = [...(selectedEntry.gallery || [])].sort((a, b) =>
-            (b.addedAt || '').localeCompare(a.addedAt || '')
-          )
+          const sortedGallery = [...(selectedEntry.gallery || [])].sort((a, b) => {
+            const dateA = a.visitDate || (a.addedAt ? a.addedAt.slice(0, 10) : '')
+            const dateB = b.visitDate || (b.addedAt ? b.addedAt.slice(0, 10) : '')
+            if (dateB !== dateA) return dateB.localeCompare(dateA)
+            return (b.addedAt || '').localeCompare(a.addedAt || '')
+          })
           const hasMainInGallery =
             selectedEntry.photoUrl &&
             sortedGallery.some((item) => item.url === selectedEntry.photoUrl)
@@ -1123,10 +1126,24 @@ export default function DogsTab({
                 ]
               : sortedGallery
           const isUploadingGallery = Boolean(uploadingGalleryProgress)
-          const lightboxImages = galleryItems.map((item, idx) => ({
-            src: item.url,
-            alt: `${selectedEntry.name} — zdjęcie ${idx + 1}`,
-          }))
+          const formatGalleryItemDate = (item) => {
+            const rawDate =
+              item?.visitDate || (item?.addedAt ? item.addedAt.slice(0, 10) : '')
+            return rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+              ? rawDate.split('-').reverse().join('.')
+              : ''
+          }
+          const lightboxImages = galleryItems.map((item, idx) => {
+            const dateLabel = formatGalleryItemDate(item)
+            return {
+              src: item.url,
+              alt: dateLabel
+                ? `${selectedEntry.name} — ${
+                    item.visitDate ? `wizyta ${dateLabel}` : dateLabel
+                  }`
+                : `${selectedEntry.name} — zdjęcie ${idx + 1}`,
+            }
+          })
 
           return (
             <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
@@ -1260,6 +1277,7 @@ export default function DogsTab({
                       const isMainPhoto = selectedEntry.photoUrl === item.url
                       const isDeleting = deletingGalleryId === (item.id || item.url)
                       const isSettingMain = settingMainGalleryId === (item.id || item.url)
+                      const formattedDate = formatGalleryItemDate(item)
 
                       return (
                         <div
@@ -1291,6 +1309,19 @@ export default function DogsTab({
                           {isMainPhoto && (
                             <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm pointer-events-none">
                               Główne
+                            </span>
+                          )}
+
+                          {formattedDate && (
+                            <span
+                              title={
+                                item.visitDate
+                                  ? `Zdjęcie z wizyty ${formattedDate}`
+                                  : `Dodano ${formattedDate}`
+                              }
+                              className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-white/90 border border-[#2d374a]/20 text-[10px] font-extrabold text-[#2d374a] shadow-sm pointer-events-none"
+                            >
+                              {formattedDate}
                             </span>
                           )}
 
