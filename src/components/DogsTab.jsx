@@ -1137,7 +1137,7 @@ export default function DogsTab({
 
       {/* Pasek wyszukiwania i przycisk + Nowa karta psa */}
       <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-title text-2xl text-[#2d374a] leading-none">
               Karty psów ({combinedDogEntries.length})
@@ -1150,10 +1150,11 @@ export default function DogsTab({
           <button
             type="button"
             onClick={() => openNewDogModal(null)}
-            className="btn w-full sm:w-auto !py-2.5 !px-5 !text-base !min-h-[44px]"
+            aria-label="Nowa karta psa"
+            title="Nowa karta psa"
+            className="btn !w-11 !h-11 !min-h-[44px] !p-0 !rounded-full shrink-0"
           >
             <Plus className="w-5 h-5" />
-            <span>Nowa karta psa</span>
           </button>
         </div>
 
