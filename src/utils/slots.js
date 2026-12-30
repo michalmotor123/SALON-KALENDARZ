@@ -245,3 +245,53 @@ export function findOverlappingBookings(
     return startMin < bEnd && endMin > bStart
   })
 }
+
+/**
+ * Wylicza procent zajętości dnia (0–100) na podstawie czasu trwania wizyt
+ * względem godzin pracy salonu w danym dniu.
+ */
+export function getDayOccupancyPercent(dayConfig, dayBookings = []) {
+  const startMin = timeToMinutes(
+    (dayConfig && dayConfig.startTime) || DEFAULT_DAY_CONFIG.startTime
+  )
+  const endMin = timeToMinutes(
+    (dayConfig && dayConfig.endTime) || DEFAULT_DAY_CONFIG.endTime
+  )
+  const totalMinutes = endMin - startMin
+  if (totalMinutes <= 0 || !dayBookings.length) return 0
+
+  const intervals = dayBookings
+    .map((b) => {
+      const bStart = timeToMinutes(b.startTime || b.time)
+      const bEnd = b.endTime
+        ? timeToMinutes(b.endTime)
+        : bStart + (Number(b.durationMinutes) || 150)
+      return {
+        start: Math.max(startMin, bStart),
+        end: Math.min(endMin, bEnd),
+      }
+    })
+    .filter((i) => i.end > i.start)
+    .sort((a, b) => a.start - b.start)
+
+  if (!intervals.length) return 0
+
+  let bookedMinutes = 0
+  let curStart = intervals[0].start
+  let curEnd = intervals[0].end
+  for (let i = 1; i < intervals.length; i++) {
+    if (intervals[i].start <= curEnd) {
+      curEnd = Math.max(curEnd, intervals[i].end)
+    } else {
+      bookedMinutes += curEnd - curStart
+      curStart = intervals[i].start
+      curEnd = intervals[i].end
+    }
+  }
+  bookedMinutes += curEnd - curStart
+
+  return Math.min(
+    100,
+    Math.max(0, Math.round((bookedMinutes / totalMinutes) * 100))
+  )
+}

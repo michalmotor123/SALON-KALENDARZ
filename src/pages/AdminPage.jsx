@@ -65,6 +65,7 @@ import {
   formatPolishDate,
   formatShortDate,
   getDayEffectiveStatus,
+  getDayOccupancyPercent,
   getTodayDateStr,
   minutesToTime,
   timeToMinutes,
@@ -1600,32 +1601,49 @@ export default function AdminPage() {
                 ignorePast: true,
               })
 
+              const occupancyPct = getDayOccupancyPercent(dayConfig, dayBookings)
+              const barWidthPct =
+                status === 'partial'
+                  ? occupancyPct > 0
+                    ? Math.min(90, Math.max(22, occupancyPct))
+                    : 50
+                  : 100
+
               return (
                 <button
                   key={cell.dateStr}
                   type="button"
                   onClick={() => handleSelectDay(cell.dateStr)}
-                  className={`relative min-h-[54px] sm:min-h-[66px] rounded-[12px] border-2 flex flex-col items-center justify-center p-1 cursor-pointer transition-all select-none ${
+                  className={`relative min-h-[54px] sm:min-h-[66px] rounded-[12px] border-2 flex flex-col items-center justify-between pt-2 pb-1.5 px-1.5 sm:pt-2.5 sm:pb-2 sm:px-2 cursor-pointer transition-all select-none ${
                     isSelected
                       ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5 ring-2 ring-[#2d374a]/30'
                       : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
                   }`}
                 >
-                  <span className="font-title text-base sm:text-xl leading-none text-[#2d374a]">
-                    {cell.day}
-                  </span>
-
-                  {/* Kropka statusu widocznego dla klientów */}
-                  <div className="mt-1.5 flex items-center gap-1">
-                    <span
-                      title={STATUS_LABEL_PL[status]}
-                      className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] ${STATUS_DOT_STYLES[status]}`}
-                    />
+                  <div className="flex-1 flex flex-col items-center justify-center">
+                    <span className="font-title text-base sm:text-xl leading-none text-[#2d374a]">
+                      {cell.day}
+                    </span>
                     {isToday && (
-                      <span className="text-[9px] font-extrabold uppercase text-[#2d374a] hidden sm:inline">
+                      <span className="mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wide text-[#2d374a] leading-none">
                         Dziś
                       </span>
                     )}
+                  </div>
+
+                  {/* Pasek stanu zajętości w dolnej części prostokąta */}
+                  <div
+                    title={
+                      status === 'partial'
+                        ? `${STATUS_LABEL_PL[status]} · Zajętość: ${occupancyPct}%`
+                        : STATUS_LABEL_PL[status]
+                    }
+                    className="w-full h-2 sm:h-2.5 rounded-full border border-[#2d374a] bg-white/85 overflow-hidden shrink-0"
+                  >
+                    <div
+                      className={`h-full transition-all duration-300 ${STATUS_DOT_STYLES[status]}`}
+                      style={{ width: `${barWidthPct}%` }}
+                    />
                   </div>
 
                   {/* Licznik wpisanych wizyt */}
