@@ -2866,8 +2866,8 @@ export default function AdminPage() {
                   })}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-2">
-                  <div className="col-span-2 sm:col-span-1">
+                <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 sm:gap-2">
+                  <div>
                     <label
                       htmlFor="booking-date"
                       className="block font-bold text-xs text-[#294156] mb-1"
@@ -2879,7 +2879,7 @@ export default function AdminPage() {
                       value={formDate}
                       onChange={setFormDate}
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                   <div>
@@ -2887,14 +2887,15 @@ export default function AdminPage() {
                       htmlFor="booking-start"
                       className="block font-bold text-xs text-[#294156] mb-1"
                     >
-                      Od godziny
+                      <span className="sm:hidden">Od</span>
+                      <span className="hidden sm:inline">Od godziny</span>
                     </label>
                     <TimePicker
                       id="booking-start"
                       value={formStartTime}
                       onChange={handleFormStartTimeChange}
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                   <div>
@@ -2902,7 +2903,8 @@ export default function AdminPage() {
                       htmlFor="booking-end"
                       className="block font-bold text-xs text-[#294156] mb-1"
                     >
-                      Do godziny
+                      <span className="sm:hidden">Do</span>
+                      <span className="hidden sm:inline">Do godziny</span>
                     </label>
                     <TimePicker
                       id="booking-end"
@@ -2910,7 +2912,7 @@ export default function AdminPage() {
                       onChange={setFormEndTime}
                       align="right"
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                 </div>
