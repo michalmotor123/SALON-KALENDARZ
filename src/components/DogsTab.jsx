@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
+  Banknote,
   Calendar,
   Camera,
   Check,
@@ -76,6 +77,14 @@ import ImageLightbox from './ImageLightbox'
 import PhotoCropModal from './PhotoCropModal'
 import PhoneActionLink from './PhoneActionLink'
 import { normalizeBreedText } from '../data/dogBreeds'
+
+function getEffectiveBookingPrice(booking) {
+  const actual = Number(booking?.actualPrice)
+  if (Number.isFinite(actual) && actual > 0) {
+    return actual
+  }
+  return getBookingPrice(booking)
+}
 
 function formatVisitCount(count) {
   if (count === 1) return '1 wizyta'
@@ -260,7 +269,10 @@ export default function DogsTab({
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
         visitCount: matchedBookings.length,
-        totalPrice: matchedBookings.reduce((sum, b) => sum + getBookingPrice(b), 0),
+        totalPrice: matchedBookings.reduce(
+          (sum, b) => sum + getEffectiveBookingPrice(b),
+          0
+        ),
       }
     })
 
@@ -311,7 +323,10 @@ export default function DogsTab({
         ...entry,
         lastVisitDate: entry.bookings[0]?.date || null,
         visitCount: entry.bookings.length,
-        totalPrice: entry.bookings.reduce((sum, b) => sum + getBookingPrice(b), 0),
+        totalPrice: entry.bookings.reduce(
+          (sum, b) => sum + getEffectiveBookingPrice(b),
+          0
+        ),
       }
     })
 
@@ -379,7 +394,7 @@ export default function DogsTab({
       setGroomingRecipeDraft(normalizeGroomingRecipe(selectedEntry.groomingRecipe))
       const drafts = {}
       selectedEntry.bookings.forEach((b) => {
-        drafts[b.id] = b.visitNotes || ''
+        drafts[b.id] = b.visitNotes || b.visitNote || ''
       })
       setVisitNotesDrafts(drafts)
     }
@@ -835,6 +850,7 @@ export default function DogsTab({
     const now = new Date()
     const nowMinutes = now.getHours() * 60 + now.getMinutes()
     const isBookingCompleted = (b) => {
+      if (b.status === 'completed') return true
       if (b.date < todayStr) return true
       if (b.date > todayStr) return false
       const refTime = b.endTime || b.startTime || b.time || ''
@@ -846,7 +862,7 @@ export default function DogsTab({
     let totalPrice = 0
 
     selectedEntry.bookings.forEach((b) => {
-      totalPrice += getBookingPrice(b)
+      totalPrice += getEffectiveBookingPrice(b)
       if (isBookingCompleted(b)) {
         completedVisits.push(b)
       } else {
@@ -1946,17 +1962,27 @@ export default function DogsTab({
                 ) : (
                   <div className="space-y-2.5">
                     {group.items.map((booking) => {
+                const savedVisitNote = booking.visitNotes || booking.visitNote || ''
                 const draftNote =
                   visitNotesDrafts[booking.id] !== undefined
                     ? visitNotesDrafts[booking.id]
-                    : booking.visitNotes || ''
+                    : savedVisitNote
                 const isExpanded = Boolean(expandedVisitsById[booking.id])
                 const hasNote = Boolean(
-                  (booking.visitNotes || '').trim() || (booking.notes || '').trim()
+                  savedVisitNote.trim() || (booking.notes || '').trim()
                 )
                 const shortDate = formatShortDate(booking.date)
                 const year = booking.date ? booking.date.slice(0, 4) : ''
                 const bookingPrice = getBookingPrice(booking)
+                const actualPriceNum = Number(booking.actualPrice)
+                const hasActualPrice =
+                  Number.isFinite(actualPriceNum) && actualPriceNum > 0
+                const displayPrice = hasActualPrice ? actualPriceNum : bookingPrice
+                const priceDiff =
+                  hasActualPrice && bookingPrice > 0
+                    ? Math.round(actualPriceNum - bookingPrice)
+                    : 0
+                const isMarkedCompleted = booking.status === 'completed'
                 const visitPhotos = (selectedEntry.gallery || []).filter((item) => {
                   if (item.bookingId) return item.bookingId === booking.id
                   return Boolean(booking.date && item.visitDate === booking.date)
@@ -2002,9 +2028,41 @@ export default function DogsTab({
                             </span>
                           </span>
 
-                          {bookingPrice > 0 && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums">
-                              {formatPrice(bookingPrice)}
+                          {isMarkedCompleted && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-500/45 text-xs font-extrabold text-emerald-900">
+                              <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />
+                              <span>Odbyta</span>
+                            </span>
+                          )}
+
+                          {(displayPrice > 0 || booking.paymentMethod) && (
+                            <span
+                              title={
+                                hasActualPrice && bookingPrice > 0
+                                  ? `Planowana: ${formatPrice(bookingPrice)} · Realnie: ${formatPrice(actualPriceNum)}`
+                                  : undefined
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums"
+                            >
+                              {hasActualPrice && (
+                                <Banknote className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                              )}
+                              {displayPrice > 0 && <span>{formatPrice(displayPrice)}</span>}
+                              {priceDiff !== 0 && (
+                                <span
+                                  className={`text-[11px] font-extrabold ${
+                                    priceDiff > 0 ? 'text-emerald-800' : 'text-rose-700'
+                                  }`}
+                                >
+                                  ({priceDiff > 0 ? `+${priceDiff}` : priceDiff} zł)
+                                </span>
+                              )}
+                              {displayPrice > 0 && booking.paymentMethod && (
+                                <span className="text-[#294156]/45">·</span>
+                              )}
+                              {booking.paymentMethod && (
+                                <span className="text-emerald-800">{booking.paymentMethod}</span>
+                              )}
                             </span>
                           )}
 
