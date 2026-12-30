@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  Camera,
   Check,
   ChevronDown,
   ChevronUp,
@@ -11,6 +12,8 @@ import {
   Dog,
   Edit3,
   Filter,
+  ImagePlus,
+  Loader2,
   MessageSquare,
   Phone,
   Plus,
@@ -32,7 +35,12 @@ import {
   parseDogNameAndBreed,
   updateDog,
   updateDogGeneralNotes,
+  updateDogPhotoUrl,
 } from '../services/dogService'
+import {
+  getOptimizedDogPhotoUrl,
+  uploadDogPhoto,
+} from '../services/cloudinaryService'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
@@ -145,6 +153,12 @@ export default function DogsTab({
   const [deletingDogId, setDeletingDogId] = useState(null)
   const [tabError, setTabError] = useState('')
 
+  // Zdjęcie profilowe psa (Cloudinary)
+  const photoInputRef = useRef(null)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [deletingPhoto, setDeletingPhoto] = useState(false)
+  const [photoError, setPhotoError] = useState('')
+
   // Buduj połączoną listę kart: zapisane w `dogs` + wykryte z `bookings` bez karty
   const combinedDogEntries = useMemo(() => {
     const entries = dogs.map((dog) => {
@@ -167,6 +181,7 @@ export default function DogsTab({
         ownerName: dog.ownerName || '',
         phone: dog.phone || '',
         generalNotes: dog.generalNotes || '',
+        photoUrl: dog.photoUrl || '',
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
         visitCount: matchedBookings.length,
@@ -195,6 +210,7 @@ export default function DogsTab({
           ownerName: b.ownerName || '',
           phone: b.phone || '',
           generalNotes: '',
+          photoUrl: '',
           bookings: [],
         })
       }
@@ -234,6 +250,7 @@ export default function DogsTab({
   useEffect(() => {
     setExpandedVisitsById({})
     setConfirmDeleteDogId(null)
+    setPhotoError('')
   }, [selectedEntry?.key])
 
   useEffect(() => {
@@ -453,6 +470,36 @@ export default function DogsTab({
     }
   }
 
+  const handlePhotoFileChange = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !selectedEntry?.isSaved) return
+
+    setPhotoError('')
+    setUploadingPhoto(true)
+    try {
+      const secureUrl = await uploadDogPhoto(file)
+      await updateDogPhotoUrl(selectedEntry.dog.id, secureUrl)
+    } catch (err) {
+      setPhotoError(err.message || 'Nie udało się wysłać zdjęcia.')
+    } finally {
+      setUploadingPhoto(false)
+    }
+  }
+
+  const handleDeletePhoto = async () => {
+    if (!selectedEntry?.isSaved || !selectedEntry.photoUrl) return
+    setPhotoError('')
+    setDeletingPhoto(true)
+    try {
+      await updateDogPhotoUrl(selectedEntry.dog.id, '')
+    } catch (err) {
+      setPhotoError(err.message || 'Nie udało się usunąć zdjęcia.')
+    } finally {
+      setDeletingPhoto(false)
+    }
+  }
+
   // WIDOK SZCZEGÓŁOWY KARTY PSA
   if (selectedEntry) {
     const todayStr = getTodayDateStr()
@@ -598,30 +645,116 @@ export default function DogsTab({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t-2 border-[#2d374a]/10">
-            <div className="flex items-center gap-2 text-base font-bold text-[#294156]">
-              <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-              <span>
-                {selectedEntry.ownerName || (
-                  <span className="opacity-60 font-semibold">Brak imienia właściciela</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t-2 border-[#2d374a]/10">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <div className="flex items-center gap-2 text-base font-bold text-[#294156]">
+                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                <span>
+                  {selectedEntry.ownerName || (
+                    <span className="opacity-60 font-semibold">Brak imienia właściciela</span>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-base font-bold">
+                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                {selectedEntry.phone ? (
+                  <a
+                    href={`tel:${selectedEntry.phone}`}
+                    className="underline text-[#2d374a] hover:opacity-80"
+                  >
+                    {selectedEntry.phone}
+                  </a>
+                ) : (
+                  <span className="opacity-60 font-semibold">Brak telefonu</span>
                 )}
-              </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 text-base font-bold">
-              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-              {selectedEntry.phone ? (
-                <a
-                  href={`tel:${selectedEntry.phone}`}
-                  className="underline text-[#2d374a] hover:opacity-80"
-                >
-                  {selectedEntry.phone}
-                </a>
+            {/* Zdjęcie profilowe psa + wgrywanie / usuwanie */}
+            <div className="flex items-center gap-3.5 shrink-0">
+              {selectedEntry.photoUrl ? (
+                <img
+                  src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
+                  alt={selectedEntry.name}
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] object-cover bg-[#f9f9f9] shrink-0"
+                />
               ) : (
-                <span className="opacity-60 font-semibold">Brak telefonu</span>
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/35 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0">
+                  <Dog className="w-9 h-9" />
+                </div>
+              )}
+
+              {selectedEntry.isSaved ? (
+                <div className="flex flex-col gap-2">
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto || deletingPhoto}
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer disabled:opacity-60"
+                  >
+                    {uploadingPhoto ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>Wysyłanie zdjęcia...</span>
+                      </>
+                    ) : (
+                      <>
+                        {selectedEntry.photoUrl ? (
+                          <Camera className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ImagePlus className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>
+                          {selectedEntry.photoUrl ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {selectedEntry.photoUrl && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto || deletingPhoto}
+                      onClick={handleDeletePhoto}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors disabled:opacity-60"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span className="text-xs font-semibold text-[#294156]/80 max-w-[160px]">
+                  Zapisz kartę psa, aby dodać zdjęcie.
+                </span>
               )}
             </div>
           </div>
+
+          {photoError && (
+            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{photoError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoError('')}
+                className="p-0.5 cursor-pointer"
+                aria-label="Zamknij komunikat błędu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {/* Podsumowanie liczbowe ilości wizyt */}
           <div className="grid grid-cols-3 gap-2.5 pt-1">
@@ -992,9 +1125,9 @@ export default function DogsTab({
                 }}
                 className={`${sizeStyle.card} border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center justify-between gap-3 sm:gap-4">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                       <span className="font-title text-xl text-[#2d374a] leading-tight">
                         {entry.name}
                       </span>
@@ -1010,58 +1143,64 @@ export default function DogsTab({
                           {entry.sizeCategory}
                         </span>
                       )}
+                      {!entry.isSaved && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
+                          Z wizyt
+                        </span>
+                      )}
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                        {formatVisitCount(entry.visitCount)}
+                      </span>
+                      {entry.isSaved && (
+                        <DeleteDogIconButton
+                          dogId={entry.dog.id}
+                          compact
+                          isConfirming={confirmDeleteDogId === entry.dog.id}
+                          isDeleting={deletingDogId === entry.dog.id}
+                          onRequestDelete={() => setConfirmDeleteDogId(entry.dog.id)}
+                          onConfirmDelete={(e) => handleDeleteDog(entry.dog.id, e)}
+                          onCancelDelete={() => setConfirmDeleteDogId(null)}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-bold text-[#294156]">
+                      {entry.ownerName && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                          <span>{entry.ownerName}</span>
+                        </span>
+                      )}
+
+                      {entry.phone && (
+                        <a
+                          href={`tel:${entry.phone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
+                        >
+                          <Phone className="w-4 h-4 shrink-0" />
+                          <span>{entry.phone}</span>
+                        </a>
+                      )}
+
+                      <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                        <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
+                        <span>
+                          Ostatnia wizyta:{' '}
+                          {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
+                        </span>
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {!entry.isSaved && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
-                        Z wizyt
-                      </span>
-                    )}
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
-                      {formatVisitCount(entry.visitCount)}
-                    </span>
-                    {entry.isSaved && (
-                      <DeleteDogIconButton
-                        dogId={entry.dog.id}
-                        compact
-                        isConfirming={confirmDeleteDogId === entry.dog.id}
-                        isDeleting={deletingDogId === entry.dog.id}
-                        onRequestDelete={() => setConfirmDeleteDogId(entry.dog.id)}
-                        onConfirmDelete={(e) => handleDeleteDog(entry.dog.id, e)}
-                        onCancelDelete={() => setConfirmDeleteDogId(null)}
-                      />
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-bold text-[#294156]">
-                  {entry.ownerName && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                      <span>{entry.ownerName}</span>
-                    </span>
+                  {entry.photoUrl && (
+                    <img
+                      src={getOptimizedDogPhotoUrl(entry.photoUrl)}
+                      alt={entry.name}
+                      loading="lazy"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] object-cover bg-white shrink-0"
+                    />
                   )}
-
-                  {entry.phone && (
-                    <a
-                      href={`tel:${entry.phone}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
-                    >
-                      <Phone className="w-4 h-4 shrink-0" />
-                      <span>{entry.phone}</span>
-                    </a>
-                  )}
-
-                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                    <Calendar className="w-4 h-4 text-[#2d374a] shrink-0" />
-                    <span>
-                      Ostatnia wizyta:{' '}
-                      {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
-                    </span>
-                  </span>
                 </div>
 
                 {(entry.generalNotes || latestVisitNote) && (

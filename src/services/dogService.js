@@ -221,6 +221,15 @@ export async function updateDogGeneralNotes(dogId, generalNotes) {
   })
 }
 
+export async function updateDogPhotoUrl(dogId, photoUrl) {
+  if (!dogId) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    photoUrl: (photoUrl || '').trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
 export async function deleteDog(dogId) {
   if (!dogId) return
   const ref = doc(db, DOGS_COL, dogId)
