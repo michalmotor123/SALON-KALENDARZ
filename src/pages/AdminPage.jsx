@@ -1747,22 +1747,26 @@ export default function AdminPage() {
                       )
                     }
                     aria-expanded={isPhotoMenuOpen}
+                    aria-label="Dodaj zdjęcie z wizyty do galerii psa"
                     title="Dodaj zdjęcie z wizyty do galerii psa"
-                    className="inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] bg-[#e6c6db]/75 hover:bg-[#e6c6db] border border-[#2d374a]/18 hover:border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors disabled:opacity-60"
+                    className={`h-9 rounded-[10px] border flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors disabled:opacity-60 ${
+                      isUploadingThisBooking
+                        ? 'px-2.5 gap-1.5 bg-[#c2e8fb] border-[#2d374a]/35 text-xs font-extrabold'
+                        : isPhotoMenuOpen
+                          ? 'w-9 bg-[#c2e8fb] border-[#2d374a]/35'
+                          : 'w-9 bg-white hover:bg-[#c2e8fb] border-[#2d374a]/15 hover:border-[#2d374a]/35'
+                    }`}
                   >
                     {isUploadingThisBooking ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                         <span>
                           Wysyłanie {uploadingVisitPhotoState.current}/
                           {uploadingVisitPhotoState.total}...
                         </span>
                       </>
                     ) : (
-                      <>
-                        <Camera className="w-3.5 h-3.5 shrink-0" />
-                        <span>Dodaj zdjęcie</span>
-                      </>
+                      <Camera className="w-4 h-4" />
                     )}
                   </button>
 
