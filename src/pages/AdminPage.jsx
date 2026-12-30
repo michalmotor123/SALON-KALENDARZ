@@ -1276,6 +1276,7 @@ export default function AdminPage() {
         startTime: formStartTime,
         endTime: formEndTime,
         durationMinutes: endMin - startMin,
+        price: service.price,
         ownerName: formOwnerName,
         dogName: formDogName,
         breed: formBreed,
@@ -2837,8 +2838,8 @@ export default function AdminPage() {
                       <button
                         key={srv.id}
                         type="button"
-                        title={srv.name}
-                        aria-label={`${srv.name} (${srv.durationMinutes} min)`}
+                        title={`${srv.name} (${srv.price} zł+)`}
+                        aria-label={`${srv.name} (${srv.durationMinutes} min, ${srv.price} zł+)`}
                         onClick={() => handleFormServiceChange(srv.id)}
                         className={`min-h-[46px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
                           active
@@ -3137,18 +3138,18 @@ export default function AdminPage() {
             </div>
 
             {/* Stopka z przyciskami */}
-            <div className="px-5 py-3 border-t border-[#2d374a]/10 bg-[#f9f9f9]/70 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 shrink-0">
+            <div className="px-5 py-3 border-t border-[#2d374a]/10 bg-[#f9f9f9]/70 grid grid-cols-2 sm:flex sm:justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="btn-secondary w-full sm:w-auto !min-h-[42px] !py-2 !text-base"
+                className="btn-secondary w-full sm:w-auto !min-h-[42px] !py-2 !px-4 sm:!px-6 !text-sm sm:!text-base whitespace-nowrap"
               >
                 Anuluj
               </button>
               <button
                 type="submit"
                 disabled={savingBooking}
-                className="btn w-full sm:w-auto !min-h-[42px] !py-2 !text-base"
+                className="btn w-full sm:w-auto !min-h-[42px] !py-2 !px-4 sm:!px-7 !text-sm sm:!text-base whitespace-nowrap"
               >
                 {savingBooking
                   ? 'Zapisywanie...'

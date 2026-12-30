@@ -13,6 +13,7 @@ export const SERVICES = [
     badge: 'Rozmiar S (do 5 kg)',
     durationMinutes: 150,
     durationLabel: '2h 30min',
+    price: 160,
     image: dogS,
     brushColor: '#b0ddd3',
   },
@@ -23,6 +24,7 @@ export const SERVICES = [
     badge: 'Rozmiar M (5–15 kg)',
     durationMinutes: 180,
     durationLabel: '3h',
+    price: 180,
     image: dogM,
     brushColor: '#e6c6db',
   },
@@ -33,6 +35,7 @@ export const SERVICES = [
     badge: 'Rozmiar L (15–25 kg)',
     durationMinutes: 210,
     durationLabel: '3h 30min',
+    price: 220,
     image: dogL,
     brushColor: '#b0ddd3',
   },
@@ -43,6 +46,7 @@ export const SERVICES = [
     badge: 'Rozmiar XL (25–40 kg)',
     durationMinutes: 240,
     durationLabel: '4h',
+    price: 250,
     image: dogXL,
     brushColor: '#e6c6db',
   },
@@ -53,6 +57,7 @@ export const SERVICES = [
     badge: 'Rozmiar XXL (powyżej 40 kg)',
     durationMinutes: 270,
     durationLabel: '4h 30min',
+    price: 300,
     image: dogXXL,
     brushColor: '#b0ddd3',
   },
@@ -63,6 +68,7 @@ export const SERVICES = [
     badge: 'Pielęgnacja specjalistyczna',
     durationMinutes: 180,
     durationLabel: '3h',
+    price: 200,
     image: dogTrimming,
     brushColor: '#e6c6db',
   },
@@ -73,4 +79,36 @@ export function getServiceImage(serviceId, serviceName) {
     (s) => (serviceId && s.id === serviceId) || (serviceName && s.name === serviceName),
   )
   return match?.image || dogS
+}
+
+/**
+ * Resolves the numeric PLN price for a booking, preferring an explicit booking.price
+ * and falling back to the matching service in SERVICES.
+ */
+export function getBookingPrice(booking) {
+  if (!booking) return 0
+  const explicit = Number(booking.price)
+  if (Number.isFinite(explicit) && explicit > 0) return explicit
+
+  const match = SERVICES.find(
+    (s) =>
+      (booking.serviceId && s.id === booking.serviceId) ||
+      (booking.serviceName && s.name === booking.serviceName),
+  )
+  if (match?.price) return match.price
+
+  const nameLower = (booking.serviceName || '').toLowerCase()
+  if (nameLower.includes('trymowanie')) return 200
+  if (nameLower.includes('xxl')) return 300
+  if (nameLower.includes('xl')) return 250
+  if (nameLower.includes('rozmiar l')) return 220
+  if (nameLower.includes('rozmiar m')) return 180
+  if (nameLower.includes('rozmiar s')) return 160
+
+  return 0
+}
+
+export function formatPrice(amount) {
+  const value = Math.round(Number(amount) || 0)
+  return `${value.toLocaleString('pl-PL')} zł`
 }

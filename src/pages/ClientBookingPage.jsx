@@ -433,6 +433,7 @@ export default function ClientBookingPage() {
         time: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
+        price: selectedService.price,
         dogName,
         breed,
         phone,
@@ -648,12 +649,15 @@ export default function ClientBookingPage() {
                   <span className="block">{service.badge}</span>
                 </ServiceBrushTitle>
 
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs sm:text-sm font-bold text-[#2d374a]">
                     <Clock className="w-3.5 h-3.5" />
                     <span>
                       {service.durationMinutes} min ({service.durationLabel})
                     </span>
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#f3e206] border border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
+                    {service.price} zł+
                   </span>
                 </div>
               </button>
