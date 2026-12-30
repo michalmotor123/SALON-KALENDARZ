@@ -18,6 +18,7 @@ import {
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import VoiceDictationButton from './VoiceDictationButton'
+import { formatPriceDiff, getPriceDiffBadgeClasses } from '../constants/services'
 import { getTodayDateStr } from '../utils/slots'
 
 const PAYMENT_OPTIONS = [
@@ -146,6 +147,11 @@ export default function VisitCompletionPanel({
   const hasValidDuration = Number.isFinite(numericDuration) && numericDuration > 0
   const previewDiff = hasValidDuration ? Math.round(numericDuration - plannedMinutes) : null
 
+  const numericPrice = Number(priceStr)
+  const hasValidPrice = priceStr !== '' && Number.isFinite(numericPrice) && numericPrice >= 0
+  const previewPriceDiff =
+    hasValidPrice && suggestedPrice > 0 ? Math.round(numericPrice - suggestedPrice) : null
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -253,9 +259,16 @@ export default function VisitCompletionPanel({
             <span>Realna cena (zł)</span>
           </label>
           {suggestedPrice > 0 && (
-            <span className="text-[11px] font-bold text-[#294156]/70 tabular-nums">
-              Sugerowana: {suggestedPrice} zł
-            </span>
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#294156]/70 tabular-nums">
+              <span>Sugerowana: {suggestedPrice} zł</span>
+              {previewPriceDiff !== null && previewPriceDiff !== 0 && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full border font-extrabold ${getPriceDiffBadgeClasses(previewPriceDiff)}`}
+                >
+                  {formatPriceDiff(previewPriceDiff)}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

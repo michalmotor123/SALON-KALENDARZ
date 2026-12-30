@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
+  Banknote,
   BookOpen,
   CalendarClock,
   Check,
@@ -20,7 +21,12 @@ import ActualDurationControl, {
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import VisitCompletionPanel from './VisitCompletionPanel'
-import { formatPrice, getBookingPrice } from '../constants/services'
+import {
+  formatPrice,
+  formatPriceDiff,
+  getBookingPrice,
+  getPriceDiffBadgeClasses,
+} from '../constants/services'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
 import {
@@ -129,9 +135,6 @@ function getDogCardKey(booking, matchedDog) {
 }
 
 function getSuggestedBookingPrice(booking, allBookings, matchedDog) {
-  const ownActual = Number(booking.actualPrice)
-  if (Number.isFinite(ownActual) && ownActual > 0) return ownActual
-
   const normPhone = normalizePhone(booking.phone)
   const { name } = parseDogNameAndBreed(booking.dogName)
   const normName = normalizeDogName(name || booking.dogName)
@@ -453,6 +456,18 @@ export default function TodayTab({
                 bookings,
                 matchedDog
               )
+              const actualDurationNum = Number(booking.actualDurationMinutes)
+              const hasActualDuration =
+                Number.isFinite(actualDurationNum) && actualDurationNum > 0
+              const actualPriceNum = Number(booking.actualPrice)
+              const hasActualPrice =
+                Number.isFinite(actualPriceNum) && actualPriceNum > 0
+              const priceDiff =
+                hasActualPrice && suggestedPrice > 0
+                  ? Math.round(actualPriceNum - suggestedPrice)
+                  : 0
+              const hasVisitSummary =
+                hasActualDuration || hasActualPrice || Boolean(booking.paymentMethod)
 
               return (
                 <article
@@ -476,11 +491,12 @@ export default function TodayTab({
                         toggleExpanded(booking.id)
                       }
                     }}
-                    className={`p-3 sm:p-4 flex items-center justify-between gap-2 cursor-pointer select-none transition-colors ${
+                    className={`p-3 sm:p-4 cursor-pointer select-none transition-colors ${
                       isCompleted ? 'hover:bg-emerald-50/80' : 'hover:bg-[#f3f5f8]'
                     }`}
                   >
-                    <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                       {/* Checkbox „Odbyta” po lewej stronie karty */}
                       <button
                         type="button"
@@ -585,23 +601,6 @@ export default function TodayTab({
                           ))}
                         </div>
                       )}
-
-                      <ActualDurationBadge
-                        plannedMinutes={getPlannedBookingMinutes(booking)}
-                        actualMinutes={booking.actualDurationMinutes}
-                      />
-
-                      {(Number(booking.actualPrice) > 0 || booking.paymentMethod) && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100/80 border border-emerald-400/50 text-xs font-extrabold text-emerald-900 tabular-nums">
-                          {Number(booking.actualPrice) > 0 && (
-                            <span>{formatPrice(booking.actualPrice)}</span>
-                          )}
-                          {Number(booking.actualPrice) > 0 && booking.paymentMethod && (
-                            <span>·</span>
-                          )}
-                          {booking.paymentMethod && <span>{booking.paymentMethod}</span>}
-                        </span>
-                      )}
                     </div>
 
                     {/* Ikony szybkiego kontaktu + strzałka */}
@@ -637,6 +636,45 @@ export default function TodayTab({
                         <ChevronDown className="w-4 h-4" />
                       </span>
                     </div>
+                  </div>
+
+                    {hasVisitSummary && (
+                      <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#2d374a]/15 flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#294156]/65">
+                          Podsumowanie:
+                        </span>
+                        <ActualDurationBadge
+                          plannedMinutes={getPlannedBookingMinutes(booking)}
+                          actualMinutes={booking.actualDurationMinutes}
+                        />
+                        {(hasActualPrice || booking.paymentMethod) && (
+                          <span
+                            title={
+                              hasActualPrice && suggestedPrice > 0
+                                ? `Sugerowana: ${formatPrice(suggestedPrice)} · Realnie: ${formatPrice(actualPriceNum)}`
+                                : undefined
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-500/40 text-xs font-extrabold text-[#2d374a] tabular-nums"
+                          >
+                            <Banknote className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                            {hasActualPrice && <span>{formatPrice(actualPriceNum)}</span>}
+                            {hasActualPrice && suggestedPrice > 0 && priceDiff !== 0 && (
+                              <span
+                                className={`px-1.5 py-0.2 rounded-full border text-[11px] font-extrabold ${getPriceDiffBadgeClasses(priceDiff)}`}
+                              >
+                                {formatPriceDiff(priceDiff)}
+                              </span>
+                            )}
+                            {hasActualPrice && booking.paymentMethod && (
+                              <span className="text-[#294156]/45">·</span>
+                            )}
+                            {booking.paymentMethod && (
+                              <span className="text-emerald-800">{booking.paymentMethod}</span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Wersja rozwinięta (płynne rozwijanie CSS transition) */}

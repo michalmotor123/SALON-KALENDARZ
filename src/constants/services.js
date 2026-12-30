@@ -112,3 +112,28 @@ export function formatPrice(amount) {
   const value = Math.round(Number(amount) || 0)
   return `${value.toLocaleString('pl-PL')} zł`
 }
+
+/**
+ * Formats signed PLN difference vs suggested price, e.g. "+30 zł", "-20 zł", "0 zł".
+ */
+export function formatPriceDiff(diffAmount) {
+  const diff = Math.round(Number(diffAmount) || 0)
+  if (diff > 0) return `+${diff.toLocaleString('pl-PL')} zł`
+  if (diff < 0) return `-${Math.abs(diff).toLocaleString('pl-PL')} zł`
+  return '0 zł'
+}
+
+/**
+ * Returns Tailwind classes for a price difference badge:
+ * green when earned more (> 0), rose when less (< 0), slate when equal (0).
+ */
+export function getPriceDiffBadgeClasses(diffAmount) {
+  const diff = Math.round(Number(diffAmount) || 0)
+  if (diff > 0) {
+    return 'bg-emerald-100 text-emerald-800 border-emerald-300'
+  }
+  if (diff < 0) {
+    return 'bg-rose-100 text-rose-800 border-rose-300'
+  }
+  return 'bg-slate-100 text-slate-700 border-slate-300'
+}
