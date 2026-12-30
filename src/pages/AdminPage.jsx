@@ -2079,15 +2079,14 @@ export default function AdminPage() {
 
           {calendarView === 'week' && (
             <>
-              <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b-2 border-[#2d374a]/15 flex items-center justify-between gap-2 text-xs font-semibold text-[#294156]">
-                <span>Kliknij dzień na górze, aby otworzyć widok Dzień, lub wolną godzinę, aby dopisać wizytę.</span>
+              <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b-2 border-[#2d374a]/15 flex items-center justify-center gap-2 text-xs font-semibold text-[#294156]">
                 <button
                   type="button"
                   onClick={() => openAddModal(selectedDate)}
                   className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-extrabold text-[#2d374a] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Dodaj</span>
+                  <span>Dodaj wizytę</span>
                 </button>
               </div>
 
