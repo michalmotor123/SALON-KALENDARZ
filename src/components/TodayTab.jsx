@@ -543,6 +543,32 @@ export default function TodayTab({
                         <span>{startTime}</span>
                       </span>
 
+                      {matchedDog?.photoUrl && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onZoomImage?.({
+                              src: matchedDog.photoUrl,
+                              alt: displayName,
+                            })
+                          }}
+                          aria-label={`Powiększ zdjęcie: ${displayName}`}
+                          title="Kliknij, aby powiększyć"
+                          className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
+                        >
+                          <img
+                            src={getOptimizedDogPhotoUrl(
+                              matchedDog.photoUrl,
+                              'c_fill,w_96,h_96,q_auto,f_auto'
+                            )}
+                            alt={displayName}
+                            loading="lazy"
+                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white"
+                          />
+                        </button>
+                      )}
+
                       <div className="min-w-0 flex items-center gap-2">
                         {warningTags.length > 0 && (
                           <span
@@ -745,6 +771,31 @@ export default function TodayTab({
                       <Clock className="w-3.5 h-3.5" />
                       <span>{visitTime}</span>
                     </span>
+
+                    {matchedDog?.photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onZoomImage?.({
+                            src: matchedDog.photoUrl,
+                            alt: displayName,
+                          })
+                        }
+                        aria-label={`Powiększ zdjęcie: ${displayName}`}
+                        title="Kliknij, aby powiększyć"
+                        className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
+                      >
+                        <img
+                          src={getOptimizedDogPhotoUrl(
+                            matchedDog.photoUrl,
+                            'c_fill,w_96,h_96,q_auto,f_auto'
+                          )}
+                          alt={displayName}
+                          loading="lazy"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white"
+                        />
+                      </button>
+                    )}
 
                     <div className="min-w-0">
                       <span className="font-bold text-sm sm:text-base text-[#2d374a]">
