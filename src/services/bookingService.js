@@ -146,8 +146,10 @@ export async function createBooking({
       normalizedPhone: normalizePhone(phone),
       normalizedDogName: normalizeDogName(dogName),
       source,
+      status: 'scheduled',
       notes: notes.trim(),
       visitNotes: '',
+      visitNote: '',
       createdAt: serverTimestamp(),
     })
   })
@@ -188,9 +190,11 @@ export async function createAdminBooking({
     normalizedPhone: normalizePhone(phone),
     normalizedDogName: normalizeDogName(dogName),
     source,
+    status: 'scheduled',
     notes: notes.trim(),
     ...(dogId ? { dogId } : {}),
     visitNotes: (visitNotes || '').trim(),
+    visitNote: (visitNotes || '').trim(),
     createdAt: serverTimestamp(),
   })
   return docRef.id
@@ -258,14 +262,28 @@ export async function updateAdminBooking(
 
 export async function updateBookingVisitDetails(
   bookingId,
-  { visitNotes, dogId, actualDurationMinutes }
+  {
+    status,
+    visitNotes,
+    visitNote,
+    dogId,
+    actualDurationMinutes,
+    actualPrice,
+    paymentMethod,
+  }
 ) {
   const ref = doc(db, BOOKINGS_COL, bookingId)
   const payload = {
     updatedAt: serverTimestamp(),
   }
-  if (visitNotes !== undefined) {
-    payload.visitNotes = (visitNotes || '').trim()
+  if (status === 'completed' || status === 'scheduled') {
+    payload.status = status
+  }
+  const effectiveNote = visitNote !== undefined ? visitNote : visitNotes
+  if (effectiveNote !== undefined) {
+    const trimmedNote = (effectiveNote || '').trim()
+    payload.visitNote = trimmedNote
+    payload.visitNotes = trimmedNote
   }
   if (dogId) {
     payload.dogId = dogId
@@ -278,6 +296,23 @@ export async function updateBookingVisitDetails(
       if (Number.isFinite(parsed) && parsed > 0) {
         payload.actualDurationMinutes = parsed
       }
+    }
+  }
+  if (actualPrice !== undefined) {
+    if (actualPrice === null || actualPrice === '') {
+      payload.actualPrice = deleteField()
+    } else {
+      const parsedPrice = Number(actualPrice)
+      if (Number.isFinite(parsedPrice) && parsedPrice >= 0) {
+        payload.actualPrice = Math.round(parsedPrice * 100) / 100
+      }
+    }
+  }
+  if (paymentMethod !== undefined) {
+    if (paymentMethod === null || paymentMethod === '') {
+      payload.paymentMethod = deleteField()
+    } else if (['gotówka', 'BLIK', 'karta'].includes(paymentMethod)) {
+      payload.paymentMethod = paymentMethod
     }
   }
   await updateDoc(ref, payload)

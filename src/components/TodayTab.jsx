@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpen,
   CalendarClock,
+  Check,
   ChevronDown,
   Clock,
   Coffee,
@@ -19,6 +20,7 @@ import ActualDurationControl, {
   ActualDurationBadge,
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
+import VisitCompletionPanel from './VisitCompletionPanel'
 import { formatPrice, getBookingPrice } from '../constants/services'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
@@ -125,6 +127,36 @@ function getDogCardKey(booking, matchedDog) {
   const normPhone = normalizePhone(booking.phone)
   const normName = (name || normalizeDogName(booking.dogName) || '').toLowerCase()
   return `virtual:${normPhone}::${normName}`
+}
+
+function getSuggestedBookingPrice(booking, allBookings, matchedDog) {
+  const ownActual = Number(booking.actualPrice)
+  if (Number.isFinite(ownActual) && ownActual > 0) return ownActual
+
+  const normPhone = normalizePhone(booking.phone)
+  const { name } = parseDogNameAndBreed(booking.dogName)
+  const normName = normalizeDogName(name || booking.dogName)
+
+  const pastWithActualPrice = allBookings
+    .filter((b) => {
+      if (b.id === booking.id) return false
+      if (!(Number(b.actualPrice) > 0)) return false
+      if (matchedDog?.id && b.dogId && b.dogId === matchedDog.id) return true
+      const bPhone = normalizePhone(b.phone)
+      const { name: bParsedName } = parseDogNameAndBreed(b.dogName)
+      const bName = normalizeDogName(bParsedName || b.dogName)
+      return Boolean(normPhone && bPhone === normPhone && normName && bName === normName)
+    })
+    .sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date)
+      return (b.startTime || b.time || '').localeCompare(a.startTime || a.time || '')
+    })
+
+  if (pastWithActualPrice.length > 0) {
+    return Number(pastWithActualPrice[0].actualPrice)
+  }
+
+  return getBookingPrice(booking)
 }
 
 function getDogStatusLamp(tags) {
@@ -237,7 +269,9 @@ export default function TodayTab({
   const currentHour = now.getHours()
 
   const remainingTodayCount = useMemo(() => {
-    return todayBookings.filter((b) => getBookingEndMin(b) > nowMinutes).length
+    return todayBookings.filter(
+      (b) => b.status !== 'completed' && getBookingEndMin(b) > nowMinutes
+    ).length
   }, [todayBookings, nowMinutes])
 
   const greetingText = useMemo(() => {
@@ -255,35 +289,64 @@ export default function TodayTab({
 
   const daySummary = useMemo(() => {
     if (todayBookings.length === 0) {
-      return { count: 0, start: '—', end: '—', revenue: 0 }
+      return {
+        count: 0,
+        completedCount: 0,
+        start: '—',
+        end: '—',
+        revenue: 0,
+        actualRevenue: 0,
+      }
     }
     const first = todayBookings[0]
     const last = todayBookings[todayBookings.length - 1]
     const start = first.startTime || first.time || '—'
     const end = last.endTime || minutesToTime(getBookingEndMin(last))
     const revenue = todayBookings.reduce((sum, b) => sum + getBookingPrice(b), 0)
+    const completedToday = todayBookings.filter((b) => b.status === 'completed')
+    const actualRevenue = completedToday.reduce(
+      (sum, b) => sum + (Number(b.actualPrice) > 0 ? Number(b.actualPrice) : 0),
+      0
+    )
     return {
       count: todayBookings.length,
+      completedCount: completedToday.length,
       start,
       end,
       revenue,
+      actualRevenue,
     }
   }, [todayBookings])
 
   const nextVisitInfo = useMemo(() => {
-    if (todayBookings.length === 0) return null
-    const inProgress = todayBookings.find(
+    const pendingBookings = todayBookings.filter((b) => b.status !== 'completed')
+    if (pendingBookings.length === 0) return null
+    const inProgress = pendingBookings.find(
       (b) => getBookingStartMin(b) <= nowMinutes && nowMinutes < getBookingEndMin(b)
     )
     if (inProgress) {
       return { booking: inProgress, isInProgress: true }
     }
-    const upcoming = todayBookings.find((b) => getBookingStartMin(b) > nowMinutes)
+    const upcoming = pendingBookings.find((b) => getBookingStartMin(b) > nowMinutes)
     if (upcoming) {
       return { booking: upcoming, isInProgress: false }
     }
-    return null
+    return { booking: pendingBookings[0], isInProgress: false }
   }, [todayBookings, nowMinutes])
+
+  const handleToggleCompleted = async (booking) => {
+    const isCompleted = booking.status === 'completed'
+    if (!isCompleted) {
+      setExpandedBookingIds((prev) => {
+        const next = new Set(prev)
+        next.add(booking.id)
+        return next
+      })
+      await updateBookingVisitDetails(booking.id, { status: 'completed' })
+    } else {
+      await updateBookingVisitDetails(booking.id, { status: 'scheduled' })
+    }
+  }
 
   const toggleExpanded = (bookingId) => {
     setExpandedBookingIds((prev) => {
@@ -461,10 +524,10 @@ export default function TodayTab({
         <div className="p-3 sm:p-5 grid grid-cols-4 gap-1.5 sm:gap-3 bg-white">
           <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
             <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
-              Wizyty dziś
+              Odbyte dziś
             </p>
             <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
-              {daySummary.count}
+              {daySummary.completedCount} / {daySummary.count}
             </p>
           </div>
 
@@ -488,11 +551,16 @@ export default function TodayTab({
 
           <div className="rounded-[12px] sm:rounded-[16px] bg-[#d8f3dc]/65 border border-[#2d374a]/18 px-1.5 py-2 sm:p-3 text-center min-w-0">
             <p className="text-[10px] sm:text-xs font-bold text-[#294156]/80 m-0 truncate">
-              Zarobek
+              Utarg dziś
             </p>
             <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight truncate">
-              {formatPrice(daySummary.revenue)}
+              {formatPrice(daySummary.actualRevenue)}
             </p>
+            {daySummary.revenue > 0 && (
+              <p className="text-[9px] sm:text-[11px] font-bold text-[#294156]/65 m-0 truncate tabular-nums">
+                plan: {formatPrice(daySummary.revenue)}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -528,6 +596,7 @@ export default function TodayTab({
           <div className="space-y-2.5">
             {todayBookings.map((booking, idx) => {
               const isExpanded = expandedBookingIds.has(booking.id)
+              const isCompleted = booking.status === 'completed'
               const matchedDog = findMatchingDog(dogs, {
                 dogId: booking.dogId,
                 dogName: booking.dogName,
@@ -543,12 +612,22 @@ export default function TodayTab({
               const dogKey = getDogCardKey(booking, matchedDog)
               const startTime = booking.startTime || booking.time || ''
               const hasRecipe = hasAnyGroomingRecipeValue(matchedDog?.groomingRecipe)
+              const savedVisitNote = booking.visitNote || booking.visitNotes || ''
+              const suggestedPrice = getSuggestedBookingPrice(
+                booking,
+                bookings,
+                matchedDog
+              )
 
               return (
                 <article
                   key={booking.id}
                   style={{ animationDelay: `${idx * 65}ms` }}
-                  className="today-stagger-item rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/18 overflow-hidden transition-shadow hover:shadow-[0_4px_12px_rgba(45,55,74,0.1)]"
+                  className={`today-stagger-item rounded-[16px] border overflow-hidden transition-all hover:shadow-[0_4px_12px_rgba(45,55,74,0.1)] ${
+                    isCompleted
+                      ? 'bg-emerald-50/45 border-emerald-500/60'
+                      : 'bg-[#f9f9f9] border-[#2d374a]/18'
+                  }`}
                 >
                   {/* Wersja zwinięta / nagłówek akordeonu */}
                   <div
@@ -562,10 +641,49 @@ export default function TodayTab({
                         toggleExpanded(booking.id)
                       }
                     }}
-                    className="p-3.5 sm:p-4 flex items-center justify-between gap-2.5 cursor-pointer select-none hover:bg-[#f3f5f8] transition-colors"
+                    className={`p-3 sm:p-4 flex items-center justify-between gap-2 cursor-pointer select-none transition-colors ${
+                      isCompleted ? 'hover:bg-emerald-50/80' : 'hover:bg-[#f3f5f8]'
+                    }`}
                   >
                     <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] tabular-nums shrink-0">
+                      {/* Checkbox „Odbyta” po lewej stronie karty */}
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isCompleted}
+                        aria-label={`Oznacz wizytę ${displayName} jako odbytą`}
+                        title={isCompleted ? 'Odznacz jako nieodbytą' : 'Oznacz jako odbytą'}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleToggleCompleted(booking)
+                        }}
+                        className={`inline-flex items-center gap-1.5 min-h-[40px] px-2 py-1 rounded-[10px] border transition-colors cursor-pointer shrink-0 ${
+                          isCompleted
+                            ? 'bg-emerald-100/90 border-emerald-500/50 text-emerald-900'
+                            : 'bg-white hover:bg-[#c2e8fb]/50 border-[#2d374a]/20 text-[#294156]'
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-[6px] flex items-center justify-center border transition-colors ${
+                            isCompleted
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-[#2d374a]/35'
+                          }`}
+                        >
+                          {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-[11px] font-extrabold leading-none">
+                          Odbyta
+                        </span>
+                      </button>
+
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${
+                          isCompleted
+                            ? 'bg-emerald-100/70 border-emerald-400/50 text-[#2d374a]/65 line-through'
+                            : 'bg-[#f3e206] border-[#2d374a]/18 text-[#2d374a]'
+                        }`}
+                      >
                         <Clock className="w-3.5 h-3.5" />
                         <span>{startTime}</span>
                       </span>
@@ -591,7 +709,9 @@ export default function TodayTab({
                             )}
                             alt={displayName}
                             loading="lazy"
-                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white"
+                            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white ${
+                              isCompleted ? 'opacity-80' : ''
+                            }`}
                           />
                         </button>
                       )}
@@ -603,7 +723,11 @@ export default function TodayTab({
                             title={statusLamp.title}
                           />
                         )}
-                        <span className="font-bold text-sm sm:text-base text-[#2d374a] truncate">
+                        <span
+                          className={`font-bold text-sm sm:text-base truncate ${
+                            isCompleted ? 'text-[#2d374a]/75' : 'text-[#2d374a]'
+                          }`}
+                        >
                           {displayName}
                         </span>
                         {displayBreed && (
@@ -630,6 +754,18 @@ export default function TodayTab({
                         plannedMinutes={getPlannedBookingMinutes(booking)}
                         actualMinutes={booking.actualDurationMinutes}
                       />
+
+                      {(Number(booking.actualPrice) > 0 || booking.paymentMethod) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100/80 border border-emerald-400/50 text-xs font-extrabold text-emerald-900 tabular-nums">
+                          {Number(booking.actualPrice) > 0 && (
+                            <span>{formatPrice(booking.actualPrice)}</span>
+                          )}
+                          {Number(booking.actualPrice) > 0 && booking.paymentMethod && (
+                            <span>·</span>
+                          )}
+                          {booking.paymentMethod && <span>{booking.paymentMethod}</span>}
+                        </span>
+                      )}
                     </div>
 
                     {/* Ikony szybkiego kontaktu + strzałka */}
@@ -693,12 +829,12 @@ export default function TodayTab({
                           </div>
                         )}
 
-                        {booking.visitNotes && (
+                        {savedVisitNote && !isCompleted && (
                           <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/15 rounded-[10px] px-3 py-2">
                             <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
                             <span>
                               <strong className="font-bold">Notatka z wizyty:</strong>{' '}
-                              {booking.visitNotes}
+                              {savedVisitNote}
                             </span>
                           </div>
                         )}
@@ -710,19 +846,32 @@ export default function TodayTab({
                           />
                         )}
 
-                        <ActualDurationControl
-                          mode="inline"
-                          idPrefix={`today-${booking.id}`}
-                          bookingDate={booking.date}
-                          startTime={startTime}
-                          plannedMinutes={getPlannedBookingMinutes(booking)}
-                          actualMinutes={booking.actualDurationMinutes}
-                          onSave={(val) =>
-                            updateBookingVisitDetails(booking.id, {
-                              actualDurationMinutes: val,
-                            })
-                          }
-                        />
+                        {isCompleted ? (
+                          <VisitCompletionPanel
+                            booking={booking}
+                            suggestedPrice={suggestedPrice}
+                            onSave={(details) =>
+                              updateBookingVisitDetails(booking.id, {
+                                status: 'completed',
+                                ...details,
+                              })
+                            }
+                          />
+                        ) : (
+                          <ActualDurationControl
+                            mode="inline"
+                            idPrefix={`today-${booking.id}`}
+                            bookingDate={booking.date}
+                            startTime={startTime}
+                            plannedMinutes={getPlannedBookingMinutes(booking)}
+                            actualMinutes={booking.actualDurationMinutes}
+                            onSave={(val) =>
+                              updateBookingVisitDetails(booking.id, {
+                                actualDurationMinutes: val,
+                              })
+                            }
+                          />
+                        )}
 
                         <div className="flex items-center justify-end pt-1">
                           <button
