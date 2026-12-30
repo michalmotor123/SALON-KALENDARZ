@@ -45,8 +45,7 @@ export function getDogTagPillStyle(tag) {
 }
 
 export function isCalendarVisibleDogTag(tag) {
-  const category = getDogTagCategory(tag)
-  return category === 'warning' || category === 'health'
+  return Boolean(tag && String(tag).trim())
 }
 
 export function getCalendarVisibleDogTags(tags) {
