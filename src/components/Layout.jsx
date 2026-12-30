@@ -51,14 +51,21 @@ export default function Layout({ children }) {
     await signOut(auth)
   }
 
+  const logoTarget = isAdmin ? '/admin' : '/'
+  const logoAriaLabel = isAdmin
+    ? 'Czyste Psyjemności – Dzisiejsze wizyty'
+    : 'Czyste Psyjemności – Strona główna'
+
   const handleLogoClick = () => {
     setMenuOpen(false)
-    try {
-      window.sessionStorage.removeItem('salon_client_confirmed_booking')
-    } catch {
-      // ignore storage errors
+    if (!isAdmin) {
+      try {
+        window.sessionStorage.removeItem('salon_client_confirmed_booking')
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new CustomEvent('salon:go-home'))
     }
-    window.dispatchEvent(new CustomEvent('salon:go-home'))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -98,9 +105,9 @@ export default function Layout({ children }) {
 
           {/* Logo wyśrodkowane i wystające poza dolną krawędź headera nad falą */}
           <Link
-            to="/"
+            to={logoTarget}
             onClick={handleLogoClick}
-            aria-label="Czyste Psyjemności – Strona główna"
+            aria-label={logoAriaLabel}
             className="absolute left-1/2 -translate-x-1/2 z-20 flex items-center group no-underline"
           >
             <img
@@ -247,9 +254,9 @@ export default function Layout({ children }) {
       <footer className="footer-czyste px-4 py-8 text-[#294156]">
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-4 text-center">
           <Link
-            to="/"
+            to={logoTarget}
             onClick={handleLogoClick}
-            aria-label="Czyste Psyjemności – Strona główna"
+            aria-label={logoAriaLabel}
             className="inline-flex items-center group no-underline"
           >
             <img
