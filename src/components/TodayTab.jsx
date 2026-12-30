@@ -43,7 +43,7 @@ import {
   hasAnyGroomingRecipeValue,
   normalizeGroomingRecipe,
 } from '../constants/dogTags'
-import { getNataliaGreeting } from '../constants/greetings'
+import { getDailyPastelColor, getNataliaGreeting } from '../constants/greetings'
 import {
   getTodayDateStr,
   minutesToTime,
@@ -274,6 +274,10 @@ export default function TodayTab({
     })
   }, [dayKey, isEvening, todayBookings.length])
 
+  const greetingBgColor = useMemo(() => {
+    return getDailyPastelColor(now)
+  }, [dayKey])
+
   const daySummary = useMemo(() => {
     if (todayBookings.length === 0) {
       return {
@@ -379,7 +383,10 @@ export default function TodayTab({
     <div className="space-y-5">
       {/* 1. Nagłówek powitalny */}
       <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
-        <div className="p-5 sm:p-6 bg-gradient-to-br from-[#c2e8fb]/65 via-[#e6c6db]/35 to-[#b0ddd3]/45 border-b border-[#2d374a]/12 space-y-2">
+        <div
+          className="p-5 sm:p-6 border-b border-[#2d374a]/12 space-y-2 transition-colors duration-300"
+          style={{ backgroundColor: greetingBgColor }}
+        >
           <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#294156]/80">
             <Sun className="w-4 h-4 text-[#2d374a]" />
             <span>{formatTodayHeaderDate(now)}</span>

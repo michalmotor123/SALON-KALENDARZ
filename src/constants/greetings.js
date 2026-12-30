@@ -90,3 +90,21 @@ export function getNataliaGreeting({ date = new Date(), count = 0 } = {}) {
   const template = DAYTIME_GREETINGS[dayOfYear % DAYTIME_GREETINGS.length]
   return template(countText)
 }
+
+const DAILY_PASTEL_COLORS = [
+  '#e2f3fc', // pastelowy błękit
+  '#f4e2ee', // pastelowy róż
+  '#dcf0eb', // pastelowa mięta
+  '#fef3d6', // pastelowy maślany
+  '#ebe4f7', // pastelowa lawenda
+  '#fde6dc', // pastelowa brzoskwinia
+  '#e6f3dc', // pastelowa szałwia
+  '#e3eafc', // pastelowy chaber
+  '#fce4e8', // pudrowy róż
+  '#f3ebd9', // ciepły krem
+]
+
+export function getDailyPastelColor(date = new Date()) {
+  const dayOfYear = getDayOfYear(date)
+  return DAILY_PASTEL_COLORS[dayOfYear % DAILY_PASTEL_COLORS.length]
+}
