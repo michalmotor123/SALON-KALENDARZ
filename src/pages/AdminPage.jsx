@@ -251,18 +251,18 @@ const WEEK_GRID_HOUR_HEIGHT = 64
 
 const WEEK_BLOCK_STYLES = {
   Telefon:
-    'bg-[#c2e8fb]/80 border-[#2d374a] border-l-[5px] border-l-sky-700 hover:bg-[#c2e8fb]',
+    'bg-[#c2e8fb]/55 border-[#2d374a]/15 border-l-[4px] border-l-sky-600 hover:bg-[#c2e8fb]/80 hover:border-[#2d374a]/35',
   Instagram:
-    'bg-[#f9c6d7]/80 border-[#2d374a] border-l-[5px] border-l-pink-600 hover:bg-[#f9c6d7]',
+    'bg-[#f9c6d7]/55 border-[#2d374a]/15 border-l-[4px] border-l-pink-500 hover:bg-[#f9c6d7]/80 hover:border-[#2d374a]/35',
   Booksy:
-    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-teal-700 hover:bg-[#b0ddd3]',
+    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-teal-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/35',
   Facebook:
-    'bg-[#c7d2fe]/80 border-[#2d374a] border-l-[5px] border-l-indigo-700 hover:bg-[#c7d2fe]',
+    'bg-[#c7d2fe]/55 border-[#2d374a]/15 border-l-[4px] border-l-indigo-600 hover:bg-[#c7d2fe]/80 hover:border-[#2d374a]/35',
   Online:
-    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-emerald-700 hover:bg-[#b0ddd3]',
-  SMS: 'bg-[#f3e206]/50 border-[#2d374a] border-l-[5px] border-l-amber-600 hover:bg-[#f3e206]/75',
+    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-emerald-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/35',
+  SMS: 'bg-[#f3e206]/35 border-[#2d374a]/15 border-l-[4px] border-l-amber-500 hover:bg-[#f3e206]/60 hover:border-[#2d374a]/35',
   'Inna platforma':
-    'bg-[#e6c6db]/80 border-[#2d374a] border-l-[5px] border-l-rose-600 hover:bg-[#e6c6db]',
+    'bg-[#e6c6db]/55 border-[#2d374a]/15 border-l-[4px] border-l-rose-500 hover:bg-[#e6c6db]/80 hover:border-[#2d374a]/35',
 }
 
 function layoutDayBookingsForGrid(dayBookings = []) {
@@ -1896,12 +1896,12 @@ export default function AdminPage() {
               <div className="overflow-x-auto">
                 <div className="min-w-[820px] lg:min-w-full">
                   {/* Nagłówek dni tygodnia (Pn–Nd) */}
-                  <div className="flex border-b-2 border-[#2d374a] bg-[#f9f9f9]">
-                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-30 bg-[#f9f9f9] border-r-2 border-[#2d374a] flex items-center justify-center text-[11px] font-extrabold text-[#294156] uppercase">
+                  <div className="flex border-b border-[#2d374a]/15 bg-[#f9f9f9]/70">
+                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-30 bg-[#f9f9f9] border-r border-[#2d374a]/15 flex items-center justify-center text-[11px] font-extrabold text-[#294156]/80 uppercase">
                       Godz.
                     </div>
 
-                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/25">
+                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/10">
                       {weekDates.map((dayDateStr) => {
                         const dayConfig = availableMap.get(dayDateStr)
                         const dayBookings = bookingsByDateMap.get(dayDateStr) || []
@@ -1930,10 +1930,10 @@ export default function AdminPage() {
                             onClick={() => handleOpenDayView(dayDateStr)}
                             className={`px-2 py-2.5 text-left cursor-pointer transition-colors flex flex-col gap-1 ${
                               isToday
-                                ? 'bg-[#c2e8fb]'
+                                ? 'bg-[#c2e8fb]/65'
                                 : isSelected
-                                ? 'bg-[#f3e206]/25'
-                                : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/50'
+                                ? 'bg-[#f3e206]/20'
+                                : 'bg-transparent hover:bg-[#c2e8fb]/35'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
@@ -1942,7 +1942,7 @@ export default function AdminPage() {
                               </span>
                               <span
                                 title={STATUS_LABEL_PL[status]}
-                                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${STATUS_DOT_STYLES[status]}`}
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_DOT_STYLES[status]}`}
                               />
                             </div>
                             <div className="flex items-center justify-between gap-1">
@@ -1973,11 +1973,11 @@ export default function AdminPage() {
                     }}
                   >
                     {/* Lewa oś godzin (sticky) */}
-                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-20 bg-white border-r-2 border-[#2d374a]">
+                    <div className="w-14 sm:w-16 shrink-0 sticky left-0 z-20 bg-white border-r border-[#2d374a]/15">
                       {weekTimeRange.hours.map((hour) => (
                         <div
                           key={hour}
-                          className="border-b border-[#2d374a]/15 pr-2 pt-1 text-right text-xs font-extrabold text-[#294156]"
+                          className="border-b border-[#2d374a]/10 pr-2 pt-1 text-right text-xs font-extrabold text-[#294156]/80"
                           style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
                         >
                           {String(hour).padStart(2, '0')}:00
@@ -1986,7 +1986,7 @@ export default function AdminPage() {
                     </div>
 
                     {/* 7 kolumn dni */}
-                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/20 relative">
+                    <div className="flex-1 grid grid-cols-7 divide-x divide-[#2d374a]/10 relative">
                       {weekDates.map((dayDateStr) => {
                         const dayConfig = availableMap.get(dayDateStr)
                         const dayBookings = bookingsByDateMap.get(dayDateStr) || []
@@ -2056,10 +2056,10 @@ export default function AdminPage() {
                                   type="button"
                                   onClick={() => openAddModal(dayDateStr, slotTimeStr)}
                                   title={`Dodaj wizytę ${dayDateStr} o ${slotTimeStr}`}
-                                  className="w-full block border-b border-[#2d374a]/15 hover:bg-[#f3e206]/15 cursor-pointer relative transition-colors"
+                                  className="w-full block border-b border-[#2d374a]/10 hover:bg-[#f3e206]/12 cursor-pointer relative transition-colors"
                                   style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
                                 >
-                                  <span className="absolute inset-x-0 top-1/2 border-b border-dashed border-[#2d374a]/10 pointer-events-none" />
+                                  <span className="absolute inset-x-0 top-1/2 border-b border-dashed border-[#2d374a]/[0.06] pointer-events-none" />
                                 </button>
                               )
                             })}
@@ -2106,7 +2106,7 @@ export default function AdminPage() {
                                       left: `calc(${(colIndex / totalCols) * 100}% + 2px)`,
                                       width: `calc(${100 / totalCols}% - 4px)`,
                                     }}
-                                    className={`absolute z-10 rounded-[10px] border text-left px-2 py-1.5 overflow-hidden shadow-sm cursor-pointer transition-colors flex flex-col justify-start ${blockStyle}`}
+                                    className={`absolute z-10 rounded-[12px] border text-left px-2 py-1.5 overflow-hidden cursor-pointer transition-all flex flex-col justify-start ${blockStyle}`}
                                   >
                                     <div className="text-[11px] font-extrabold text-[#2d374a] leading-tight truncate">
                                       {range.startStr} – {range.endStr}
@@ -2157,9 +2157,9 @@ export default function AdminPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f9f9f9] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f9f9f9]/80 border border-[#2d374a]/15 text-xs font-bold text-[#2d374a]">
                         <span
-                          className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] ${
+                          className={`w-2.5 h-2.5 rounded-full ${
                             STATUS_DOT_STYLES[selectedDayEffective.status]
                           }`}
                         />
@@ -2212,7 +2212,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* Szybki wybór statusu dnia + rozwijane godziny pracy */}
-                <div className="bg-[#f9f9f9] border-2 border-[#2d374a]/20 rounded-[16px] p-3 space-y-2.5">
+                <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/12 rounded-[16px] p-3 space-y-2.5">
                   <div className="grid grid-cols-5 gap-1 sm:gap-2">
                     {MANUAL_STATUS_OPTIONS.map((opt) => {
                       const active = dayManualStatus === opt.value
@@ -2307,7 +2307,7 @@ export default function AdminPage() {
 
               {/* Chronologiczna lista wizyt z lukami czasowymi */}
               {selectedDayBookings.length === 0 ? (
-                <div className="bg-[#c2e8fb]/45 border-2 border-[#2d374a] rounded-[16px] p-5 text-center space-y-3">
+                <div className="bg-[#c2e8fb]/30 border border-[#2d374a]/20 rounded-[16px] p-5 text-center space-y-3">
                   <p className="font-semibold text-[#294156]">
                     Brak wpisanych wizyt na ten dzień.
                   </p>
@@ -2345,7 +2345,7 @@ export default function AdminPage() {
                         gapElement = (
                           <div
                             key={`gap-${booking.id}`}
-                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] border border-dashed border-[#2d374a]/35 bg-[#b0ddd3]/25 text-xs font-bold text-[#294156]"
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] border border-dashed border-[#2d374a]/20 bg-[#b0ddd3]/15 text-xs font-bold text-[#294156]"
                           >
                             <span className="flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-[#2d374a]" />
@@ -2370,13 +2370,13 @@ export default function AdminPage() {
                     return (
                       <div key={booking.id} className="space-y-3">
                         {gapElement}
-                        <article className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3">
+                        <article className="bg-[#f9f9f9]/70 border border-[#2d374a]/15 hover:border-[#2d374a]/30 rounded-[16px] p-4 space-y-3 transition-colors">
                           {/* Góra karty: przedział godzinowy, rozmiar, źródło + dane psa i miniaturka w prawym górnym rogu */}
                           <div className="flex items-start justify-between gap-3 sm:gap-4">
                             <div className="min-w-0 flex-1 space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206]/85 border border-[#2d374a]/30 text-sm font-extrabold text-[#2d374a]">
                                     <Clock className="w-4 h-4" />
                                     <span>
                                       {range.startStr} – {range.endStr}
