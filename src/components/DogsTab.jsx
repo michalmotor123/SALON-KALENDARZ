@@ -23,6 +23,7 @@ import {
   Sparkles,
   Star,
   StickyNote,
+  Tag,
   Trash2,
   User,
   X,
@@ -39,8 +40,18 @@ import {
   removeDogGalleryPhoto,
   updateDog,
   updateDogGeneralNotes,
+  updateDogGroomingRecipe,
   updateDogPhotoUrl,
+  updateDogTags,
 } from '../services/dogService'
+import {
+  ALL_PREDEFINED_TAGS,
+  DOG_TAG_GROUPS,
+  EMPTY_GROOMING_RECIPE,
+  getDogTagPillStyle,
+  hasAnyGroomingRecipeValue,
+  normalizeGroomingRecipe,
+} from '../constants/dogTags'
 import {
   getOptimizedDogPhotoUrl,
   uploadDogPhoto,
@@ -103,6 +114,7 @@ export default function DogsTab({
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
   const [selectedBreed, setSelectedBreed] = useState(() => searchParams.get('breed') || '')
+  const [selectedTag, setSelectedTag] = useState(() => searchParams.get('tag') || '')
   const [selectedSize, setSelectedSize] = useState(() => {
     const raw = (searchParams.get('size') || '').toUpperCase()
     return DOG_SIZES.includes(raw) ? raw : ''
@@ -111,10 +123,12 @@ export default function DogsTab({
   useEffect(() => {
     const currentQ = searchParams.get('q') || ''
     const currentBreed = searchParams.get('breed') || ''
+    const currentTag = searchParams.get('tag') || ''
     const currentSize = (searchParams.get('size') || '').toUpperCase()
     if (
       currentQ === searchQuery &&
       currentBreed === selectedBreed &&
+      currentTag === selectedTag &&
       currentSize === selectedSize
     ) {
       return
@@ -132,6 +146,11 @@ export default function DogsTab({
         } else {
           next.delete('breed')
         }
+        if (selectedTag) {
+          next.set('tag', selectedTag)
+        } else {
+          next.delete('tag')
+        }
         if (selectedSize) {
           next.set('size', selectedSize)
         } else {
@@ -141,7 +160,7 @@ export default function DogsTab({
       },
       { replace: true }
     )
-  }, [searchQuery, selectedBreed, selectedSize, searchParams, setSearchParams])
+  }, [searchQuery, selectedBreed, selectedTag, selectedSize, searchParams, setSearchParams])
 
   // Modal tworzenia / edycji karty psa
   const [dogModalOpen, setDogModalOpen] = useState(false)
@@ -161,6 +180,14 @@ export default function DogsTab({
   const [editingGeneralNotes, setEditingGeneralNotes] = useState(false)
   const [savingGeneralNotes, setSavingGeneralNotes] = useState(false)
   const [generalNotesSavedMsg, setGeneralNotesSavedMsg] = useState('')
+
+  // Karta techniczna: tagi + receptura strzyżenia
+  const [tagsModalOpen, setTagsModalOpen] = useState(false)
+  const [customTagInput, setCustomTagInput] = useState('')
+  const [savingTags, setSavingTags] = useState(false)
+  const [editingGroomingRecipe, setEditingGroomingRecipe] = useState(false)
+  const [groomingRecipeDraft, setGroomingRecipeDraft] = useState(EMPTY_GROOMING_RECIPE)
+  const [savingGroomingRecipe, setSavingGroomingRecipe] = useState(false)
 
   // Lokalny stan notatek z wizyt i zapisów na żywo
   const [visitNotesDrafts, setVisitNotesDrafts] = useState({})
@@ -213,6 +240,8 @@ export default function DogsTab({
         ownerName: dog.ownerName || '',
         phone: dog.phone || '',
         generalNotes: dog.generalNotes || '',
+        tags: Array.isArray(dog.tags) ? dog.tags : [],
+        groomingRecipe: normalizeGroomingRecipe(dog.groomingRecipe),
         photoUrl: dog.photoUrl || '',
         gallery: Array.isArray(dog.gallery) ? dog.gallery : [],
         bookings: matchedBookings,
@@ -244,6 +273,8 @@ export default function DogsTab({
           ownerName: b.ownerName || '',
           phone: b.phone || '',
           generalNotes: '',
+          tags: [],
+          groomingRecipe: EMPTY_GROOMING_RECIPE,
           photoUrl: '',
           gallery: [],
           bookings: [],
@@ -295,6 +326,9 @@ export default function DogsTab({
     setGalleryError('')
     setGalleryMenuOpen(false)
     setEditingGeneralNotes(false)
+    setTagsModalOpen(false)
+    setCustomTagInput('')
+    setEditingGroomingRecipe(false)
     if (selectedEntry?.key) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     }
@@ -328,13 +362,14 @@ export default function DogsTab({
     if (selectedEntry) {
       setGeneralNotesDraft(selectedEntry.generalNotes || '')
       setGeneralNotesSavedMsg('')
+      setGroomingRecipeDraft(normalizeGroomingRecipe(selectedEntry.groomingRecipe))
       const drafts = {}
       selectedEntry.bookings.forEach((b) => {
         drafts[b.id] = b.visitNotes || ''
       })
       setVisitNotesDrafts(drafts)
     }
-  }, [selectedEntry?.key, selectedEntry?.generalNotes])
+  }, [selectedEntry?.key, selectedEntry?.generalNotes, selectedEntry?.groomingRecipe])
 
   // Rasy występujące faktycznie w kartach psów (z liczbą psów)
   const availableBreeds = useMemo(() => {
@@ -348,6 +383,26 @@ export default function DogsTab({
         map.set(norm, { norm, label: rawBreed, count: 0 })
       }
       map.get(norm).count += 1
+    })
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count
+      return a.label.localeCompare(b.label, 'pl', { sensitivity: 'base' })
+    })
+  }, [combinedDogEntries])
+
+  // Tagi występujące faktycznie na kartach psów (z liczbą psów)
+  const availableTags = useMemo(() => {
+    const map = new Map()
+    combinedDogEntries.forEach((entry) => {
+      ;(entry.tags || []).forEach((tag) => {
+        const clean = typeof tag === 'string' ? tag.trim() : ''
+        if (!clean) return
+        const key = clean.toLowerCase()
+        if (!map.has(key)) {
+          map.set(key, { key, label: clean, count: 0 })
+        }
+        map.get(key).count += 1
+      })
     })
     return Array.from(map.values()).sort((a, b) => {
       if (b.count !== a.count) return b.count - a.count
@@ -370,7 +425,7 @@ export default function DogsTab({
     return counts
   }, [combinedDogEntries])
 
-  // Filtrowanie wyszukiwarką tekstową + filtrem rozmiaru + filtrem rasy
+  // Filtrowanie wyszukiwarką tekstową + filtrem rozmiaru + filtrem rasy + filtrem tagu
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const qNorm = normalizeBreedText(searchQuery)
@@ -383,6 +438,12 @@ export default function DogsTab({
       if (selectedBreed && normalizeBreedText(entry.breed) !== selectedBreed) {
         return false
       }
+      if (
+        selectedTag &&
+        !(entry.tags || []).some((t) => t.toLowerCase() === selectedTag.toLowerCase())
+      ) {
+        return false
+      }
       if (!q) return true
 
       const nameMatch = normalizeBreedText(entry.name).includes(qNorm)
@@ -393,7 +454,7 @@ export default function DogsTab({
         (qDigits.length >= 3 && normalizePhone(entry.phone).includes(qDigits))
       return nameMatch || breedMatch || ownerMatch || phoneMatch
     })
-  }, [combinedDogEntries, searchQuery, selectedSize, selectedBreed])
+  }, [combinedDogEntries, searchQuery, selectedSize, selectedBreed, selectedTag])
 
   const openNewDogModal = (prefill = null) => {
     setEditingDogId(null)
@@ -519,6 +580,62 @@ export default function DogsTab({
       setTabError(err.message || 'Nie udało się zapisać notatek o psie.')
     } finally {
       setSavingGeneralNotes(false)
+    }
+  }
+
+  const handleToggleDogTag = async (tag) => {
+    if (!selectedEntry?.isSaved || savingTags) return
+    const clean = (tag || '').trim()
+    if (!clean) return
+    setTabError('')
+    setSavingTags(true)
+    try {
+      const currentTags = selectedEntry.tags || []
+      const exists = currentTags.some((t) => t.toLowerCase() === clean.toLowerCase())
+      const nextTags = exists
+        ? currentTags.filter((t) => t.toLowerCase() !== clean.toLowerCase())
+        : [...currentTags, clean]
+      await updateDogTags(selectedEntry.dog.id, nextTags)
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się zaktualizować tagów.')
+    } finally {
+      setSavingTags(false)
+    }
+  }
+
+  const handleAddCustomTag = async (e) => {
+    e.preventDefault()
+    if (!selectedEntry?.isSaved || savingTags) return
+    const clean = customTagInput.trim()
+    if (!clean) return
+    setTabError('')
+    setSavingTags(true)
+    try {
+      const currentTags = selectedEntry.tags || []
+      const exists = currentTags.some((t) => t.toLowerCase() === clean.toLowerCase())
+      if (!exists) {
+        await updateDogTags(selectedEntry.dog.id, [...currentTags, clean])
+      }
+      setCustomTagInput('')
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się dodać własnego tagu.')
+    } finally {
+      setSavingTags(false)
+    }
+  }
+
+  const handleSaveGroomingRecipe = async (e) => {
+    if (e) e.preventDefault()
+    if (!selectedEntry?.isSaved) return
+    setTabError('')
+    setSavingGroomingRecipe(true)
+    try {
+      await updateDogGroomingRecipe(selectedEntry.dog.id, groomingRecipeDraft)
+      setEditingGroomingRecipe(false)
+    } catch (err) {
+      setTabError(err.message || 'Nie udało się zapisać receptury strzyżenia.')
+    } finally {
+      setSavingGroomingRecipe(false)
     }
   }
 
@@ -674,26 +791,56 @@ export default function DogsTab({
     const todayStr = getTodayDateStr()
     const now = new Date()
     const nowMinutes = now.getHours() * 60 + now.getMinutes()
-    const visitSummary = selectedEntry.bookings.reduce(
-      (acc, b) => {
-        acc.total += 1
-        acc.totalPrice += getBookingPrice(b)
-        if (b.date < todayStr) {
-          acc.completed += 1
-        } else if (b.date > todayStr) {
-          acc.upcoming += 1
-        } else {
-          const refTime = b.endTime || b.startTime || b.time || ''
-          if (refTime && timeToMinutes(refTime) <= nowMinutes) {
-            acc.completed += 1
-          } else {
-            acc.upcoming += 1
-          }
-        }
-        return acc
+    const isBookingCompleted = (b) => {
+      if (b.date < todayStr) return true
+      if (b.date > todayStr) return false
+      const refTime = b.endTime || b.startTime || b.time || ''
+      return Boolean(refTime && timeToMinutes(refTime) <= nowMinutes)
+    }
+
+    const completedVisits = []
+    const upcomingVisits = []
+    let totalPrice = 0
+
+    selectedEntry.bookings.forEach((b) => {
+      totalPrice += getBookingPrice(b)
+      if (isBookingCompleted(b)) {
+        completedVisits.push(b)
+      } else {
+        upcomingVisits.push(b)
+      }
+    })
+
+    upcomingVisits.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date)
+      const aTime = a.startTime || a.time || ''
+      const bTime = b.startTime || b.time || ''
+      return aTime.localeCompare(bTime)
+    })
+
+    const visitSummary = {
+      total: selectedEntry.bookings.length,
+      completed: completedVisits.length,
+      upcoming: upcomingVisits.length,
+      totalPrice,
+    }
+
+    const visitGroups = [
+      {
+        key: 'upcoming',
+        title: 'Zaplanowane',
+        dotClass: 'bg-[#e5cf00]',
+        emptyText: 'Brak zaplanowanych wizyt.',
+        items: upcomingVisits,
       },
-      { total: 0, completed: 0, upcoming: 0, totalPrice: 0 }
-    )
+      {
+        key: 'completed',
+        title: 'Odbyte',
+        dotClass: 'bg-[#6ec4b2]',
+        emptyText: 'Brak odbytych wizyt.',
+        items: completedVisits,
+      },
+    ]
 
     const toggleVisitExpanded = (bookingId) => {
       setExpandedVisitsById((prev) => ({
@@ -986,6 +1133,234 @@ export default function DogsTab({
           )}
 
           <div className="p-5 sm:p-6 space-y-4">
+          {/* Karta techniczna: aktywne tagi + receptura strzyżenia */}
+          {selectedEntry.isSaved && (
+            <div className="space-y-3">
+              {/* Pigułki aktywnych tagów + dyskretny przycisk + Tagi / ołówek */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(selectedEntry.tags || []).map((tag) => (
+                  <span
+                    key={tag}
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getDogTagPillStyle(tag)}`}
+                  >
+                    {tag}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setTagsModalOpen(true)}
+                  title={
+                    selectedEntry.tags?.length > 0
+                      ? 'Edytuj tagi psa'
+                      : 'Dodaj tagi psa'
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#294156]/75 hover:text-[#2d374a] bg-[#f8fafc] hover:bg-[#eef2f6] border border-[#2d374a]/15 transition-colors cursor-pointer"
+                >
+                  {selectedEntry.tags?.length > 0 ? (
+                    <>
+                      <Edit3 className="w-3 h-3" />
+                      <span>Tagi</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3 h-3" />
+                      <span>Tagi</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Kompaktowy boks „Receptura strzyżenia” (siatka 2x2) */}
+              {!hasAnyGroomingRecipeValue(selectedEntry.groomingRecipe) &&
+              !editingGroomingRecipe ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGroomingRecipeDraft(
+                        normalizeGroomingRecipe(selectedEntry.groomingRecipe)
+                      )
+                      setEditingGroomingRecipe(true)
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#294156]/70 hover:text-[#2d374a] transition-colors cursor-pointer py-0.5"
+                  >
+                    <Scissors className="w-3.5 h-3.5 opacity-65" />
+                    <span>+ Dodaj recepturę strzyżenia</span>
+                  </button>
+                </div>
+              ) : editingGroomingRecipe ? (
+                <form
+                  onSubmit={handleSaveGroomingRecipe}
+                  className="bg-[#f9f9f9]/80 border border-[#2d374a]/15 rounded-[14px] p-3 space-y-2.5"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]">
+                    <Scissors className="w-3.5 h-3.5 opacity-75" />
+                    <span>Receptura strzyżenia</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label
+                        htmlFor="recipe-body"
+                        className="block text-[11px] font-bold text-[#294156]/75 mb-0.5"
+                      >
+                        Ciało
+                      </label>
+                      <input
+                        id="recipe-body"
+                        type="text"
+                        placeholder="np. ostrze 9 mm"
+                        value={groomingRecipeDraft.body}
+                        onChange={(e) =>
+                          setGroomingRecipeDraft((prev) => ({
+                            ...prev,
+                            body: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[8px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-2.5 py-1.5 text-xs bg-white text-[#2d374a]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="recipe-head"
+                        className="block text-[11px] font-bold text-[#294156]/75 mb-0.5"
+                      >
+                        Głowa
+                      </label>
+                      <input
+                        id="recipe-head"
+                        type="text"
+                        placeholder="np. nożyczki"
+                        value={groomingRecipeDraft.head}
+                        onChange={(e) =>
+                          setGroomingRecipeDraft((prev) => ({
+                            ...prev,
+                            head: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[8px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-2.5 py-1.5 text-xs bg-white text-[#2d374a]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="recipe-paws"
+                        className="block text-[11px] font-bold text-[#294156]/75 mb-0.5"
+                      >
+                        Łapy
+                      </label>
+                      <input
+                        id="recipe-paws"
+                        type="text"
+                        placeholder="np. na okrągło"
+                        value={groomingRecipeDraft.paws}
+                        onChange={(e) =>
+                          setGroomingRecipeDraft((prev) => ({
+                            ...prev,
+                            paws: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[8px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-2.5 py-1.5 text-xs bg-white text-[#2d374a]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="recipe-ears"
+                        className="block text-[11px] font-bold text-[#294156]/75 mb-0.5"
+                      >
+                        Uszy
+                      </label>
+                      <input
+                        id="recipe-ears"
+                        type="text"
+                        placeholder="np. długie"
+                        value={groomingRecipeDraft.ears}
+                        onChange={(e) =>
+                          setGroomingRecipeDraft((prev) => ({
+                            ...prev,
+                            ears: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[8px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-2.5 py-1.5 text-xs bg-white text-[#2d374a]"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={savingGroomingRecipe}
+                      onClick={() => {
+                        setGroomingRecipeDraft(
+                          normalizeGroomingRecipe(selectedEntry.groomingRecipe)
+                        )
+                        setEditingGroomingRecipe(false)
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-bold text-[#294156] hover:bg-[#2d374a]/10 transition-colors cursor-pointer"
+                    >
+                      Anuluj
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingGroomingRecipe}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{savingGroomingRecipe ? 'Zapisywanie...' : 'Zapisz'}</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="rounded-[14px] border border-[#2d374a]/12 bg-[#f9f9f9]/70 px-3.5 py-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]">
+                      <Scissors className="w-3.5 h-3.5 opacity-70" />
+                      <span>Receptura strzyżenia</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGroomingRecipeDraft(
+                          normalizeGroomingRecipe(selectedEntry.groomingRecipe)
+                        )
+                        setEditingGroomingRecipe(true)
+                      }}
+                      title="Edytuj recepturę strzyżenia"
+                      aria-label="Edytuj recepturę strzyżenia"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold text-[#294156]/65 hover:text-[#2d374a] hover:bg-[#c2e8fb]/40 transition-colors cursor-pointer"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      <span className="hidden sm:inline">Edytuj</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-[#294156]/60 font-semibold">Ciało: </span>
+                      <span className="font-bold text-[#2d374a] break-words">
+                        {selectedEntry.groomingRecipe?.body || '—'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[#294156]/60 font-semibold">Głowa: </span>
+                      <span className="font-bold text-[#2d374a] break-words">
+                        {selectedEntry.groomingRecipe?.head || '—'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[#294156]/60 font-semibold">Łapy: </span>
+                      <span className="font-bold text-[#2d374a] break-words">
+                        {selectedEntry.groomingRecipe?.paws || '—'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[#294156]/60 font-semibold">Uszy: </span>
+                      <span className="font-bold text-[#2d374a] break-words">
+                        {selectedEntry.groomingRecipe?.ears || '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Ogólne notatki o psie — spójny kontener na każdej karcie */}
           {!selectedEntry.isSaved ? (
             <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-2.5 text-xs font-medium text-[#294156]/70 flex items-center gap-2">
@@ -1397,15 +1772,35 @@ export default function DogsTab({
             )}
           </div>
 
-          <div className="p-5 sm:p-6 space-y-3">
+          <div className="p-5 sm:p-6 space-y-5">
 
           {selectedEntry.bookings.length === 0 ? (
             <div className="bg-[#c2e8fb]/40 border border-[#2d374a]/18 rounded-[16px] p-5 text-center font-semibold text-[#294156]">
               Ten pies nie ma jeszcze przypisanych wizyt w kalendarzu.
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {selectedEntry.bookings.map((booking) => {
+            visitGroups.map((group) => (
+              <div key={group.key} className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <h4 className="m-0 flex items-center gap-2 text-sm sm:text-base font-extrabold text-[#2d374a]">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${group.dotClass}`}
+                      aria-hidden="true"
+                    />
+                    <span>{group.title}</span>
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#c2e8fb]/55 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a]">
+                      {group.items.length}
+                    </span>
+                  </h4>
+                </div>
+
+                {group.items.length === 0 ? (
+                  <div className="bg-[#f9f9f9]/80 border border-dashed border-[#2d374a]/18 rounded-[14px] px-4 py-3 text-xs sm:text-sm font-semibold text-[#294156]/70">
+                    {group.emptyText}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {group.items.map((booking) => {
                 const draftNote =
                   visitNotesDrafts[booking.id] !== undefined
                     ? visitNotesDrafts[booking.id]
@@ -1574,9 +1969,12 @@ export default function DogsTab({
                       </div>
                     )}
                   </article>
-                )
-              })}
-            </div>
+                    )
+                  })}
+                  </div>
+                )}
+              </div>
+            ))
           )}
           </div>
         </section>
@@ -1600,6 +1998,22 @@ export default function DogsTab({
             savingDog={savingDog}
             onClose={() => setDogModalOpen(false)}
             onSubmit={handleSaveDogModal}
+          />
+        )}
+
+        {tagsModalOpen && selectedEntry.isSaved && (
+          <DogTagsModal
+            dogName={selectedEntry.name}
+            activeTags={selectedEntry.tags || []}
+            customTagInput={customTagInput}
+            setCustomTagInput={setCustomTagInput}
+            savingTags={savingTags}
+            onToggleTag={handleToggleDogTag}
+            onAddCustomTag={handleAddCustomTag}
+            onClose={() => {
+              setTagsModalOpen(false)
+              setCustomTagInput('')
+            }}
           />
         )}
 
@@ -1653,8 +2067,8 @@ export default function DogsTab({
 
         <div className="p-4 sm:p-6 space-y-4">
 
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative flex-1">
             <Search className="w-5 h-5 text-[#294156] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
@@ -1666,7 +2080,7 @@ export default function DogsTab({
           </div>
 
           {availableBreeds.length > 0 && (
-            <div className="relative sm:min-w-[240px]">
+            <div className="relative sm:min-w-[210px]">
               <Filter className="w-4 h-4 text-[#2d374a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 aria-label="Filtruj po rasie"
@@ -1680,6 +2094,25 @@ export default function DogsTab({
                 {availableBreeds.map((b) => (
                   <option key={b.norm} value={b.norm}>
                     {b.label} ({b.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {availableTags.length > 0 && (
+            <div className="relative sm:min-w-[190px]">
+              <Tag className="w-4 h-4 text-[#2d374a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label="Filtruj po tagu"
+                value={selectedTag}
+                onChange={(e) => setSelectedTag(e.target.value)}
+                className="input-brutal !pl-10 !min-h-[46px] cursor-pointer bg-white font-bold"
+              >
+                <option value="">Filtruj po tagu</option>
+                {availableTags.map((t) => (
+                  <option key={t.key} value={t.label}>
+                    {t.label} ({t.count})
                   </option>
                 ))}
               </select>
@@ -1727,7 +2160,7 @@ export default function DogsTab({
           })}
         </div>
 
-        {(selectedBreed || selectedSize || searchQuery) && (
+        {(selectedBreed || selectedTag || selectedSize || searchQuery) && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#294156]">
             <span>
               Wyświetlono: {filteredEntries.length} z {combinedDogEntries.length}
@@ -1737,6 +2170,7 @@ export default function DogsTab({
               onClick={() => {
                 setSearchQuery('')
                 setSelectedBreed('')
+                setSelectedTag('')
                 setSelectedSize('')
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a]/35 text-[#2d374a] cursor-pointer"
@@ -1754,7 +2188,7 @@ export default function DogsTab({
         <div className="bg-white rounded-[22px] hard-shadow-md p-6 text-center space-y-3">
           <Dog className="w-10 h-10 text-[#2d374a] mx-auto opacity-60" />
           <p className="font-bold text-[#294156] m-0">
-            {searchQuery || selectedBreed || selectedSize
+            {searchQuery || selectedBreed || selectedTag || selectedSize
               ? 'Nie znaleziono psa pasującego do wybranych filtrów.'
               : 'Brak kart psów. Dodaj pierwszą kartę ręcznie lub z wizyty.'}
           </p>
@@ -2208,6 +2642,139 @@ function DogFormModal({
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  )
+}
+
+function DogTagsModal({
+  dogName,
+  activeTags,
+  customTagInput,
+  setCustomTagInput,
+  savingTags,
+  onToggleTag,
+  onAddCustomTag,
+  onClose,
+}) {
+  const predefinedSet = new Set(ALL_PREDEFINED_TAGS.map((t) => t.toLowerCase()))
+  const customActiveTags = (activeTags || []).filter(
+    (t) => !predefinedSet.has(String(t).trim().toLowerCase())
+  )
+
+  const isTagActive = (tag) =>
+    (activeTags || []).some((t) => t.toLowerCase() === tag.toLowerCase())
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#2d374a]/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dog-tags-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white w-full sm:max-w-md rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_14px_rgba(45,55,74,0.14)] sm:shadow-[0_8px_24px_rgba(45,55,74,0.18)] max-h-[85vh] overflow-y-auto p-5 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2
+              id="dog-tags-modal-title"
+              className="font-title text-xl text-[#2d374a] leading-tight"
+            >
+              Tagi: {dogName}
+            </h2>
+            <p className="text-xs text-[#294156]/70 m-0 mt-0.5">
+              Kliknij, aby włączyć lub wyłączyć tag
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Zamknij"
+            className="w-9 h-9 rounded-full bg-[#f9f9f9] border border-[#2d374a]/18 flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4 text-[#2d374a]" />
+          </button>
+        </div>
+
+        <div className="space-y-3.5">
+          {DOG_TAG_GROUPS.map((group) => (
+            <div key={group.id} className="space-y-1.5">
+              <div className="text-xs font-bold text-[#294156]/80">{group.label}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {group.tags.map((tag) => {
+                  const active = isTagActive(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      disabled={savingTags}
+                      onClick={() => onToggleTag(tag)}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 ${
+                        active
+                          ? `${getDogTagPillStyle(tag)} ring-1 ring-[#2d374a]/35`
+                          : 'bg-[#f8fafc] hover:bg-[#eef2f6] text-[#294156]/75 border border-[#2d374a]/12'
+                      }`}
+                    >
+                      {active && <Check className="w-3 h-3 shrink-0" />}
+                      <span>{tag}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+
+          {customActiveTags.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold text-[#294156]/80">Własne tagi</div>
+              <div className="flex flex-wrap gap-1.5">
+                {customActiveTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    disabled={savingTags}
+                    onClick={() => onToggleTag(tag)}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 ${getDogTagPillStyle(tag)} ring-1 ring-[#2d374a]/35`}
+                  >
+                    <Check className="w-3 h-3 shrink-0" />
+                    <span>{tag}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={onAddCustomTag} className="pt-1 flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="Wpisz własny tag..."
+              value={customTagInput}
+              onChange={(e) => setCustomTagInput(e.target.value)}
+              className="flex-1 rounded-full border border-[#2d374a]/20 focus:border-[#2d374a]/40 focus:outline-none px-3.5 py-1.5 text-xs bg-white text-[#2d374a]"
+            />
+            <button
+              type="submit"
+              disabled={savingTags || !customTagInput.trim()}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 text-xs font-bold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Dodaj</span>
+            </button>
+          </form>
+        </div>
+
+        <div className="pt-1 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-full bg-[#2d374a] text-white text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            Gotowe
+          </button>
+        </div>
       </div>
     </div>
   )

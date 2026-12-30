@@ -10,8 +10,24 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase'
+import { normalizeGroomingRecipe } from '../constants/dogTags'
 
 const DOGS_COL = 'dogs'
+
+function normalizeDogTags(tags) {
+  if (!Array.isArray(tags)) return []
+  const seen = new Set()
+  const result = []
+  for (const raw of tags) {
+    const clean = typeof raw === 'string' ? raw.trim() : ''
+    if (!clean) continue
+    const key = clean.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(clean)
+  }
+  return result
+}
 
 export const DOG_SIZES = ['S', 'M', 'L', 'XL', 'XXL']
 
@@ -164,6 +180,8 @@ export async function createDog({
   phone = '',
   generalNotes = '',
   lastVisitDate = '',
+  tags = [],
+  groomingRecipe = null,
 }) {
   const trimmedName = (name || '').trim()
   const trimmedPhone = (phone || '').trim()
@@ -177,6 +195,8 @@ export async function createDog({
     normalizedDogName: normalizeDogName(trimmedName),
     lastVisitDate: (lastVisitDate || '').trim(),
     generalNotes: (generalNotes || '').trim(),
+    tags: normalizeDogTags(tags),
+    groomingRecipe: normalizeGroomingRecipe(groomingRecipe),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -219,6 +239,24 @@ export async function updateDogGeneralNotes(dogId, generalNotes) {
   const ref = doc(db, DOGS_COL, dogId)
   await updateDoc(ref, {
     generalNotes: (generalNotes || '').trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateDogTags(dogId, tags) {
+  if (!dogId) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    tags: normalizeDogTags(tags),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateDogGroomingRecipe(dogId, groomingRecipe) {
+  if (!dogId) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    groomingRecipe: normalizeGroomingRecipe(groomingRecipe),
     updatedAt: serverTimestamp(),
   })
 }
