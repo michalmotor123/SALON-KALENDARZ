@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { getFullCloudinaryPhotoUrl } from '../services/cloudinaryService'
 
 const MIN_SCALE = 1
@@ -16,7 +16,22 @@ function getTouchDistance(touches) {
   return Math.hypot(dx, dy)
 }
 
-export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose }) {
+export default function ImageLightbox({
+  src,
+  alt = 'Podgląd zdjęcia',
+  images,
+  initialIndex = 0,
+  onClose,
+}) {
+  const normalizedImages =
+    Array.isArray(images) && images.length > 0
+      ? images
+      : src
+        ? [{ src, alt }]
+        : []
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    Math.min(Math.max(0, initialIndex), Math.max(0, normalizedImages.length - 1))
+  )
   const [scale, setScale] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
@@ -25,12 +40,27 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
   const pinchStartRef = useRef(null)
   const didDragRef = useRef(false)
 
-  const fullUrl = getFullCloudinaryPhotoUrl(src)
+  const hasMultiple = normalizedImages.length > 1
+  const currentItem = normalizedImages[currentIndex] || normalizedImages[0]
+  const activeAlt = currentItem?.alt || alt
+  const fullUrl = getFullCloudinaryPhotoUrl(currentItem?.src || '')
 
   const resetZoom = useCallback(() => {
     setScale(1)
     setPan({ x: 0, y: 0 })
   }, [])
+
+  const goToPrev = useCallback(() => {
+    if (!hasMultiple) return
+    resetZoom()
+    setCurrentIndex((prev) => (prev - 1 + normalizedImages.length) % normalizedImages.length)
+  }, [hasMultiple, normalizedImages.length, resetZoom])
+
+  const goToNext = useCallback(() => {
+    if (!hasMultiple) return
+    resetZoom()
+    setCurrentIndex((prev) => (prev + 1) % normalizedImages.length)
+  }, [hasMultiple, normalizedImages.length, resetZoom])
 
   const zoomIn = useCallback(() => {
     setScale((prev) => clampScale(Number((prev + ZOOM_STEP).toFixed(2))))
@@ -50,6 +80,10 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose?.()
+      } else if (e.key === 'ArrowLeft' && hasMultiple) {
+        goToPrev()
+      } else if (e.key === 'ArrowRight' && hasMultiple) {
+        goToNext()
       } else if (e.key === '+' || e.key === '=') {
         zoomIn()
       } else if (e.key === '-') {
@@ -60,7 +94,7 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, zoomIn, zoomOut, resetZoom])
+  }, [onClose, zoomIn, zoomOut, resetZoom, hasMultiple, goToPrev, goToNext])
 
   const handleWheel = (e) => {
     e.preventDefault()
@@ -169,13 +203,20 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={alt}
+      aria-label={activeAlt}
       className="fixed inset-0 z-[100] bg-[#1a2230]/90 backdrop-blur-sm flex flex-col select-none"
     >
       {/* Górny pasek narzędzi */}
       <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-[#1a2230]/80 border-b border-white/15 z-10">
-        <div className="text-white font-bold text-sm sm:text-base truncate">
-          {alt}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-white font-bold text-sm sm:text-base truncate">
+            {activeAlt}
+          </span>
+          {hasMultiple && (
+            <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-white/90 text-xs font-extrabold shrink-0 tabular-nums">
+              {currentIndex + 1} / {normalizedImages.length}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -240,7 +281,7 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         style={{ touchAction: 'none' }}
-        className={`flex-1 flex items-center justify-center overflow-hidden p-4 ${
+        className={`relative flex-1 flex items-center justify-center overflow-hidden p-4 ${
           scale > 1
             ? isDragging
               ? 'cursor-grabbing'
@@ -248,9 +289,39 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
             : 'cursor-zoom-in'
         }`}
       >
+        {hasMultiple && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                goToPrev()
+              }}
+              aria-label="Poprzednie zdjęcie"
+              title="Poprzednie zdjęcie (←)"
+              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2230]/70 hover:bg-[#1a2230]/95 text-white border border-white/25 shadow-lg cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                goToNext()
+              }}
+              aria-label="Następne zdjęcie"
+              title="Następne zdjęcie (→)"
+              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2230]/70 hover:bg-[#1a2230]/95 text-white border border-white/25 shadow-lg cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          </>
+        )}
+
         <img
           src={fullUrl}
-          alt={alt}
+          alt={activeAlt}
           draggable={false}
           onDoubleClick={handleDoubleClick}
           style={{

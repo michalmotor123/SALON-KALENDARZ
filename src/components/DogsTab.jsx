@@ -13,6 +13,7 @@ import {
   Edit3,
   Filter,
   ImagePlus,
+  Images,
   Loader2,
   MessageSquare,
   Phone,
@@ -20,6 +21,7 @@ import {
   Scissors,
   Search,
   Sparkles,
+  Star,
   StickyNote,
   Trash2,
   User,
@@ -27,12 +29,14 @@ import {
 } from 'lucide-react'
 import {
   DOG_SIZES,
+  addDogGalleryPhotos,
   createDog,
   deleteDog,
   doesBookingBelongToDog,
   inferSizeFromServiceId,
   normalizePhone,
   parseDogNameAndBreed,
+  removeDogGalleryPhoto,
   updateDog,
   updateDogGeneralNotes,
   updateDogPhotoUrl,
@@ -40,6 +44,7 @@ import {
 import {
   getOptimizedDogPhotoUrl,
   uploadDogPhoto,
+  uploadVisitPhoto,
 } from '../services/cloudinaryService'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
@@ -183,6 +188,15 @@ export default function DogsTab({
   const [photoError, setPhotoError] = useState('')
   const [lightboxImage, setLightboxImage] = useState(null)
 
+  const galleryInputRef = useRef(null)
+  const galleryCameraInputRef = useRef(null)
+  const galleryMenuRef = useRef(null)
+  const [galleryMenuOpen, setGalleryMenuOpen] = useState(false)
+  const [uploadingGalleryProgress, setUploadingGalleryProgress] = useState(null)
+  const [deletingGalleryId, setDeletingGalleryId] = useState('')
+  const [settingMainGalleryId, setSettingMainGalleryId] = useState('')
+  const [galleryError, setGalleryError] = useState('')
+
   // Buduj połączoną listę kart: zapisane w `dogs` + wykryte z `bookings` bez karty
   const combinedDogEntries = useMemo(() => {
     const entries = dogs.map((dog) => {
@@ -206,6 +220,7 @@ export default function DogsTab({
         phone: dog.phone || '',
         generalNotes: dog.generalNotes || '',
         photoUrl: dog.photoUrl || '',
+        gallery: Array.isArray(dog.gallery) ? dog.gallery : [],
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
         visitCount: matchedBookings.length,
@@ -236,6 +251,7 @@ export default function DogsTab({
           phone: b.phone || '',
           generalNotes: '',
           photoUrl: '',
+          gallery: [],
           bookings: [],
         })
       }
@@ -282,6 +298,8 @@ export default function DogsTab({
     setConfirmDeleteDogId(null)
     setPhotoError('')
     setPhotoMenuOpen(false)
+    setGalleryError('')
+    setGalleryMenuOpen(false)
     setEditingGeneralNotes(false)
     if (selectedEntry?.key) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
@@ -289,14 +307,20 @@ export default function DogsTab({
   }, [selectedEntry?.key])
 
   useEffect(() => {
-    if (!photoMenuOpen) return
+    if (!photoMenuOpen && !galleryMenuOpen) return
     const handlePointerDown = (e) => {
-      if (photoMenuRef.current && !photoMenuRef.current.contains(e.target)) {
+      if (photoMenuOpen && photoMenuRef.current && !photoMenuRef.current.contains(e.target)) {
         setPhotoMenuOpen(false)
+      }
+      if (galleryMenuOpen && galleryMenuRef.current && !galleryMenuRef.current.contains(e.target)) {
+        setGalleryMenuOpen(false)
       }
     }
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setPhotoMenuOpen(false)
+      if (e.key === 'Escape') {
+        setPhotoMenuOpen(false)
+        setGalleryMenuOpen(false)
+      }
     }
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
@@ -304,7 +328,7 @@ export default function DogsTab({
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [photoMenuOpen])
+  }, [photoMenuOpen, galleryMenuOpen])
 
   useEffect(() => {
     if (selectedEntry) {
@@ -569,6 +593,71 @@ export default function DogsTab({
       setPhotoError(err.message || 'Nie udało się usunąć zdjęcia.')
     } finally {
       setDeletingPhoto(false)
+    }
+  }
+
+  const handleGalleryFileChange = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (files.length === 0 || !selectedEntry?.isSaved) return
+
+    setGalleryError('')
+    const uploadedItems = []
+    let firstError = ''
+
+    try {
+      for (let i = 0; i < files.length; i += 1) {
+        setUploadingGalleryProgress({ current: i + 1, total: files.length })
+        try {
+          const secureUrl = await uploadVisitPhoto(files[i])
+          uploadedItems.push({
+            id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            url: secureUrl,
+            addedAt: new Date().toISOString(),
+          })
+        } catch (err) {
+          if (!firstError) {
+            firstError = err?.message || 'Nie udało się wysłać części zdjęć.'
+          }
+        }
+      }
+
+      if (uploadedItems.length > 0) {
+        await addDogGalleryPhotos(selectedEntry.dog.id, uploadedItems)
+      }
+      if (firstError) {
+        setGalleryError(firstError)
+      }
+    } catch (err) {
+      setGalleryError(err?.message || 'Nie udało się zapisać zdjęć w galerii.')
+    } finally {
+      setUploadingGalleryProgress(null)
+    }
+  }
+
+  const handleDeleteGalleryPhoto = async (item) => {
+    if (!selectedEntry?.isSaved || !item) return
+    setGalleryError('')
+    setDeletingGalleryId(item.id || item.url)
+    try {
+      await removeDogGalleryPhoto(selectedEntry.dog.id, item)
+    } catch (err) {
+      setGalleryError(err?.message || 'Nie udało się usunąć zdjęcia z galerii.')
+    } finally {
+      setDeletingGalleryId('')
+    }
+  }
+
+  const handleSetAsMainPhoto = async (item) => {
+    if (!selectedEntry?.isSaved || !item?.url) return
+    setGalleryError('')
+    setSettingMainGalleryId(item.id || item.url)
+    try {
+      await updateDogPhotoUrl(selectedEntry.dog.id, item.url)
+    } catch (err) {
+      setGalleryError(err?.message || 'Nie udało się ustawić zdjęcia głównego.')
+    } finally {
+      setSettingMainGalleryId('')
     }
   }
 
@@ -1005,6 +1094,226 @@ export default function DogsTab({
           </div>
         </section>
 
+        {/* Galeria zdjęć psa */}
+        {(() => {
+          const galleryItems = [...(selectedEntry.gallery || [])].sort((a, b) =>
+            (b.addedAt || '').localeCompare(a.addedAt || '')
+          )
+          const isUploadingGallery = Boolean(uploadingGalleryProgress)
+          const lightboxImages = galleryItems.map((item, idx) => ({
+            src: item.url,
+            alt: `${selectedEntry.name} — zdjęcie ${idx + 1}`,
+          }))
+
+          return (
+            <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-5 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
+                <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] flex items-center gap-2 m-0">
+                  <Images className="w-5 h-5" />
+                  <span>Galeria ({galleryItems.length})</span>
+                </h3>
+
+                {selectedEntry.isSaved && (
+                  <div ref={galleryMenuRef} className="relative inline-block">
+                    <input
+                      ref={galleryInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleGalleryFileChange}
+                      className="hidden"
+                    />
+                    <input
+                      ref={galleryCameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleGalleryFileChange}
+                      className="hidden"
+                    />
+
+                    <button
+                      type="button"
+                      disabled={isUploadingGallery}
+                      onClick={() => setGalleryMenuOpen((prev) => !prev)}
+                      aria-expanded={galleryMenuOpen}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[38px] rounded-full bg-white/90 hover:bg-[#c2e8fb] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-65"
+                    >
+                      {isUploadingGallery ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                          <span>
+                            Wysyłanie {uploadingGalleryProgress.current}/{uploadingGalleryProgress.total}...
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                          <span>Dodaj zdjęcia</span>
+                        </>
+                      )}
+                    </button>
+
+                    {galleryMenuOpen && !isUploadingGallery && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-full mt-2 z-30 min-w-[185px] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_4px_12px_rgba(45,55,74,0.16)] p-1.5 flex flex-col gap-1"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setGalleryMenuOpen(false)
+                            galleryInputRef.current?.click()
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#c2e8fb] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                        >
+                          <ImagePlus className="w-4 h-4 shrink-0" />
+                          <span>Z galerii (wiele)</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setGalleryMenuOpen(false)
+                            galleryCameraInputRef.current?.click()
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#f3e206] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                        >
+                          <Camera className="w-4 h-4 shrink-0" />
+                          <span>Zrób zdjęcie</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-3">
+                {galleryError && (
+                  <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{galleryError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGalleryError('')}
+                      className="p-0.5 cursor-pointer"
+                      aria-label="Zamknij komunikat błędu galerii"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {!selectedEntry.isSaved ? (
+                  <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-3 text-xs sm:text-sm font-medium text-[#294156]/70 flex items-center gap-2">
+                    <Images className="w-4 h-4 shrink-0 opacity-60" />
+                    <span>
+                      Kliknij „Zapisz jako kartę psa”, aby odblokować galerię zdjęć psa.
+                    </span>
+                  </div>
+                ) : galleryItems.length === 0 ? (
+                  <div className="bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 rounded-[16px] p-5 text-center space-y-2.5">
+                    <p className="text-sm font-semibold text-[#294156]/80 m-0">
+                      Ten pies nie ma jeszcze zdjęć w galerii.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isUploadingGallery}
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      <ImagePlus className="w-4 h-4 shrink-0" />
+                      <span>Dodaj pierwsze zdjęcie</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {galleryItems.map((item, idx) => {
+                      const itemKey = item.id || item.url || idx
+                      const isMainPhoto = selectedEntry.photoUrl === item.url
+                      const isDeleting = deletingGalleryId === (item.id || item.url)
+                      const isSettingMain = settingMainGalleryId === (item.id || item.url)
+
+                      return (
+                        <div
+                          key={itemKey}
+                          className="relative group rounded-[16px] overflow-hidden border border-[#2d374a]/18 bg-[#f9f9f9] aspect-square shadow-[0_3px_10px_rgba(45,55,74,0.12)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxImage({
+                                images: lightboxImages,
+                                initialIndex: idx,
+                              })
+                            }
+                            aria-label={`Powiększ zdjęcie ${idx + 1}: ${selectedEntry.name}`}
+                            className="w-full h-full p-0 border-0 bg-transparent block cursor-pointer"
+                          >
+                            <img
+                              src={getOptimizedDogPhotoUrl(
+                                item.url,
+                                'c_fill,w_480,h_480,q_auto,f_auto'
+                              )}
+                              alt={`${selectedEntry.name} — zdjęcie ${idx + 1}`}
+                              loading="lazy"
+                              className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-200"
+                            />
+                          </button>
+
+                          {isMainPhoto && (
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm pointer-events-none">
+                              Główne
+                            </span>
+                          )}
+
+                          <div className="absolute top-2 right-2 flex items-center gap-1">
+                            {!isMainPhoto && (
+                              <button
+                                type="button"
+                                disabled={isSettingMain || isDeleting}
+                                onClick={() => handleSetAsMainPhoto(item)}
+                                title="Ustaw jako zdjęcie główne"
+                                aria-label="Ustaw jako zdjęcie główne"
+                                className="w-8 h-8 rounded-full bg-white/90 hover:bg-[#f3e206] border border-[#2d374a]/20 shadow-sm flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                              >
+                                {isSettingMain ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Star className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={isDeleting || isSettingMain}
+                              onClick={() => handleDeleteGalleryPhoto(item)}
+                              title="Usuń zdjęcie z galerii"
+                              aria-label="Usuń zdjęcie z galerii"
+                              className="w-8 h-8 rounded-full bg-white/90 hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/20 shadow-sm flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )
+        })()}
+
         {/* Chronologiczna historia wizyt (od najnowszej do najstarszej) */}
         <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-5 bg-[#b0ddd3]/55 border-b border-[#2d374a]/15">
@@ -1180,6 +1489,8 @@ export default function DogsTab({
           <ImageLightbox
             src={lightboxImage.src}
             alt={lightboxImage.alt}
+            images={lightboxImage.images}
+            initialIndex={lightboxImage.initialIndex}
             onClose={() => setLightboxImage(null)}
           />
         )}
@@ -1427,6 +1738,13 @@ export default function DogsTab({
                           {entry.lastVisitDate ? entry.lastVisitDate : 'brak'}
                         </span>
                       </span>
+
+                      {entry.gallery?.length > 0 && (
+                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#294156]">
+                          <Images className="w-4 h-4 text-[#2d374a] shrink-0" />
+                          <span>{entry.gallery.length}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 

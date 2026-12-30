@@ -1,5 +1,7 @@
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -226,6 +228,33 @@ export async function updateDogPhotoUrl(dogId, photoUrl) {
   const ref = doc(db, DOGS_COL, dogId)
   await updateDoc(ref, {
     photoUrl: (photoUrl || '').trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function addDogGalleryPhotos(dogId, items) {
+  if (!dogId || !Array.isArray(items) || items.length === 0) return
+  const validItems = items
+    .filter((item) => item && typeof item.url === 'string' && item.url.trim())
+    .map((item) => ({
+      id: item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      url: item.url.trim(),
+      addedAt: item.addedAt || new Date().toISOString(),
+    }))
+  if (validItems.length === 0) return
+
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    gallery: arrayUnion(...validItems),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function removeDogGalleryPhoto(dogId, item) {
+  if (!dogId || !item) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    gallery: arrayRemove(item),
     updatedAt: serverTimestamp(),
   })
 }
