@@ -15,8 +15,9 @@ import {
   Scissors,
   Sparkles,
   TrendingUp,
+  Wallet,
 } from 'lucide-react'
-import { SERVICES } from '../constants/services'
+import { SERVICES, formatPrice, getBookingPrice } from '../constants/services'
 import { normalizeBreedText } from '../data/dogBreeds'
 import {
   doesBookingBelongToDog,
@@ -322,12 +323,14 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       const dogInfo = resolveBookingDog(b, dogs)
       const sizeCategory = getBookingSizeCategory(b)
       const durationMinutes = getBookingDuration(b)
+      const price = getBookingPrice(b)
       const normBreed = normalizeBreedText(dogInfo.breed)
       return {
         ...b,
         _dogInfo: dogInfo,
         _sizeCategory: sizeCategory,
         _durationMinutes: durationMinutes,
+        _price: price,
         _normBreed: normBreed,
       }
     })
@@ -368,11 +371,12 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
   const stats = useMemo(() => {
     const totalVisits = filteredBookings.length
     let totalMinutes = 0
+    let totalRevenue = 0
     const uniqueDogKeys = new Set()
     const workingDaysSet = new Set()
 
     const sizeMap = new Map(
-      SIZE_BUCKETS.map((s) => [s.id, { ...s, count: 0, minutes: 0 }])
+      SIZE_BUCKETS.map((s) => [s.id, { ...s, count: 0, minutes: 0, revenue: 0 }])
     )
     const breedMap = new Map()
     const weekdayCounts = Array(7).fill(0)
@@ -388,7 +392,9 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
 
     filteredBookings.forEach((b) => {
       const dur = b._durationMinutes
+      const price = b._price
       totalMinutes += dur
+      totalRevenue += price
       uniqueDogKeys.add(b._dogInfo.key)
       if (b.date) workingDaysSet.add(b.date)
 
@@ -397,6 +403,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       if (sizeEntry) {
         sizeEntry.count += 1
         sizeEntry.minutes += dur
+        sizeEntry.revenue += price
       }
 
       // Rasa psa
@@ -439,12 +446,14 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           ownerName: b._dogInfo.ownerName,
           count: 0,
           totalMinutes: 0,
+          totalRevenue: 0,
           lastVisitDate: b.date || '',
         })
       }
       const client = loyalMap.get(dogKey)
       client.count += 1
       client.totalMinutes += dur
+      client.totalRevenue += price
       if (b.date && (!client.lastVisitDate || b.date > client.lastVisitDate)) {
         client.lastVisitDate = b.date
       }
@@ -453,6 +462,8 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
     const workingDaysCount = workingDaysSet.size
     const avgVisitsPerDay =
       workingDaysCount > 0 ? (totalVisits / workingDaysCount).toFixed(1) : '0.0'
+    const avgRevenuePerVisit =
+      totalVisits > 0 ? Math.round(totalRevenue / totalVisits) : 0
 
     const sizeStats = Array.from(sizeMap.values())
     const maxSizeMinutes = Math.max(1, ...sizeStats.map((s) => s.minutes))
@@ -486,6 +497,8 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
     return {
       totalVisits,
       totalMinutes,
+      totalRevenue,
+      avgRevenuePerVisit,
       uniqueDogsCount: uniqueDogKeys.size,
       workingDaysCount,
       avgVisitsPerDay,
@@ -648,7 +661,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       {/* Główne kafelki KPI */}
       <section
         aria-label="Podsumowanie KPI"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
       >
         <div className="bg-[#c2e8fb] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -719,6 +732,25 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
             </p>
           </div>
         </div>
+
+        <div className="col-span-2 sm:col-span-1 bg-[#d8f3dc] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
+              Przychód
+            </span>
+            <Wallet className="w-4 h-4 text-[#2d374a] shrink-0" />
+          </div>
+          <div>
+            <div className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+              {formatPrice(stats.totalRevenue)}
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#294156]/80 mt-1">
+              {stats.totalVisits > 0
+                ? `śr. ${formatPrice(stats.avgRevenuePerVisit)} / wizyta`
+                : 'brak wizyt'}
+            </p>
+          </div>
+        </div>
       </section>
 
       {stats.totalVisits === 0 ? (
@@ -766,8 +798,11 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                         {item.label}
                       </span>
                       <span className="font-semibold text-[#294156] tabular-nums">
-                        {item.count} wiz. · {formatDurationHm(item.minutes)} (
-                        <strong className="text-[#2d374a]">{timePct}%</strong>)
+                        {item.count} wiz. · {formatDurationHm(item.minutes)} ·{' '}
+                        <strong className="text-[#2d374a]">
+                          {formatPrice(item.revenue)}
+                        </strong>{' '}
+                        ({timePct}%)
                       </span>
                     </div>
                     <div className="h-3.5 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/30 overflow-hidden">
@@ -1049,7 +1084,10 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                         {client.count} {client.count === 1 ? 'wizyta' : client.count < 5 ? 'wizyty' : 'wizyt'}
                       </div>
                       <div className="text-[11px] font-semibold text-[#294156]/70 tabular-nums">
-                        {formatDurationHm(client.totalMinutes)}
+                        {formatDurationHm(client.totalMinutes)} ·{' '}
+                        <span className="font-bold text-[#2d374a]">
+                          {formatPrice(client.totalRevenue)}
+                        </span>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#2d374a]/60" />

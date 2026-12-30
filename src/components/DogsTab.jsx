@@ -43,6 +43,7 @@ import {
 } from '../services/cloudinaryService'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
+import { formatPrice, getBookingPrice } from '../constants/services'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
 import BreedAutocomplete from './BreedAutocomplete'
 import ImageLightbox from './ImageLightbox'
@@ -207,6 +208,7 @@ export default function DogsTab({
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
         visitCount: matchedBookings.length,
+        totalPrice: matchedBookings.reduce((sum, b) => sum + getBookingPrice(b), 0),
       }
     })
 
@@ -253,6 +255,7 @@ export default function DogsTab({
         ...entry,
         lastVisitDate: entry.bookings[0]?.date || null,
         visitCount: entry.bookings.length,
+        totalPrice: entry.bookings.reduce((sum, b) => sum + getBookingPrice(b), 0),
       }
     })
 
@@ -576,6 +579,7 @@ export default function DogsTab({
     const visitSummary = selectedEntry.bookings.reduce(
       (acc, b) => {
         acc.total += 1
+        acc.totalPrice += getBookingPrice(b)
         if (b.date < todayStr) {
           acc.completed += 1
         } else if (b.date > todayStr) {
@@ -590,7 +594,7 @@ export default function DogsTab({
         }
         return acc
       },
-      { total: 0, completed: 0, upcoming: 0 }
+      { total: 0, completed: 0, upcoming: 0, totalPrice: 0 }
     )
 
     const toggleVisitExpanded = (bookingId) => {
@@ -992,6 +996,11 @@ export default function DogsTab({
               <span>Zaplanowane:</span>
               <span className="font-extrabold text-[#2d374a]">{visitSummary.upcoming}</span>
             </div>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+              <span>Suma cen:</span>
+              <span className="font-extrabold text-[#2d374a]">{formatPrice(visitSummary.totalPrice)}</span>
+            </div>
           </div>
         </section>
 
@@ -1041,6 +1050,7 @@ export default function DogsTab({
                 )
                 const shortDate = formatShortDate(booking.date)
                 const year = booking.date ? booking.date.slice(0, 4) : ''
+                const bookingPrice = getBookingPrice(booking)
 
                 return (
                   <article
@@ -1077,6 +1087,12 @@ export default function DogsTab({
                               {booking.endTime ? ` – ${booking.endTime}` : ''}
                             </span>
                           </span>
+
+                          {bookingPrice > 0 && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                              {formatPrice(bookingPrice)}
+                            </span>
+                          )}
 
                           {hasNote && (
                             <span
@@ -1360,6 +1376,11 @@ export default function DogsTab({
                       <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
                         {formatVisitCount(entry.visitCount)}
                       </span>
+                      {entry.totalPrice > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                          {formatPrice(entry.totalPrice)}
+                        </span>
+                      )}
                       {entry.isSaved && (
                         <DeleteDogIconButton
                           dogId={entry.dog.id}
