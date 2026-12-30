@@ -19,6 +19,7 @@ import ActualDurationControl, {
   ActualDurationBadge,
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
+import { formatPrice, getBookingPrice } from '../constants/services'
 import { updateBookingVisitDetails } from '../services/bookingService'
 import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
 import {
@@ -231,16 +232,18 @@ export default function TodayTab({
 
   const daySummary = useMemo(() => {
     if (todayBookings.length === 0) {
-      return { count: 0, start: '—', end: '—' }
+      return { count: 0, start: '—', end: '—', revenue: 0 }
     }
     const first = todayBookings[0]
     const last = todayBookings[todayBookings.length - 1]
     const start = first.startTime || first.time || '—'
     const end = last.endTime || minutesToTime(getBookingEndMin(last))
+    const revenue = todayBookings.reduce((sum, b) => sum + getBookingPrice(b), 0)
     return {
       count: todayBookings.length,
       start,
       end,
+      revenue,
     }
   }, [todayBookings])
 
@@ -428,8 +431,8 @@ export default function TodayTab({
           </h1>
         </div>
 
-        {/* 3 minimalistyczne kafelki podsumowania dnia */}
-        <div className="p-4 sm:p-5 grid grid-cols-3 gap-2.5 sm:gap-3 bg-white">
+        {/* Minimalistyczne kafelki podsumowania dnia */}
+        <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-white">
           <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
             <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
               Liczba wizyt dziś
@@ -454,6 +457,15 @@ export default function TodayTab({
             </p>
             <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
               {daySummary.end}
+            </p>
+          </div>
+
+          <div className="rounded-[16px] bg-[#d8f3dc]/65 border border-[#2d374a]/18 p-3 text-center">
+            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/80 m-0">
+              Zarobek dziś
+            </p>
+            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+              {formatPrice(daySummary.revenue)}
             </p>
           </div>
         </div>
