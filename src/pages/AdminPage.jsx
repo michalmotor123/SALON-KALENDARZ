@@ -84,22 +84,20 @@ function DogThumbnail({ photoUrl, alt, onZoom }) {
   if (!photoUrl) return null
   const label = alt || 'Zdjęcie psa'
   return (
-    <div className="flex justify-center">
-      <button
-        type="button"
-        onClick={() => onZoom?.({ src: photoUrl, alt: label })}
-        aria-label={`Powiększ zdjęcie: ${label}`}
-        title="Kliknij, aby powiększyć"
-        className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
-      >
-        <img
-          src={getOptimizedDogPhotoUrl(photoUrl)}
-          alt={label}
-          loading="lazy"
-          className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-white"
-        />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() => onZoom?.({ src: photoUrl, alt: label })}
+      aria-label={`Powiększ zdjęcie: ${label}`}
+      title="Kliknij, aby powiększyć"
+      className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
+    >
+      <img
+        src={getOptimizedDogPhotoUrl(photoUrl)}
+        alt={label}
+        loading="lazy"
+        className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-white"
+      />
+    </button>
   )
 }
 
@@ -1841,77 +1839,81 @@ export default function AdminPage() {
                     key={booking.id}
                     className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
                   >
-                    {/* Góra karty: przedział godzinowy, źródło, usługa */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
-                          <Clock className="w-4 h-4" />
-                          <span>
-                            {booking.startTime || booking.time}
-                            {booking.endTime ? ` – ${booking.endTime}` : ''}
-                          </span>
-                        </span>
+                    {/* Góra karty: przedział godzinowy, źródło, usługa + dane psa i miniaturka w prawym górnym rogu */}
+                    <div className="flex items-start justify-between gap-3 sm:gap-4">
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                              <Clock className="w-4 h-4" />
+                              <span>
+                                {booking.startTime || booking.time}
+                                {booking.endTime ? ` – ${booking.endTime}` : ''}
+                              </span>
+                            </span>
 
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
-                        >
-                          {source}
-                        </span>
-                      </div>
-
-                      {booking.serviceName && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                          <Scissors className="w-3.5 h-3.5 shrink-0" />
-                          <span>{booking.serviceName}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <DogThumbnail
-                      photoUrl={matchedDog?.photoUrl}
-                      alt={booking.dogName || matchedDog?.name}
-                      onZoom={setLightboxImage}
-                    />
-
-                    {/* Dane psa i kontakt */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 font-bold text-base">
-                          <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <span>
-                            {booking.dogName}
-                            {booking.breed ? ` (${booking.breed})` : ''}
-                          </span>
-                        </div>
-
-                        {matchedDog?.generalNotes?.trim() && (
-                          <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
-                            <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
-                            <span className="whitespace-pre-line break-words">
-                              {matchedDog.generalNotes.trim()}
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
+                            >
+                              {source}
                             </span>
                           </div>
-                        )}
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
-                        {booking.ownerName && (
-                          <div className="flex items-center gap-2">
-                            <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                            <span>{booking.ownerName}</span>
+                          {booking.serviceName && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                              <Scissors className="w-3.5 h-3.5 shrink-0" />
+                              <span>{booking.serviceName}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Dane psa i kontakt */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 font-bold text-base">
+                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              <span>
+                                {booking.dogName}
+                                {booking.breed ? ` (${booking.breed})` : ''}
+                              </span>
+                            </div>
+
+                            {matchedDog?.generalNotes?.trim() && (
+                              <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
+                                <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
+                                <span className="whitespace-pre-line break-words">
+                                  {matchedDog.generalNotes.trim()}
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        )}
 
-                        <div className="flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <a
-                            href={`tel:${booking.phone}`}
-                            className="underline text-[#2d374a] hover:opacity-80"
-                          >
-                            {booking.phone}
-                          </a>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
+                            {booking.ownerName && (
+                              <div className="flex items-center gap-2">
+                                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <span>{booking.ownerName}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2">
+                              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              <a
+                                href={`tel:${booking.phone}`}
+                                className="underline text-[#2d374a] hover:opacity-80"
+                              >
+                                {booking.phone}
+                              </a>
+                            </div>
+                          </div>
                         </div>
                       </div>
+
+                      <DogThumbnail
+                        photoUrl={matchedDog?.photoUrl}
+                        alt={booking.dogName || matchedDog?.name}
+                        onZoom={setLightboxImage}
+                      />
                     </div>
 
                     {/* Notatka */}
@@ -2494,63 +2496,67 @@ export default function AdminPage() {
                       <div key={booking.id} className="space-y-3">
                         {gapElement}
                         <article className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3">
-                          {/* Góra karty: przedział godzinowy, rozmiar, źródło */}
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
-                                <Clock className="w-4 h-4" />
-                                <span>
-                                  {range.startStr} – {range.endStr}
-                                </span>
-                              </span>
+                          {/* Góra karty: przedział godzinowy, rozmiar, źródło + dane psa i miniaturka w prawym górnym rogu */}
+                          <div className="flex items-start justify-between gap-3 sm:gap-4">
+                            <div className="min-w-0 flex-1 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                                    <Clock className="w-4 h-4" />
+                                    <span>
+                                      {range.startStr} – {range.endStr}
+                                    </span>
+                                  </span>
 
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
-                              >
-                                {source}
-                              </span>
-                            </div>
-
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                              <Scissors className="w-3.5 h-3.5 shrink-0" />
-                              <span>Rozmiar: {sizeShort}</span>
-                            </span>
-                          </div>
-
-                          <DogThumbnail
-                            photoUrl={matchedDog?.photoUrl}
-                            alt={booking.dogName || matchedDog?.name}
-                            onZoom={setLightboxImage}
-                          />
-
-                          {/* Pies, rasa, właściciel, klikalny telefon */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
-                            <div className="flex items-center gap-2 font-bold text-base">
-                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                              <span>
-                                {booking.dogName}
-                                {booking.breed ? ` (${booking.breed})` : ''}
-                              </span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base">
-                              {booking.ownerName && (
-                                <div className="flex items-center gap-2">
-                                  <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                  <span>{booking.ownerName}</span>
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
+                                  >
+                                    {source}
+                                  </span>
                                 </div>
-                              )}
 
-                              <div className="flex items-center gap-2">
-                                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                <a
-                                  href={`tel:${booking.phone}`}
-                                  className="underline text-[#2d374a] hover:opacity-80"
-                                >
-                                  {booking.phone}
-                                </a>
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                                  <Scissors className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Rozmiar: {sizeShort}</span>
+                                </span>
+                              </div>
+
+                              {/* Pies, rasa, właściciel, klikalny telefon */}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
+                                <div className="flex items-center gap-2 font-bold text-base">
+                                  <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                  <span>
+                                    {booking.dogName}
+                                    {booking.breed ? ` (${booking.breed})` : ''}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base">
+                                  {booking.ownerName && (
+                                    <div className="flex items-center gap-2">
+                                      <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                      <span>{booking.ownerName}</span>
+                                    </div>
+                                  )}
+
+                                  <div className="flex items-center gap-2">
+                                    <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                    <a
+                                      href={`tel:${booking.phone}`}
+                                      className="underline text-[#2d374a] hover:opacity-80"
+                                    >
+                                      {booking.phone}
+                                    </a>
+                                  </div>
+                                </div>
                               </div>
                             </div>
+
+                            <DogThumbnail
+                              photoUrl={matchedDog?.photoUrl}
+                              alt={booking.dogName || matchedDog?.name}
+                              onZoom={setLightboxImage}
+                            />
                           </div>
 
                           {/* Notatka */}
