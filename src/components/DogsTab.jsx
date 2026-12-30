@@ -702,11 +702,10 @@ export default function DogsTab({
                 </div>
 
                 <p className="text-sm sm:text-base font-bold text-[#294156] m-0">
-                  Rasa:{' '}
                   {selectedEntry.breed ? (
                     selectedEntry.breed
                   ) : (
-                    <span className="opacity-55 font-semibold">niepodana</span>
+                    <span className="opacity-55 font-semibold">Brak rasy</span>
                   )}
                 </p>
               </div>
