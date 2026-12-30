@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Scissors,
   Sparkles,
+  Timer,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
@@ -27,6 +28,11 @@ import {
 } from '../services/dogService'
 import { getTodayDateStr } from '../utils/slots'
 import DatePicker from './DatePicker'
+import {
+  formatDurationDiff,
+  getDiffBadgeClasses,
+  getDiffTextClasses,
+} from './ActualDurationControl'
 
 const SIZE_FILTER_OPTIONS = [
   { id: 'all', label: 'Wszystkie' },
@@ -323,6 +329,9 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       const dogInfo = resolveBookingDog(b, dogs)
       const sizeCategory = getBookingSizeCategory(b)
       const durationMinutes = getBookingDuration(b)
+      const actualRaw = Number(b.actualDurationMinutes)
+      const actualDurationMinutes =
+        Number.isFinite(actualRaw) && actualRaw > 0 ? Math.round(actualRaw) : null
       const price = getBookingPrice(b)
       const normBreed = normalizeBreedText(dogInfo.breed)
       return {
@@ -330,6 +339,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
         _dogInfo: dogInfo,
         _sizeCategory: sizeCategory,
         _durationMinutes: durationMinutes,
+        _actualDurationMinutes: actualDurationMinutes,
         _price: price,
         _normBreed: normBreed,
       }
@@ -389,6 +399,18 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       fleasTicks: 0,
     }
     const loyalMap = new Map()
+
+    // Plan vs Realny czas (wyłącznie wizyty z uzupełnionym actualDurationMinutes)
+    let measuredCount = 0
+    let measuredPlannedSum = 0
+    let measuredActualSum = 0
+    const measuredSizeMap = new Map(
+      SIZE_BUCKETS.map((s) => [
+        s.id,
+        { ...s, count: 0, sumPlanned: 0, sumActual: 0 },
+      ])
+    )
+    const measuredBreedMap = new Map()
 
     filteredBookings.forEach((b) => {
       const dur = b._durationMinutes
@@ -457,6 +479,37 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       if (b.date && (!client.lastVisitDate || b.date > client.lastVisitDate)) {
         client.lastVisitDate = b.date
       }
+
+      // Plan vs Realny czas
+      if (b._actualDurationMinutes !== null) {
+        const act = b._actualDurationMinutes
+        measuredCount += 1
+        measuredPlannedSum += dur
+        measuredActualSum += act
+
+        const mSize = measuredSizeMap.get(b._sizeCategory)
+        if (mSize) {
+          mSize.count += 1
+          mSize.sumPlanned += dur
+          mSize.sumActual += act
+        }
+
+        if (b._normBreed && b._dogInfo.breed) {
+          if (!measuredBreedMap.has(b._normBreed)) {
+            measuredBreedMap.set(b._normBreed, {
+              norm: b._normBreed,
+              label: b._dogInfo.breed,
+              count: 0,
+              sumPlanned: 0,
+              sumActual: 0,
+            })
+          }
+          const mb = measuredBreedMap.get(b._normBreed)
+          mb.count += 1
+          mb.sumPlanned += dur
+          mb.sumActual += act
+        }
+      }
     })
 
     const workingDaysCount = workingDaysSet.size
@@ -494,6 +547,41 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       })
       .slice(0, 10)
 
+    const planVsActualSizes = Array.from(measuredSizeMap.values()).map((row) => {
+      const avgPlanned = row.count > 0 ? Math.round(row.sumPlanned / row.count) : 0
+      const avgActual = row.count > 0 ? Math.round(row.sumActual / row.count) : 0
+      const avgDiff =
+        row.count > 0 ? Math.round((row.sumActual - row.sumPlanned) / row.count) : 0
+      return { ...row, avgPlanned, avgActual, avgDiff }
+    })
+
+    const planVsActualBreeds = Array.from(measuredBreedMap.values())
+      .map((row) => ({
+        ...row,
+        avgPlanned: Math.round(row.sumPlanned / row.count),
+        avgActual: Math.round(row.sumActual / row.count),
+        avgDiff: Math.round((row.sumActual - row.sumPlanned) / row.count),
+      }))
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count
+        return a.label.localeCompare(b.label, 'pl', { sensitivity: 'base' })
+      })
+      .slice(0, 10)
+
+    const planVsActual = {
+      measuredCount,
+      avgDiffMinutes:
+        measuredCount > 0
+          ? Math.round((measuredActualSum - measuredPlannedSum) / measuredCount)
+          : 0,
+      avgPlannedMinutes:
+        measuredCount > 0 ? Math.round(measuredPlannedSum / measuredCount) : 0,
+      avgActualMinutes:
+        measuredCount > 0 ? Math.round(measuredActualSum / measuredCount) : 0,
+      sizes: planVsActualSizes,
+      breeds: planVsActualBreeds,
+    }
+
     return {
       totalVisits,
       totalMinutes,
@@ -511,6 +599,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       sourceStats,
       charCounts,
       topClients,
+      planVsActual,
     }
   }, [filteredBookings])
 
@@ -1042,7 +1131,227 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
             </section>
           </div>
 
-          {/* 5. Top najwierniejszych klientów (Wg liczby wizyt) */}
+          {/* 5. Plan vs Realny czas */}
+          <section className="lg:col-span-2 bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#b0ddd3]/55 border-b border-[#2d374a]/15">
+              <div className="flex items-center gap-2">
+                <Timer className="w-5 h-5 text-[#2d374a]" />
+                <h3 className="font-title text-lg sm:text-xl text-[#2d374a]">
+                  Plan vs Realny czas
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-[#294156]/80">
+                Tylko wizyty z wpisanym realnym czasem ({stats.planVsActual.measuredCount} z{' '}
+                {stats.totalVisits})
+              </span>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-4">
+              {/* Mały kafelek KPI: Średnia różnica czasu + liczba zmierzonych wizyt */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-[#f9f9f9] rounded-[14px] border border-[#2d374a]/18 p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-[#294156]/75">
+                      Średnia różnica czasu
+                    </div>
+                    <div
+                      className={`font-title text-2xl leading-tight mt-0.5 tabular-nums ${
+                        stats.planVsActual.measuredCount > 0
+                          ? getDiffTextClasses(stats.planVsActual.avgDiffMinutes)
+                          : 'text-[#2d374a]/50'
+                      }`}
+                    >
+                      {stats.planVsActual.measuredCount > 0
+                        ? formatDurationDiff(stats.planVsActual.avgDiffMinutes)
+                        : '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#294156]/75">
+                      na wizytę względem planu
+                    </div>
+                  </div>
+                  <Clock className="w-5 h-5 text-[#2d374a]/70 shrink-0" />
+                </div>
+
+                <div className="bg-[#f9f9f9] rounded-[14px] border border-[#2d374a]/18 p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-[#294156]/75">
+                      Zmierzone wizyty
+                    </div>
+                    <div className="font-title text-2xl text-[#2d374a] leading-tight mt-0.5 tabular-nums">
+                      {stats.planVsActual.measuredCount}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#294156]/75">
+                      {stats.totalVisits > 0
+                        ? `${formatPercent(stats.planVsActual.measuredCount, stats.totalVisits)} z wybranych wizyt`
+                        : 'brak wizyt'}
+                    </div>
+                  </div>
+                  <Timer className="w-5 h-5 text-[#2d374a]/70 shrink-0" />
+                </div>
+
+                <div className="bg-[#f9f9f9] rounded-[14px] border border-[#2d374a]/18 p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-[#294156]/75">
+                      Średnio plan / realnie
+                    </div>
+                    <div className="font-title text-xl text-[#2d374a] leading-tight mt-0.5 tabular-nums">
+                      {stats.planVsActual.measuredCount > 0
+                        ? `${formatDurationHm(stats.planVsActual.avgPlannedMinutes)} / ${formatDurationHm(stats.planVsActual.avgActualMinutes)}`
+                        : '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#294156]/75">
+                      średni czas trwania wizyty
+                    </div>
+                  </div>
+                  <Scissors className="w-5 h-5 text-[#2d374a]/70 shrink-0" />
+                </div>
+              </div>
+
+              {stats.planVsActual.measuredCount === 0 ? (
+                <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/70 p-4 text-center text-xs sm:text-sm font-semibold text-[#294156]/80">
+                  Brak zmierzonych wizyt dla wybranych filtrów. Uzupełnij „Realny czas
+                  pielęgnacji” w Kalendarzu (widok Dzień / edycja wizyty) lub w Historii
+                  wizyt w Karcie psa.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Tabela wg wielkości / usługi */}
+                  <div className="border border-[#2d374a]/15 rounded-[14px] overflow-hidden bg-[#f9f9f9]/50">
+                    <div className="px-3.5 py-2.5 bg-[#c2e8fb]/40 border-b border-[#2d374a]/12 text-xs font-extrabold uppercase tracking-wide text-[#2d374a]">
+                      Wg wielkości / usługi
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-[#2d374a]/12 text-[11px] font-extrabold uppercase text-[#294156]/75 bg-white/70">
+                            <th className="py-2 px-3">Rozmiar</th>
+                            <th className="py-2 px-2 text-right">Śr. plan</th>
+                            <th className="py-2 px-2 text-right">Śr. realnie</th>
+                            <th className="py-2 px-2 text-right">Różnica</th>
+                            <th className="py-2 px-3 text-right">Podpowiedź</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#2d374a]/10">
+                          {stats.planVsActual.sizes.map((row) => (
+                            <tr key={row.id} className="bg-white/60">
+                              <td className="py-2 px-3 font-bold text-[#2d374a] whitespace-nowrap">
+                                {row.shortLabel}
+                                {row.count > 0 && (
+                                  <span className="ml-1 text-[11px] font-semibold text-[#294156]/65">
+                                    ({row.count})
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#294156]">
+                                {row.count > 0 ? formatDurationHm(row.avgPlanned) : '—'}
+                              </td>
+                              <td className="py-2 px-2 text-right tabular-nums font-bold text-[#2d374a]">
+                                {row.count > 0 ? formatDurationHm(row.avgActual) : '—'}
+                              </td>
+                              <td className="py-2 px-2 text-right tabular-nums">
+                                {row.count > 0 ? (
+                                  <span
+                                    className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${getDiffBadgeClasses(row.avgDiff)}`}
+                                  >
+                                    {formatDurationDiff(row.avgDiff)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[#294156]/45">—</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-right whitespace-nowrap">
+                                {row.count > 0 && row.avgDiff <= -15 ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-[11px] font-extrabold text-emerald-800">
+                                    Możesz skrócić
+                                  </span>
+                                ) : row.count > 0 && row.avgDiff >= 15 ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[11px] font-extrabold text-rose-800">
+                                    Warto wydłużyć
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-[#294156]/55">
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Tabela TOP ras */}
+                  <div className="border border-[#2d374a]/15 rounded-[14px] overflow-hidden bg-[#f9f9f9]/50">
+                    <div className="px-3.5 py-2.5 bg-[#e6c6db]/40 border-b border-[#2d374a]/12 text-xs font-extrabold uppercase tracking-wide text-[#2d374a]">
+                      TOP ras (zmierzone)
+                    </div>
+                    {stats.planVsActual.breeds.length === 0 ? (
+                      <div className="p-4 text-xs font-semibold text-[#294156]/70 text-center">
+                        Brak wizyt z uzupełnioną rasą wśród zmierzonych wizyt.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                          <thead>
+                            <tr className="border-b border-[#2d374a]/12 text-[11px] font-extrabold uppercase text-[#294156]/75 bg-white/70">
+                              <th className="py-2 px-3">Rasa</th>
+                              <th className="py-2 px-2 text-right">Śr. plan</th>
+                              <th className="py-2 px-2 text-right">Śr. realnie</th>
+                              <th className="py-2 px-2 text-right">Różnica</th>
+                              <th className="py-2 px-3 text-right">Podpowiedź</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#2d374a]/10">
+                            {stats.planVsActual.breeds.map((row) => (
+                              <tr key={row.norm} className="bg-white/60">
+                                <td className="py-2 px-3 font-bold text-[#2d374a] max-w-[150px] truncate">
+                                  <span title={row.label}>{row.label}</span>
+                                  <span className="ml-1 text-[11px] font-semibold text-[#294156]/65">
+                                    ({row.count})
+                                  </span>
+                                </td>
+                                <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#294156]">
+                                  {formatDurationHm(row.avgPlanned)}
+                                </td>
+                                <td className="py-2 px-2 text-right tabular-nums font-bold text-[#2d374a]">
+                                  {formatDurationHm(row.avgActual)}
+                                </td>
+                                <td className="py-2 px-2 text-right tabular-nums">
+                                  <span
+                                    className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${getDiffBadgeClasses(row.avgDiff)}`}
+                                  >
+                                    {formatDurationDiff(row.avgDiff)}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-right whitespace-nowrap">
+                                  {row.avgDiff <= -15 ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-[11px] font-extrabold text-emerald-800">
+                                      Możesz skrócić
+                                    </span>
+                                  ) : row.avgDiff >= 15 ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[11px] font-extrabold text-rose-800">
+                                      Warto wydłużyć
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] font-semibold text-[#294156]/55">
+                                      —
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* 6. Top najwierniejszych klientów (Wg liczby wizyt) */}
           <section className="lg:col-span-2 bg-white rounded-[20px] hard-shadow-md overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
               <div className="flex items-center gap-2">

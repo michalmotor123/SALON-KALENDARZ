@@ -61,6 +61,10 @@ import { updateBookingVisitDetails } from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
 import { formatPrice, getBookingPrice } from '../constants/services'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
+import ActualDurationControl, {
+  ActualDurationBadge,
+  getPlannedBookingMinutes,
+} from './ActualDurationControl'
 import BreedAutocomplete from './BreedAutocomplete'
 import ImageLightbox from './ImageLightbox'
 import PhoneActionLink from './PhoneActionLink'
@@ -1863,6 +1867,11 @@ export default function DogsTab({
                             </span>
                           )}
 
+                          <ActualDurationBadge
+                            plannedMinutes={getPlannedBookingMinutes(booking)}
+                            actualMinutes={booking.actualDurationMinutes}
+                          />
+
                           {hasNote && (
                             <span
                               title="Wizyta zawiera notatkę"
@@ -1953,6 +1962,21 @@ export default function DogsTab({
                             </div>
                           </div>
                         )}
+
+                        {/* Realny czas pielęgnacji (zapis na żywo do Firestore) */}
+                        <ActualDurationControl
+                          mode="inline"
+                          idPrefix={`history-actual-${booking.id}`}
+                          bookingDate={booking.date}
+                          startTime={booking.startTime || booking.time}
+                          plannedMinutes={getPlannedBookingMinutes(booking)}
+                          actualMinutes={booking.actualDurationMinutes}
+                          onSave={(val) =>
+                            updateBookingVisitDetails(booking.id, {
+                              actualDurationMinutes: val,
+                            })
+                          }
+                        />
 
                         {/* Notatka z wizyty (zapis na żywo do Firestore) */}
                         <VisitCharacteristicsForm

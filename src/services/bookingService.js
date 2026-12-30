@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   orderBy,
@@ -204,6 +205,7 @@ export async function updateAdminBooking(
     startTime,
     endTime,
     durationMinutes,
+    actualDurationMinutes,
     price = 0,
     ownerName = '',
     dogName,
@@ -241,12 +243,22 @@ export async function updateAdminBooking(
   if (typeof visitNotes === 'string') {
     payload.visitNotes = visitNotes.trim()
   }
+  if (actualDurationMinutes !== undefined) {
+    if (actualDurationMinutes === null || actualDurationMinutes === '') {
+      payload.actualDurationMinutes = deleteField()
+    } else {
+      const parsed = Math.round(Number(actualDurationMinutes))
+      if (Number.isFinite(parsed) && parsed > 0) {
+        payload.actualDurationMinutes = parsed
+      }
+    }
+  }
   await updateDoc(ref, payload)
 }
 
 export async function updateBookingVisitDetails(
   bookingId,
-  { visitNotes, dogId }
+  { visitNotes, dogId, actualDurationMinutes }
 ) {
   const ref = doc(db, BOOKINGS_COL, bookingId)
   const payload = {
@@ -257,6 +269,16 @@ export async function updateBookingVisitDetails(
   }
   if (dogId) {
     payload.dogId = dogId
+  }
+  if (actualDurationMinutes !== undefined) {
+    if (actualDurationMinutes === null || actualDurationMinutes === '') {
+      payload.actualDurationMinutes = deleteField()
+    } else {
+      const parsed = Math.round(Number(actualDurationMinutes))
+      if (Number.isFinite(parsed) && parsed > 0) {
+        payload.actualDurationMinutes = parsed
+      }
+    }
   }
   await updateDoc(ref, payload)
 }

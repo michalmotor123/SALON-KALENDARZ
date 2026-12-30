@@ -24,6 +24,7 @@ import {
   Scissors,
   Sparkles,
   StickyNote,
+  Timer,
   Trash2,
   User,
   X,
@@ -33,6 +34,11 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { auth } from '../firebase'
+import {
+  ActualDurationBadge,
+  default as ActualDurationControl,
+  getPlannedBookingMinutes,
+} from '../components/ActualDurationControl'
 import { SERVICES, formatPrice, getBookingPrice } from '../constants/services'
 import {
   createAdminBooking,
@@ -695,6 +701,9 @@ export default function AdminPage() {
   const [formSource, setFormSource] = useState('Telefon')
   const [formNotes, setFormNotes] = useState('')
   const [formVisitNotes, setFormVisitNotes] = useState('')
+  const [formActualDurationMinutes, setFormActualDurationMinutes] = useState('')
+  const [expandedActualDurationBookingId, setExpandedActualDurationBookingId] =
+    useState(null)
   const [showModalNotes, setShowModalNotes] = useState(false)
   const [formDogId, setFormDogId] = useState('')
   const [activeSuggestionField, setActiveSuggestionField] = useState(null)
@@ -1070,6 +1079,7 @@ export default function AdminPage() {
     setFormSource('Telefon')
     setFormNotes('')
     setFormVisitNotes('')
+    setFormActualDurationMinutes('')
     setShowModalNotes(false)
     setFormDogId('')
     setActiveSuggestionField(null)
@@ -1099,6 +1109,11 @@ export default function AdminPage() {
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
     setFormVisitNotes(booking.visitNotes || '')
+    setFormActualDurationMinutes(
+      Number(booking.actualDurationMinutes) > 0
+        ? Math.round(Number(booking.actualDurationMinutes))
+        : ''
+    )
     setShowModalNotes(
       Boolean((booking.notes || '').trim() || (booking.visitNotes || '').trim())
     )
@@ -1429,7 +1444,13 @@ export default function AdminPage() {
       }
 
       if (editingBookingId) {
-        await updateAdminBooking(editingBookingId, payload)
+        await updateAdminBooking(editingBookingId, {
+          ...payload,
+          actualDurationMinutes:
+            formActualDurationMinutes === ''
+              ? null
+              : Number(formActualDurationMinutes),
+        })
       } else {
         await createAdminBooking(payload)
       }
@@ -1503,6 +1524,11 @@ export default function AdminPage() {
                   <span>{serviceLabel}</span>
                 </span>
               )}
+
+              <ActualDurationBadge
+                plannedMinutes={getPlannedBookingMinutes(booking)}
+                actualMinutes={booking.actualDurationMinutes}
+              />
             </div>
 
             {/* Dane psa i kontakt */}
@@ -1653,6 +1679,23 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* Kompaktowa sekcja: Realny czas pielęgnacji (rozwijana z paska akcji) */}
+        {expandedActualDurationBookingId === booking.id && (
+          <ActualDurationControl
+            mode="inline"
+            idPrefix={`day-${booking.id}`}
+            bookingDate={booking.date}
+            startTime={booking.startTime || booking.time}
+            plannedMinutes={getPlannedBookingMinutes(booking)}
+            actualMinutes={booking.actualDurationMinutes}
+            onSave={(val) =>
+              updateBookingVisitDetails(booking.id, {
+                actualDurationMinutes: val,
+              })
+            }
+          />
+        )}
+
         {/* Dół karty: drugorzędne źródło zapisu + kompaktowe akcje */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#2d374a]/10">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#294156]/70">
@@ -1747,6 +1790,25 @@ export default function AdminPage() {
                     </div>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedActualDurationBookingId((prev) =>
+                      prev === booking.id ? null : booking.id
+                    )
+                  }
+                  aria-expanded={expandedActualDurationBookingId === booking.id}
+                  title="Wpisz realny czas pielęgnacji"
+                  className={`inline-flex items-center gap-1 px-2.5 h-9 rounded-[10px] border text-xs font-extrabold cursor-pointer transition-colors ${
+                    expandedActualDurationBookingId === booking.id
+                      ? 'bg-[#c2e8fb] border-[#2d374a]/35 text-[#2d374a]'
+                      : 'bg-white hover:bg-[#c2e8fb]/55 border-[#2d374a]/15 hover:border-[#2d374a]/35 text-[#2d374a]'
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Realny czas</span>
+                </button>
 
                 <button
                   type="button"
@@ -3071,6 +3133,24 @@ export default function AdminPage() {
                       ))}
                       <span className="text-[#294156]/80"> — możesz zapisać mimo to.</span>
                     </div>
+                  </div>
+                )}
+
+                {editingBookingId && (
+                  <div className="mt-2.5">
+                    <ActualDurationControl
+                      mode="form"
+                      idPrefix="modal-actual-duration"
+                      bookingDate={formDate}
+                      startTime={formStartTime}
+                      plannedMinutes={Math.max(
+                        1,
+                        timeToMinutes(formEndTime) - timeToMinutes(formStartTime) ||
+                          150
+                      )}
+                      value={formActualDurationMinutes}
+                      onChange={setFormActualDurationMinutes}
+                    />
                   </div>
                 )}
               </section>
