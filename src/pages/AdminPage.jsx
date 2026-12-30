@@ -58,6 +58,10 @@ import {
   updateDogLastVisitDate,
 } from '../services/dogService'
 import {
+  getCalendarVisibleDogTags,
+  getDogTagPillStyle,
+} from '../constants/dogTags'
+import {
   getOptimizedDogPhotoUrl,
   uploadVisitPhoto,
 } from '../services/cloudinaryService'
@@ -1456,6 +1460,7 @@ export default function AdminPage() {
     const isDeleting = deletingId === booking.id
     const source = booking.source || 'Online'
     const matchedDog = findMatchingDog(dogs, booking)
+    const calendarTags = getCalendarVisibleDogTags(matchedDog?.tags)
     const isCreatingDog = creatingDogFromBookingId === booking.id
     const bookingPrice = getBookingPrice(booking)
     const serviceLabel = getBookingServiceShortLabel(booking)
@@ -1510,6 +1515,19 @@ export default function AdminPage() {
                     {booking.breed ? ` (${booking.breed})` : ''}
                   </span>
                 </div>
+
+                {calendarTags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pl-6">
+                    {calendarTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold leading-tight ${getDogTagPillStyle(tag)}`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {matchedDog?.generalNotes?.trim() && (
                   <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
@@ -2466,6 +2484,10 @@ export default function AdminPage() {
                                 const dogMeta = [booking.breed, sizeShort]
                                   .filter(Boolean)
                                   .join(' / ')
+                                const matchedDog = findMatchingDog(dogs, booking)
+                                const calendarTags = getCalendarVisibleDogTags(
+                                  matchedDog?.tags
+                                )
 
                                 return (
                                   <button
@@ -2489,6 +2511,18 @@ export default function AdminPage() {
                                     <div className="text-xs font-extrabold text-[#2d374a] leading-snug truncate mt-0.5">
                                       {booking.dogName}
                                     </div>
+                                    {calendarTags.length > 0 && (
+                                      <div className="flex flex-wrap gap-0.5 mt-0.5">
+                                        {calendarTags.map((tag) => (
+                                          <span
+                                            key={tag}
+                                            className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] font-bold leading-tight truncate max-w-full ${getDogTagPillStyle(tag)}`}
+                                          >
+                                            {tag}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
                                     {dogMeta && (
                                       <div className="text-[11px] font-semibold text-[#294156] leading-tight truncate">
                                         {dogMeta}
