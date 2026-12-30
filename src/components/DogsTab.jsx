@@ -174,6 +174,8 @@ export default function DogsTab({
   // Zdjęcie profilowe psa (Cloudinary)
   const photoGalleryInputRef = useRef(null)
   const photoCameraInputRef = useRef(null)
+  const photoMenuRef = useRef(null)
+  const [photoMenuOpen, setPhotoMenuOpen] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [photoError, setPhotoError] = useState('')
@@ -275,11 +277,30 @@ export default function DogsTab({
     setExpandedVisitsById({})
     setConfirmDeleteDogId(null)
     setPhotoError('')
+    setPhotoMenuOpen(false)
     setEditingGeneralNotes(false)
     if (selectedEntry?.key) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     }
   }, [selectedEntry?.key])
+
+  useEffect(() => {
+    if (!photoMenuOpen) return
+    const handlePointerDown = (e) => {
+      if (photoMenuRef.current && !photoMenuRef.current.contains(e.target)) {
+        setPhotoMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setPhotoMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [photoMenuOpen])
 
   useEffect(() => {
     if (selectedEntry) {
@@ -813,33 +834,8 @@ export default function DogsTab({
 
             {/* Zdjęcie profilowe psa + wgrywanie / usuwanie */}
             <div className="flex flex-wrap items-center gap-3.5 shrink-0">
-              {selectedEntry.photoUrl ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightboxImage({
-                      src: selectedEntry.photoUrl,
-                      alt: selectedEntry.name,
-                    })
-                  }
-                  aria-label={`Powiększ zdjęcie: ${selectedEntry.name}`}
-                  title="Kliknij, aby powiększyć"
-                  className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
-                >
-                  <img
-                    src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
-                    alt={selectedEntry.name}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
-                  />
-                </button>
-              ) : (
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/35 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0">
-                  <Dog className="w-9 h-9" />
-                </div>
-              )}
-
-              {selectedEntry.isSaved ? (
-                <div className="flex flex-col gap-2">
+              {selectedEntry.isSaved && (
+                <>
                   <input
                     ref={photoGalleryInputRef}
                     type="file"
@@ -855,19 +851,88 @@ export default function DogsTab({
                     onChange={handlePhotoFileChange}
                     className="hidden"
                   />
+                </>
+              )}
 
-                  {uploadingPhoto ? (
-                    <div className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#f3e206]/80 border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                      <span>Wysyłanie zdjęcia...</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
+              {selectedEntry.photoUrl ? (
+                <div className="relative inline-block shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxImage({
+                        src: selectedEntry.photoUrl,
+                        alt: selectedEntry.name,
+                      })
+                    }
+                    aria-label={`Powiększ zdjęcie: ${selectedEntry.name}`}
+                    title="Kliknij, aby powiększyć"
+                    className="p-0 border-0 bg-transparent rounded-full cursor-pointer group block"
+                  >
+                    <img
+                      src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
+                      alt={selectedEntry.name}
+                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
+                    />
+                  </button>
+
+                  {selectedEntry.isSaved && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto || deletingPhoto}
+                      onClick={handleDeletePhoto}
+                      aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
+                      title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
+                      className="absolute -bottom-1 -right-1 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[1.5px_1.5px_0_#2d374a] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {deletingPhoto ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              ) : selectedEntry.isSaved ? (
+                <div ref={photoMenuRef} className="relative inline-block shrink-0">
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => setPhotoMenuOpen((prev) => !prev)}
+                    aria-label="Dodaj zdjęcie"
+                    aria-expanded={photoMenuOpen}
+                    title="Dodaj zdjęcie"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/45 hover:border-[#2d374a] bg-[#f9f9f9] hover:bg-[#c2e8fb]/30 flex flex-col items-center justify-center gap-0.5 text-[#2d374a]/70 hover:text-[#2d374a] transition-colors cursor-pointer disabled:opacity-70"
+                  >
+                    {uploadingPhoto ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin text-[#2d374a]" />
+                        <span className="text-[10px] font-extrabold leading-tight">
+                          Wysyłanie...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-6 h-6 stroke-[2.5]" />
+                        <span className="text-[10px] font-extrabold leading-tight text-center px-1">
+                          Dodaj zdjęcie
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {photoMenuOpen && !uploadingPhoto && (
+                    <div
+                      role="menu"
+                      className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 min-w-[175px] bg-white border-2 border-[#2d374a] rounded-[16px] shadow-[3px_3px_0_#2d374a] p-1.5 flex flex-col gap-1"
+                    >
                       <button
                         type="button"
-                        disabled={deletingPhoto}
-                        onClick={() => photoGalleryInputRef.current?.click()}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer disabled:opacity-60"
+                        role="menuitem"
+                        onClick={() => {
+                          setPhotoMenuOpen(false)
+                          photoGalleryInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#c2e8fb] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
                       >
                         <ImagePlus className="w-4 h-4 shrink-0" />
                         <span>Z galerii</span>
@@ -875,32 +940,28 @@ export default function DogsTab({
 
                       <button
                         type="button"
-                        disabled={deletingPhoto}
-                        onClick={() => photoCameraInputRef.current?.click()}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer disabled:opacity-60"
+                        role="menuitem"
+                        onClick={() => {
+                          setPhotoMenuOpen(false)
+                          photoCameraInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#f3e206] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
                       >
                         <Camera className="w-4 h-4 shrink-0" />
                         <span>Zrób zdjęcie</span>
                       </button>
                     </div>
                   )}
-
-                  {selectedEntry.photoUrl && (
-                    <button
-                      type="button"
-                      disabled={uploadingPhoto || deletingPhoto}
-                      onClick={handleDeletePhoto}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer transition-colors disabled:opacity-60 self-start"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>{deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}</span>
-                    </button>
-                  )}
                 </div>
               ) : (
-                <span className="text-xs font-semibold text-[#294156]/80 max-w-[160px]">
-                  Zapisz kartę psa, aby dodać zdjęcie.
-                </span>
+                <>
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/35 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0">
+                    <Dog className="w-9 h-9" />
+                  </div>
+                  <span className="text-xs font-semibold text-[#294156]/80 max-w-[160px]">
+                    Zapisz kartę psa, aby dodać zdjęcie.
+                  </span>
+                </>
               )}
             </div>
           </div>
