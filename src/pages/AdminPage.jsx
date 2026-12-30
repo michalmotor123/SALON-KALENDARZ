@@ -453,6 +453,26 @@ function getServiceShortLabel(service) {
   return match ? match[0] : service.badge
 }
 
+function getBookingServiceShortLabel(booking) {
+  const byId = booking.serviceId
+    ? SERVICES.find((s) => s.id === booking.serviceId)
+    : null
+  const byName =
+    !byId && booking.serviceName
+      ? SERVICES.find((s) => s.name === booking.serviceName)
+      : null
+  const matched = byId || byName
+  if (matched) {
+    return getServiceShortLabel(matched)
+  }
+  const raw = (booking.serviceName || '').trim()
+  if (!raw) return ''
+  if (/trymowanie/i.test(raw)) return 'Trymowanie'
+  const sizeMatch = raw.match(/Rozmiar\s+(XXL|XL|S|M|L)\b/i)
+  if (sizeMatch) return `Rozmiar ${sizeMatch[1].toUpperCase()}`
+  return raw
+}
+
 function findServiceForBooking(booking) {
   if (booking.serviceId) {
     const byId = SERVICES.find((s) => s.id === booking.serviceId)
@@ -2583,50 +2603,40 @@ export default function AdminPage() {
                 const isConfirming = confirmDeleteId === booking.id
                 const isDeleting = deletingId === booking.id
                 const source = booking.source || 'Online'
-                const sourceStyle =
-                  SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
                 const matchedDog = findMatchingDog(dogs, booking)
                 const isCreatingDog = creatingDogFromBookingId === booking.id
                 const bookingPrice = getBookingPrice(booking)
+                const serviceLabel = getBookingServiceShortLabel(booking)
 
                 return (
                   <article
                     key={booking.id}
                     className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
                   >
-                    {/* Góra karty: przedział godzinowy, źródło, usługa + dane psa i miniaturka w prawym górnym rogu */}
+                    {/* Góra karty: godzina, cena, krótka etykieta usługi + miniaturka i ikona karty psa */}
                     <div className="flex items-start justify-between gap-3 sm:gap-4">
-                      <div className="min-w-0 flex-1 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
-                              <Clock className="w-4 h-4" />
-                              <span>
-                                {booking.startTime || booking.time}
-                                {booking.endTime ? ` – ${booking.endTime}` : ''}
-                              </span>
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                            <Clock className="w-4 h-4" />
+                            <span>
+                              {booking.startTime || booking.time}
+                              {booking.endTime ? ` – ${booking.endTime}` : ''}
                             </span>
+                          </span>
 
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
-                            >
-                              {source}
+                          {bookingPrice > 0 && (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a] tabular-nums">
+                              {formatPrice(bookingPrice)}
                             </span>
-                          </div>
+                          )}
 
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {booking.serviceName && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                                <Scissors className="w-3.5 h-3.5 shrink-0" />
-                                <span>{booking.serviceName}</span>
-                              </span>
-                            )}
-                            {bookingPrice > 0 && (
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
-                                {formatPrice(bookingPrice)}
-                              </span>
-                            )}
-                          </div>
+                          {serviceLabel && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/25 text-xs font-bold text-[#294156]">
+                              <Scissors className="w-3.5 h-3.5 shrink-0 text-[#294156]/70" />
+                              <span>{serviceLabel}</span>
+                            </span>
+                          )}
                         </div>
 
                         {/* Dane psa i kontakt */}
@@ -2671,11 +2681,46 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <DogThumbnail
-                        photoUrl={matchedDog?.photoUrl}
-                        alt={booking.dogName || matchedDog?.name}
-                        onZoom={setLightboxImage}
-                      />
+                      <div className="flex items-start gap-2 shrink-0">
+                        <DogThumbnail
+                          photoUrl={matchedDog?.photoUrl}
+                          alt={booking.dogName || matchedDog?.name}
+                          onZoom={setLightboxImage}
+                        />
+
+                        {matchedDog ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigateAdminTab('dogs', `dog:${matchedDog.id}`)
+                            }}
+                            title={`Karta psa: ${matchedDog.name}`}
+                            aria-label={`Karta psa: ${matchedDog.name}`}
+                            className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/35 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
+                          >
+                            <BookOpen className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isCreatingDog}
+                            onClick={() => handleCreateDogFromBooking(booking)}
+                            title={
+                              isCreatingDog
+                                ? 'Tworzenie karty psa...'
+                                : 'Utwórz kartę psa'
+                            }
+                            aria-label={
+                              isCreatingDog
+                                ? 'Tworzenie karty psa...'
+                                : 'Utwórz kartę psa'
+                            }
+                            className="w-9 h-9 rounded-full bg-[#fef9d7] hover:bg-[#f3e206] border border-[#2d374a]/35 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0 disabled:opacity-60"
+                          >
+                            <Sparkles className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Notatka */}
@@ -2697,76 +2742,58 @@ export default function AdminPage() {
                       </div>
                     )}
 
-                    {/* Powiązanie z kartą psa */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <div>
-                        {matchedDog ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigateAdminTab('dogs', `dog:${matchedDog.id}`)
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#b0ddd3] hover:bg-[#9ed3c7] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <BookOpen className="w-3.5 h-3.5" />
-                            <span>Karta psa: {matchedDog.name}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isCreatingDog}
-                            onClick={() => handleCreateDogFromBooking(booking)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>
-                              {isCreatingDog
-                                ? 'Tworzenie karty...'
-                                : '+ Utwórz kartę psa'}
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                    {/* Dół karty: drugorzędne źródło zapisu + kompaktowe akcje */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#2d374a]/10">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#294156]/70">
+                        <span className="text-[#294156]/55 font-medium">
+                          Źródło:
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#2d374a]/5 border border-[#2d374a]/15 text-[#294156]">
+                          {source}
+                        </span>
+                      </span>
 
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                      {isConfirming ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleDeleteBooking(booking.id)}
-                            className="px-4 py-2 min-h-[44px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer"
-                          >
-                            {isDeleting ? 'Usuwanie...' : 'Potwierdź usunięcie'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-3 py-2 min-h-[44px] rounded-[8px] bg-white border-2 border-[#2d374a] font-bold text-sm cursor-pointer"
-                          >
-                            Anuluj
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(booking)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                            <span>Edytuj</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(booking.id)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            <span>Usuń</span>
-                          </button>
-                        </>
-                      )}
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() => handleDeleteBooking(booking.id)}
+                              className="px-3 py-1.5 min-h-[36px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs cursor-pointer"
+                            >
+                              {isDeleting ? 'Usuwanie...' : 'Potwierdź'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2.5 py-1.5 min-h-[36px] rounded-[8px] bg-white border border-[#2d374a]/30 hover:border-[#2d374a] font-bold text-xs text-[#2d374a] cursor-pointer"
+                            >
+                              Anuluj
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(booking)}
+                              title="Edytuj wizytę"
+                              aria-label="Edytuj wizytę"
+                              className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#c2e8fb] border border-[#2d374a]/30 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(booking.id)}
+                              title="Usuń wizytę"
+                              aria-label="Usuń wizytę"
+                              className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#fee2e2] hover:text-[#b91c1c] border border-[#2d374a]/30 hover:border-[#ed254f] flex items-center justify-center text-[#2d374a]/75 cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </article>
