@@ -15,6 +15,7 @@ import {
   Scissors,
   StickyNote,
   Sun,
+  User,
 } from 'lucide-react'
 import {
   ActualDurationBadge,
@@ -26,6 +27,7 @@ import {
   formatPrice,
   formatPriceDiff,
   getBookingPrice,
+  getBookingServiceShortLabel,
   getPriceDiffBadgeClasses,
 } from '../constants/services'
 import { updateBookingVisitDetails } from '../services/bookingService'
@@ -551,6 +553,8 @@ export default function TodayTab({
               const cleanPhone = getCleanTelPhone(booking.phone)
               const dogKey = getDogCardKey(booking, matchedDog)
               const startTime = booking.startTime || booking.time || ''
+              const bookingPrice = getBookingPrice(booking)
+              const serviceLabel = getBookingServiceShortLabel(booking)
               const hasRecipe = hasAnyGroomingRecipeValue(matchedDog?.groomingRecipe)
               const savedVisitNote = booking.visitNote || booking.visitNotes || ''
               const suggestedPrice = getSuggestedBookingPrice(
@@ -597,107 +601,153 @@ export default function TodayTab({
                       isCompleted ? 'hover:bg-emerald-50/80' : 'hover:bg-[#f3f5f8]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${
-                          isCompleted
-                            ? 'bg-emerald-100/70 border-emerald-400/50 text-[#2d374a]/65 line-through'
-                            : 'bg-[#f3e206] border-[#2d374a]/18 text-[#2d374a]'
-                        }`}
-                      >
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{startTime}</span>
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onOpenDogCard?.(dogKey)
-                        }}
-                        title={`Karta psa: ${displayName}`}
-                        aria-label={`Karta psa: ${displayName}`}
-                        className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/18 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
-                      >
-                        <BookOpen className="w-4 h-4" />
-                      </button>
-
-                      <div className="min-w-0 flex items-center gap-2">
-                        {statusLamp && (
+                    <div className="flex items-start justify-between gap-3 sm:gap-4">
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        {/* Góra karty: godzina, cena, krótka etykieta usługi */}
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusLamp.colorClass}`}
-                            title={statusLamp.title}
-                          />
-                        )}
-                        <span
-                          className={`font-bold text-sm sm:text-base truncate ${
-                            isCompleted ? 'text-[#2d374a]/75' : 'text-[#2d374a]'
-                          }`}
-                        >
-                          {displayName}
-                        </span>
-                        {displayBreed && (
-                          <span className="text-xs sm:text-sm font-semibold text-[#294156]/75 truncate">
-                            ({displayBreed})
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${
+                              isCompleted
+                                ? 'bg-emerald-100/70 border-emerald-400/50 text-[#2d374a]/65 line-through'
+                                : 'bg-[#f3e206] border-[#2d374a]/18 text-[#2d374a]'
+                            }`}
+                          >
+                            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            <span>
+                              {startTime}
+                              {booking.endTime ? ` – ${booking.endTime}` : ''}
+                            </span>
                           </span>
-                        )}
+
+                          {bookingPrice > 0 && (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] tabular-nums">
+                              {formatPrice(bookingPrice)}
+                            </span>
+                          )}
+
+                          {serviceLabel && (
+                            <span
+                              title={booking.serviceName || serviceLabel}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a]"
+                            >
+                              <Scissors className="w-3.5 h-3.5 shrink-0 text-[#294156]/70" />
+                              <span>{serviceLabel}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Dane psa i kontakt (układ jak w kalendarzu) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              {statusLamp && (
+                                <span
+                                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusLamp.colorClass}`}
+                                  title={statusLamp.title}
+                                />
+                              )}
+                              <span
+                                className={
+                                  isCompleted ? 'text-[#2d374a]/75' : 'text-[#2d374a]'
+                                }
+                              >
+                                {displayName}
+                                {displayBreed ? ` (${displayBreed})` : ''}
+                              </span>
+                            </div>
+
+                            {allTags.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1 pl-6">
+                                {allTags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold leading-tight ${getDogTagPillStyle(tag)}`}
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-sm sm:text-base self-start">
+                            {booking.ownerName && (
+                              <div className="flex items-center gap-2">
+                                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <span>{booking.ownerName}</span>
+                              </div>
+                            )}
+
+                            {booking.phone && (
+                              <div className="flex items-center gap-2">
+                                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <a
+                                  href={`tel:${cleanPhone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="underline decoration-[#2d374a]/35 hover:decoration-[#2d374a] text-[#294156]"
+                                >
+                                  {booking.phone}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
 
-                      {allTags.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1">
-                          {allTags.map((tag) => (
-                            <span
-                              key={tag}
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold leading-tight ${getDogTagPillStyle(tag)}`}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                      {/* Miniaturka, ikona karty psa + strzałka akordeonu */}
+                      <div className="flex items-start gap-1.5 sm:gap-2 shrink-0">
+                        {matchedDog?.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onZoomImage?.({
+                                src: matchedDog.photoUrl,
+                                alt: displayName,
+                              })
+                            }}
+                            aria-label={`Powiększ zdjęcie: ${displayName}`}
+                            title="Kliknij, aby powiększyć"
+                            className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
+                          >
+                            <img
+                              src={getOptimizedDogPhotoUrl(
+                                matchedDog.photoUrl,
+                                'c_fill,w_160,h_160,q_auto,f_auto',
+                                matchedDog.photoCrop
+                              )}
+                              alt={displayName}
+                              loading="lazy"
+                              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white ${
+                                isCompleted ? 'opacity-80' : ''
+                              }`}
+                            />
+                          </button>
+                        )}
 
-                    {/* Większa miniaturka po prawej + strzałka */}
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {matchedDog?.photoUrl && (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
-                            onZoomImage?.({
-                              src: matchedDog.photoUrl,
-                              alt: displayName,
-                            })
+                            onOpenDogCard?.(dogKey)
                           }}
-                          aria-label={`Powiększ zdjęcie: ${displayName}`}
-                          title="Kliknij, aby powiększyć"
-                          className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
+                          title={`Karta psa: ${displayName}`}
+                          aria-label={`Karta psa: ${displayName}`}
+                          className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/18 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
                         >
-                          <img
-                            src={getOptimizedDogPhotoUrl(
-                              matchedDog.photoUrl,
-                              'c_fill,w_160,h_160,q_auto,f_auto',
-                              matchedDog.photoCrop
-                            )}
-                            alt={displayName}
-                            loading="lazy"
-                            className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white ${
-                              isCompleted ? 'opacity-80' : ''
-                            }`}
-                          />
+                          <BookOpen className="w-4 h-4" />
                         </button>
-                      )}
 
-                      <span
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-[#294156] transition-transform duration-300 ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                      >
-                        <ChevronDown className="w-4 h-4" />
-                      </span>
+                        <span
+                          className={`w-8 h-9 rounded-full flex items-center justify-center text-[#294156] transition-transform duration-300 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                        >
+                          <ChevronDown className="w-4 h-4" />
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <button

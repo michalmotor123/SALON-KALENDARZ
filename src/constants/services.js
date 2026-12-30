@@ -137,3 +137,26 @@ export function getPriceDiffBadgeClasses(diffAmount) {
   }
   return 'bg-slate-100 text-slate-700 border-slate-300'
 }
+
+export function getBookingServiceShortLabel(booking) {
+  if (!booking) return ''
+  const byId = booking.serviceId
+    ? SERVICES.find((s) => s.id === booking.serviceId)
+    : null
+  const byName =
+    !byId && booking.serviceName
+      ? SERVICES.find((s) => s.name === booking.serviceName)
+      : null
+  const matched = byId || byName
+  if (matched) {
+    if (matched.id === 'trimming') return 'Trymowanie'
+    const match = matched.badge.match(/Rozmiar\s+([A-Z]+)/i)
+    return match ? match[1].toUpperCase() : matched.badge
+  }
+  const raw = (booking.serviceName || '').trim()
+  if (!raw) return ''
+  if (/trymowanie/i.test(raw)) return 'Trymowanie'
+  const sizeMatch = raw.match(/Rozmiar\s+(XXL|XL|S|M|L)\b/i)
+  if (sizeMatch) return sizeMatch[1].toUpperCase()
+  return raw
+}
