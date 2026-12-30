@@ -1499,36 +1499,37 @@ export default function AdminPage() {
         />
       ) : (
         <>
-          {/* Pasek przełącznika widoków + nawigacja dat */}
-          <section className="bg-white rounded-[24px] hard-shadow-lg p-3 sm:p-4 space-y-3">
-            <div
-              role="tablist"
-              aria-label="Widok kalendarza"
-              className="grid grid-cols-3 gap-1.5 bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[14px] p-1"
-            >
-              {CALENDAR_VIEWS.map((view) => {
-                const isActive = calendarView === view.id
-                return (
-                  <button
-                    key={view.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => handleChangeCalendarView(view.id)}
-                    className={`min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
-                      isActive
-                        ? 'bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                        : 'border-2 border-transparent text-[#294156] hover:bg-white/80'
-                    }`}
-                  >
-                    {view.label}
-                  </button>
-                )
-              })}
-            </div>
+          {/* Jeden wspólny prostokąt: nawigacja widoków/dat + kalendarz */}
+          <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+            {/* Pasek przełącznika widoków + nawigacja dat */}
+            <div className="p-3.5 sm:p-5 pb-3 sm:pb-4 border-b-2 border-[#2d374a]/10 space-y-3">
+              <div
+                role="tablist"
+                aria-label="Widok kalendarza"
+                className="grid grid-cols-3 gap-1.5 bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[14px] p-1"
+              >
+                {CALENDAR_VIEWS.map((view) => {
+                  const isActive = calendarView === view.id
+                  return (
+                    <button
+                      key={view.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleChangeCalendarView(view.id)}
+                      className={`min-h-[38px] sm:min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
+                        isActive
+                          ? 'bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+                          : 'border-2 border-transparent text-[#294156] hover:bg-white/80'
+                      }`}
+                    >
+                      {view.label}
+                    </button>
+                  )
+                })}
+              </div>
 
-            {calendarView === 'day' ? (
-              <div className="space-y-2.5">
+              {calendarView === 'day' ? (
                 <div
                   ref={dayStripRef}
                   className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1 px-0.5 scroll-smooth"
@@ -1587,48 +1588,45 @@ export default function AdminPage() {
                     )
                   })}
                 </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrevRange}
-                  aria-label={
-                    calendarView === 'month'
-                      ? 'Poprzedni miesiąc'
-                      : 'Poprzedni tydzień'
-                  }
-                  className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
-                >
-                  <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
-                </button>
+              ) : (
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={handlePrevRange}
+                    aria-label={
+                      calendarView === 'month'
+                        ? 'Poprzedni miesiąc'
+                        : 'Poprzedni tydzień'
+                    }
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
+                  </button>
 
-                <div className="text-center min-w-0 flex-1 px-1">
-                  <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
-                    {calendarView === 'month' ? monthTitle : weekTitle}
-                  </h2>
+                  <div className="text-center min-w-0 flex-1 px-1">
+                    <h2 className="font-title text-lg sm:text-2xl text-[#2d374a] capitalize leading-tight">
+                      {calendarView === 'month' ? monthTitle : weekTitle}
+                    </h2>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleNextRange}
+                    aria-label={
+                      calendarView === 'month'
+                        ? 'Następny miesiąc'
+                        : 'Następny tydzień'
+                    }
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                  >
+                    <ChevronRight className="w-5 h-5 text-[#2d374a]" />
+                  </button>
                 </div>
+              )}
+            </div>
 
-                <button
-                  type="button"
-                  onClick={handleNextRange}
-                  aria-label={
-                    calendarView === 'month'
-                      ? 'Następny miesiąc'
-                      : 'Następny tydzień'
-                  }
-                  className="w-11 h-11 shrink-0 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer active:translate-y-0.5"
-                >
-                  <ChevronRight className="w-5 h-5 text-[#2d374a]" />
-                </button>
-              </div>
-            )}
-          </section>
-
-          {calendarView === 'month' && (
-            <>
-              {/* Sekcja 1: Kalendarz miesięczny */}
-              <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
+            {calendarView === 'month' && (
+              <div className="p-3.5 sm:p-6 pt-3.5 sm:pt-5 space-y-4">
 
         {/* Siatka kalendarza */}
         <div>
@@ -1856,265 +1854,11 @@ export default function AdminPage() {
             </div>
           )}
         </div>
-      </section>
-
-      {/* Sekcja 2: Szczegółowy widok wybranego dnia */}
-      <section
-        ref={dayPanelRef}
-        className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
-      >
-        {/* Nagłówek dnia + przycisk Dodaj wizytę */}
-        <div className="flex items-start justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 pt-1">
-            <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-tight">
-              {formatSimpleDate(selectedDate)}
-            </h2>
-            <span
-              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
-              title="Suma cen umówionych wizyt tego dnia"
-            >
-              Suma: {formatPrice(selectedDayTotalPrice)}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={openAddModal}
-            aria-label="Dodaj wizytę"
-            title="Dodaj wizytę"
-            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
-          >
-            <Plus className="w-6 h-6 stroke-[2.75]" />
-          </button>
-        </div>
-
-        {/* Chronologiczna lista wizyt wybranego dnia */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-title text-xl text-[#2d374a] flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              <span>Wizyty tego dnia ({selectedDayBookings.length})</span>
-            </h3>
-          </div>
-
-          {selectedDayBookings.length === 0 ? (
-            <div className="bg-[#c2e8fb]/45 border-2 border-[#2d374a] rounded-[16px] p-5 text-center space-y-3">
-              <p className="font-semibold text-[#294156]">
-                Brak wpisanych wizyt na ten dzień.
-              </p>
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="btn-secondary !py-2 !px-4 !text-sm"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Dodaj pierwszą wizytę</span>
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {selectedDayBookings.map((booking) => {
-                const isConfirming = confirmDeleteId === booking.id
-                const isDeleting = deletingId === booking.id
-                const source = booking.source || 'Online'
-                const sourceStyle =
-                  SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
-                const matchedDog = findMatchingDog(dogs, booking)
-                const isCreatingDog = creatingDogFromBookingId === booking.id
-                const bookingPrice = getBookingPrice(booking)
-
-                return (
-                  <article
-                    key={booking.id}
-                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
-                  >
-                    {/* Góra karty: przedział godzinowy, źródło, usługa + dane psa i miniaturka w prawym górnym rogu */}
-                    <div className="flex items-start justify-between gap-3 sm:gap-4">
-                      <div className="min-w-0 flex-1 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
-                              <Clock className="w-4 h-4" />
-                              <span>
-                                {booking.startTime || booking.time}
-                                {booking.endTime ? ` – ${booking.endTime}` : ''}
-                              </span>
-                            </span>
-
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
-                            >
-                              {source}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {booking.serviceName && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                                <Scissors className="w-3.5 h-3.5 shrink-0" />
-                                <span>{booking.serviceName}</span>
-                              </span>
-                            )}
-                            {bookingPrice > 0 && (
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
-                                {formatPrice(bookingPrice)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Dane psa i kontakt */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2 font-bold text-base">
-                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                              <span>
-                                {booking.dogName}
-                                {booking.breed ? ` (${booking.breed})` : ''}
-                              </span>
-                            </div>
-
-                            {matchedDog?.generalNotes?.trim() && (
-                              <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
-                                <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
-                                <span className="whitespace-pre-line break-words">
-                                  {matchedDog.generalNotes.trim()}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
-                            {booking.ownerName && (
-                              <div className="flex items-center gap-2">
-                                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                <span>{booking.ownerName}</span>
-                              </div>
-                            )}
-
-                            <div className="flex items-center gap-2">
-                              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                              <a
-                                href={`tel:${booking.phone}`}
-                                className="underline text-[#2d374a] hover:opacity-80"
-                              >
-                                {booking.phone}
-                              </a>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <DogThumbnail
-                        photoUrl={matchedDog?.photoUrl}
-                        alt={booking.dogName || matchedDog?.name}
-                        onZoom={setLightboxImage}
-                      />
-                    </div>
-
-                    {/* Notatka */}
-                    {booking.notes && (
-                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
-                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
-                        <span>{booking.notes}</span>
-                      </div>
-                    )}
-
-                    {/* Notatka z wizyty (dzienniczek) */}
-                    {booking.visitNotes && (
-                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
-                        <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
-                        <span>
-                          <strong className="font-bold">Notatka z wizyty:</strong>{' '}
-                          {booking.visitNotes}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Powiązanie z kartą psa */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <div>
-                        {matchedDog ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigateAdminTab('dogs', `dog:${matchedDog.id}`)
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#b0ddd3] hover:bg-[#9ed3c7] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <BookOpen className="w-3.5 h-3.5" />
-                            <span>Karta psa: {matchedDog.name}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isCreatingDog}
-                            onClick={() => handleCreateDogFromBooking(booking)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>
-                              {isCreatingDog
-                                ? 'Tworzenie karty...'
-                                : '+ Utwórz kartę psa'}
-                            </span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                      {isConfirming ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleDeleteBooking(booking.id)}
-                            className="px-4 py-2 min-h-[44px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer"
-                          >
-                            {isDeleting ? 'Usuwanie...' : 'Potwierdź usunięcie'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-3 py-2 min-h-[44px] rounded-[8px] bg-white border-2 border-[#2d374a] font-bold text-sm cursor-pointer"
-                          >
-                            Anuluj
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(booking)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                            <span>Edytuj</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(booking.id)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            <span>Usuń</span>
-                          </button>
-                        </>
-                      )}
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-            </>
+      </div>
           )}
 
           {calendarView === 'week' && (
-            <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+            <>
               <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b-2 border-[#2d374a]/15 flex items-center justify-between gap-2 text-xs font-semibold text-[#294156]">
                 <span>Kliknij dzień na górze, aby otworzyć widok Dzień, lub wolną godzinę, aby dopisać wizytę.</span>
                 <button
@@ -2369,11 +2113,11 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>
-            </section>
+            </>
           )}
 
           {calendarView === 'day' && (
-            <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               {/* Góra widoku Dzień: data, suma cen, status, godziny pracy i + Dodaj wizytę */}
               <div className="space-y-4 pb-4 border-b-2 border-[#2d374a]/15">
                 <div className="flex items-start justify-between gap-3">
@@ -2775,7 +2519,263 @@ export default function AdminPage() {
                   })}
                 </div>
               )}
-            </section>
+            </div>
+          )}
+          </section>
+
+          {/* Sekcja 2: Szczegółowy widok wybranego dnia */}
+          {calendarView === 'month' && (
+      <section
+        ref={dayPanelRef}
+        className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
+      >
+        {/* Nagłówek dnia + przycisk Dodaj wizytę */}
+        <div className="flex items-start justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 pt-1">
+            <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-tight">
+              {formatSimpleDate(selectedDate)}
+            </h2>
+            <span
+              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
+              title="Suma cen umówionych wizyt tego dnia"
+            >
+              Suma: {formatPrice(selectedDayTotalPrice)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={openAddModal}
+            aria-label="Dodaj wizytę"
+            title="Dodaj wizytę"
+            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+          >
+            <Plus className="w-6 h-6 stroke-[2.75]" />
+          </button>
+        </div>
+
+        {/* Chronologiczna lista wizyt wybranego dnia */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-title text-xl text-[#2d374a] flex items-center gap-2">
+              <Calendar className="w-5 h-5" />
+              <span>Wizyty tego dnia ({selectedDayBookings.length})</span>
+            </h3>
+          </div>
+
+          {selectedDayBookings.length === 0 ? (
+            <div className="bg-[#c2e8fb]/45 border-2 border-[#2d374a] rounded-[16px] p-5 text-center space-y-3">
+              <p className="font-semibold text-[#294156]">
+                Brak wpisanych wizyt na ten dzień.
+              </p>
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="btn-secondary !py-2 !px-4 !text-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Dodaj pierwszą wizytę</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {selectedDayBookings.map((booking) => {
+                const isConfirming = confirmDeleteId === booking.id
+                const isDeleting = deletingId === booking.id
+                const source = booking.source || 'Online'
+                const sourceStyle =
+                  SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
+                const matchedDog = findMatchingDog(dogs, booking)
+                const isCreatingDog = creatingDogFromBookingId === booking.id
+                const bookingPrice = getBookingPrice(booking)
+
+                return (
+                  <article
+                    key={booking.id}
+                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
+                  >
+                    {/* Góra karty: przedział godzinowy, źródło, usługa + dane psa i miniaturka w prawym górnym rogu */}
+                    <div className="flex items-start justify-between gap-3 sm:gap-4">
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+                              <Clock className="w-4 h-4" />
+                              <span>
+                                {booking.startTime || booking.time}
+                                {booking.endTime ? ` – ${booking.endTime}` : ''}
+                              </span>
+                            </span>
+
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full border border-[#2d374a] text-xs font-bold ${sourceStyle}`}
+                            >
+                              {source}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {booking.serviceName && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                                <Scissors className="w-3.5 h-3.5 shrink-0" />
+                                <span>{booking.serviceName}</span>
+                              </span>
+                            )}
+                            {bookingPrice > 0 && (
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                                {formatPrice(bookingPrice)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Dane psa i kontakt */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 font-bold text-base">
+                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              <span>
+                                {booking.dogName}
+                                {booking.breed ? ` (${booking.breed})` : ''}
+                              </span>
+                            </div>
+
+                            {matchedDog?.generalNotes?.trim() && (
+                              <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
+                                <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
+                                <span className="whitespace-pre-line break-words">
+                                  {matchedDog.generalNotes.trim()}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
+                            {booking.ownerName && (
+                              <div className="flex items-center gap-2">
+                                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <span>{booking.ownerName}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2">
+                              <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              <a
+                                href={`tel:${booking.phone}`}
+                                className="underline text-[#2d374a] hover:opacity-80"
+                              >
+                                {booking.phone}
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <DogThumbnail
+                        photoUrl={matchedDog?.photoUrl}
+                        alt={booking.dogName || matchedDog?.name}
+                        onZoom={setLightboxImage}
+                      />
+                    </div>
+
+                    {/* Notatka */}
+                    {booking.notes && (
+                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>{booking.notes}</span>
+                      </div>
+                    )}
+
+                    {/* Notatka z wizyty (dzienniczek) */}
+                    {booking.visitNotes && (
+                      <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                        <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                        <span>
+                          <strong className="font-bold">Notatka z wizyty:</strong>{' '}
+                          {booking.visitNotes}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Powiązanie z kartą psa */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div>
+                        {matchedDog ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigateAdminTab('dogs', `dog:${matchedDog.id}`)
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#b0ddd3] hover:bg-[#9ed3c7] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Karta psa: {matchedDog.name}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isCreatingDog}
+                            onClick={() => handleCreateDogFromBooking(booking)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[8px] bg-[#f3e206] hover:bg-[#e5d505] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>
+                              {isCreatingDog
+                                ? 'Tworzenie karty...'
+                                : '+ Utwórz kartę psa'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => handleDeleteBooking(booking.id)}
+                            className="px-4 py-2 min-h-[44px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm cursor-pointer"
+                          >
+                            {isDeleting ? 'Usuwanie...' : 'Potwierdź usunięcie'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-3 py-2 min-h-[44px] rounded-[8px] bg-white border-2 border-[#2d374a] font-bold text-sm cursor-pointer"
+                          >
+                            Anuluj
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(booking)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                            <span>Edytuj</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(booking.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-[8px] bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Usuń</span>
+                          </button>
+                        </>
+                      )}
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
           )}
         </>
       )}
