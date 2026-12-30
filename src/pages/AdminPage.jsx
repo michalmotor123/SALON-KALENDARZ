@@ -1761,16 +1761,6 @@ export default function AdminPage() {
         {/* Nagłówek dnia + przycisk Dodaj wizytę */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f9f9f9] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                <span
-                  className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] ${
-                    STATUS_DOT_STYLES[selectedDayEffective.status]
-                  }`}
-                />
-                <span>Klient widzi: {STATUS_LABEL_PL[selectedDayEffective.status]}</span>
-              </span>
-            </div>
             <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] capitalize leading-tight">
               {formatPolishDate(selectedDate)}
             </h2>
