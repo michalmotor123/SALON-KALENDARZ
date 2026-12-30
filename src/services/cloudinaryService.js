@@ -3,16 +3,87 @@ const CLOUDINARY_UPLOAD_PRESET = 'salon_rezerwacje'
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`
 
 /**
- * Uploads an image file to Cloudinary using an unsigned upload preset
- * and returns the resulting secure_url.
+ * Compresses and resizes an image file in the browser using <canvas>
+ * so that its longer side does not exceed maxSize pixels.
  */
-export async function uploadDogPhoto(file) {
+export function compressImage(file, maxSize = 600, quality = 0.75) {
+  if (!file) {
+    return Promise.reject(new Error('Nie wybrano pliku ze zdjęciem.'))
+  }
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const img = new Image()
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+
+      let width = img.naturalWidth || img.width
+      let height = img.naturalHeight || img.height
+
+      if (!width || !height) {
+        reject(new Error('Nie udało się odczytać wymiarów zdjęcia.'))
+        return
+      }
+
+      const longerSide = Math.max(width, height)
+      if (longerSide > maxSize) {
+        const scale = maxSize / longerSide
+        width = Math.round(width * scale)
+        height = Math.round(height * scale)
+      }
+
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        reject(new Error('Brak wsparcia dla przetwarzania obrazu w przeglądarce.'))
+        return
+      }
+
+      // Fill white background in case source image has transparency (e.g. PNG)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, height)
+      ctx.drawImage(img, 0, 0, width, height)
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Nie udało się skompresować zdjęcia.'))
+            return
+          }
+          const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '')
+          const compressedFile = new File([blob], `${baseName}.jpg`, {
+            type: 'image/jpeg',
+            lastModified: Date.now(),
+          })
+          resolve(compressedFile)
+        },
+        'image/jpeg',
+        quality
+      )
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('Wybrany plik nie jest prawidłowym obrazem.'))
+    }
+
+    img.src = objectUrl
+  })
+}
+
+async function uploadCompressedPhoto(file, maxSize, quality) {
   if (!file) {
     throw new Error('Nie wybrano pliku ze zdjęciem.')
   }
 
+  const compressedFile = await compressImage(file, maxSize, quality)
+
   const formData = new FormData()
-  formData.append('file', file)
+  formData.append('file', compressedFile)
   formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
 
   const response = await fetch(CLOUDINARY_UPLOAD_URL, {
@@ -41,6 +112,22 @@ export async function uploadDogPhoto(file) {
   }
 
   return data.secure_url
+}
+
+/**
+ * Compresses (max 600px, quality 0.75) and uploads a dog profile photo
+ * to Cloudinary, returning the resulting secure_url.
+ */
+export async function uploadDogPhoto(file) {
+  return uploadCompressedPhoto(file, 600, 0.75)
+}
+
+/**
+ * Compresses (max 1200px, quality 0.8) and uploads a visit/gallery photo
+ * to Cloudinary, returning the resulting secure_url.
+ */
+export async function uploadVisitPhoto(file) {
+  return uploadCompressedPhoto(file, 1200, 0.8)
 }
 
 /**
