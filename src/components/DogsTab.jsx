@@ -141,6 +141,7 @@ export default function DogsTab({
 
   // Edycja ogólnych notatek w widoku szczegółowym
   const [generalNotesDraft, setGeneralNotesDraft] = useState('')
+  const [editingGeneralNotes, setEditingGeneralNotes] = useState(false)
   const [savingGeneralNotes, setSavingGeneralNotes] = useState(false)
   const [generalNotesSavedMsg, setGeneralNotesSavedMsg] = useState('')
 
@@ -254,6 +255,7 @@ export default function DogsTab({
     setExpandedVisitsById({})
     setConfirmDeleteDogId(null)
     setPhotoError('')
+    setEditingGeneralNotes(false)
   }, [selectedEntry?.key])
 
   useEffect(() => {
@@ -426,6 +428,7 @@ export default function DogsTab({
     setGeneralNotesSavedMsg('')
     try {
       await updateDogGeneralNotes(selectedEntry.dog.id, generalNotesDraft)
+      setEditingGeneralNotes(false)
       setGeneralNotesSavedMsg('Zapisano notatki')
       setTimeout(() => setGeneralNotesSavedMsg(''), 2500)
     } catch (err) {
@@ -813,53 +816,98 @@ export default function DogsTab({
             </div>
           </div>
 
-          {/* Stała sekcja na Ogólne notatki o psie */}
-          <div className="bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[18px] p-4 space-y-2.5">
-            <label
-              htmlFor="dog-general-notes"
-              className="flex items-center gap-2 font-title text-lg text-[#2d374a]"
-            >
-              <StickyNote className="w-5 h-5" />
-              <span>Ogólne notatki o psie</span>
-            </label>
-            {selectedEntry.isSaved ? (
-              <>
-                <textarea
-                  id="dog-general-notes"
-                  rows={3}
-                  placeholder="Preferencje cięcia, wrażliwe miejsca, używane ostrza, charakter, alergie..."
-                  value={generalNotesDraft}
-                  onChange={(e) => setGeneralNotesDraft(e.target.value)}
-                  className="input-brutal !min-h-[84px] py-2 resize-y text-sm bg-white"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-h-[20px]">
-                    {generalNotesSavedMsg && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{generalNotesSavedMsg}</span>
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={savingGeneralNotes}
-                    onClick={handleSaveGeneralNotes}
-                    className="btn-secondary !py-2 !px-4 !text-sm !min-h-[44px]"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>
-                      {savingGeneralNotes ? 'Zapisywanie...' : 'Zapisz notatki o psie'}
-                    </span>
-                  </button>
+          {/* Ogólne notatki o psie */}
+          {!selectedEntry.isSaved ? (
+            <p className="text-xs font-medium text-[#294156]/70 m-0 pt-1 flex items-center gap-1.5">
+              <StickyNote className="w-3.5 h-3.5 shrink-0 opacity-60" />
+              <span>
+                Kliknij „Zapisz jako kartę psa”, aby odblokować stałe notatki o psie.
+              </span>
+            </p>
+          ) : editingGeneralNotes ? (
+            <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/30 rounded-[14px] p-3 space-y-2">
+              <label
+                htmlFor="dog-general-notes"
+                className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]"
+              >
+                <StickyNote className="w-3.5 h-3.5 opacity-75" />
+                <span>Ogólne notatki o psie</span>
+              </label>
+              <textarea
+                id="dog-general-notes"
+                rows={3}
+                autoFocus
+                placeholder="Preferencje cięcia, wrażliwe miejsca, używane ostrza, charakter, alergie..."
+                value={generalNotesDraft}
+                onChange={(e) => setGeneralNotesDraft(e.target.value)}
+                className="w-full rounded-[10px] border border-[#2d374a]/30 focus:border-[#2d374a] focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[72px]"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={savingGeneralNotes}
+                  onClick={() => {
+                    setGeneralNotesDraft(selectedEntry.generalNotes || '')
+                    setEditingGeneralNotes(false)
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold text-[#294156] hover:bg-[#2d374a]/10 transition-colors cursor-pointer"
+                >
+                  Anuluj
+                </button>
+                <button
+                  type="button"
+                  disabled={savingGeneralNotes}
+                  onClick={handleSaveGeneralNotes}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{savingGeneralNotes ? 'Zapisywanie...' : 'Zapisz'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (selectedEntry.generalNotes || '').trim() ? (
+            <div className="pt-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <StickyNote className="w-4 h-4 shrink-0 text-[#294156]/60 mt-0.5" />
+                  <p className="text-sm text-[#2d374a] whitespace-pre-wrap break-words m-0 leading-relaxed">
+                    {selectedEntry.generalNotes}
+                  </p>
                 </div>
-              </>
-            ) : (
-              <p className="text-sm font-semibold text-[#294156] m-0">
-                Kliknij „Zapisz jako kartę psa”, aby odblokować stałe notatki o psie (ostrza, alergie, charakter).
-              </p>
-            )}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGeneralNotesDraft(selectedEntry.generalNotes || '')
+                    setEditingGeneralNotes(true)
+                  }}
+                  title="Edytuj notatki o psie"
+                  aria-label="Edytuj notatki o psie"
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-[#294156]/70 hover:text-[#2d374a] hover:bg-[#c2e8fb]/40 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Edytuj</span>
+                </button>
+              </div>
+              {generalNotesSavedMsg && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 mt-1">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{generalNotesSavedMsg}</span>
+                </span>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setGeneralNotesDraft('')
+                setEditingGeneralNotes(true)
+              }}
+              className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-[12px] border border-dashed border-[#2d374a]/25 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/45 text-xs sm:text-sm font-medium text-[#294156]/75 transition-colors cursor-pointer"
+            >
+              <StickyNote className="w-4 h-4 shrink-0 opacity-60" />
+              <span>Dodaj notatki o psie (ostrza, charakter, alergie...)</span>
+            </button>
+          )}
         </section>
 
         {/* Chronologiczna historia wizyt (od najnowszej do najstarszej) */}
