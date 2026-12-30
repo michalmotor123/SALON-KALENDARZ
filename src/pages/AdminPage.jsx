@@ -604,6 +604,7 @@ export default function AdminPage() {
   const [formSource, setFormSource] = useState('Telefon')
   const [formNotes, setFormNotes] = useState('')
   const [formVisitNotes, setFormVisitNotes] = useState('')
+  const [showModalNotes, setShowModalNotes] = useState(false)
   const [formDogId, setFormDogId] = useState('')
   const [activeSuggestionField, setActiveSuggestionField] = useState(null)
   const [formError, setFormError] = useState('')
@@ -971,6 +972,7 @@ export default function AdminPage() {
     setFormSource('Telefon')
     setFormNotes('')
     setFormVisitNotes('')
+    setShowModalNotes(false)
     setFormDogId('')
     setActiveSuggestionField(null)
     setFormError('')
@@ -999,6 +1001,9 @@ export default function AdminPage() {
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
     setFormVisitNotes(booking.visitNotes || '')
+    setShowModalNotes(
+      Boolean((booking.notes || '').trim() || (booking.visitNotes || '').trim())
+    )
     setFormDogId(booking.dogId || '')
     setActiveSuggestionField(null)
     setFormError('')
@@ -2747,11 +2752,15 @@ export default function AdminPage() {
           aria-modal="true"
           aria-labelledby="booking-modal-title"
         >
-          <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3">
+          <form
+            onSubmit={handleSaveBooking}
+            className="bg-white w-full sm:max-w-xl rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] flex flex-col overflow-hidden"
+          >
+            {/* Nagłówek modala */}
+            <div className="px-5 py-3.5 border-b border-[#2d374a]/10 flex items-center justify-between gap-3 shrink-0">
               <h2
                 id="booking-modal-title"
-                className="font-title text-2xl text-[#2d374a]"
+                className="font-title text-xl sm:text-2xl text-[#2d374a] m-0"
               >
                 {editingBookingId ? 'Edytuj wizytę' : 'Nowa wizyta'}
               </h2>
@@ -2759,19 +2768,21 @@ export default function AdminPage() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Zamknij"
-                className="w-10 h-10 rounded-full bg-[#f9f9f9] border-2 border-[#2d374a] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#f9f9f9] border border-[#2d374a]/25 hover:border-[#2d374a] flex items-center justify-center cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5 text-[#2d374a]" />
+                <X className="w-4 h-4 text-[#2d374a]" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBooking} className="space-y-4">
-              {/* Usługa / kategoria psa */}
-              <div>
-                <label className="block font-bold text-sm text-[#2d374a] mb-2">
-                  Usługa / kategoria psa
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+            {/* Treść formularza */}
+            <div className="overflow-y-auto px-5 py-4 space-y-4">
+              {/* Sekcja 1: Usługa i termin */}
+              <section>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#294156]/60 mb-2">
+                  Usługa i termin
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
                   {SERVICES.map((srv) => {
                     const active = formServiceId === srv.id
                     return (
@@ -2779,278 +2790,313 @@ export default function AdminPage() {
                         key={srv.id}
                         type="button"
                         onClick={() => handleFormServiceChange(srv.id)}
-                        className={`min-h-[44px] px-3 py-2 rounded-[10px] border-2 border-[#2d374a] text-left cursor-pointer transition-all ${
+                        className={`min-h-[40px] px-2.5 py-1.5 rounded-[10px] text-left cursor-pointer transition-all flex items-center justify-between gap-1.5 ${
                           active
-                            ? 'bg-[#c2e8fb] shadow-[2px_2px_0_#2d374a]'
-                            : 'bg-[#f9f9f9] hover:bg-[#e6c6db]/35'
+                            ? 'bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                            : 'bg-[#f9f9f9] border border-[#2d374a]/20 hover:border-[#2d374a]/50 hover:bg-[#e6c6db]/25'
                         }`}
                       >
-                        <span className="block font-bold text-xs sm:text-sm text-[#2d374a] leading-tight">
+                        <span className="font-bold text-xs text-[#2d374a] leading-tight truncate">
                           {getServiceShortLabel(srv)}
                         </span>
-                        <span className="block text-[11px] font-semibold text-[#294156]">
-                          {srv.durationMinutes} min
+                        <span className="text-[11px] font-semibold text-[#294156]/75 shrink-0">
+                          {srv.durationMinutes}m
                         </span>
                       </button>
                     )
                   })}
                 </div>
-              </div>
 
-              {/* Data + godziny */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label
-                    htmlFor="booking-date"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Data
-                  </label>
-                  <DatePicker
-                    id="booking-date"
-                    value={formDate}
-                    onChange={setFormDate}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="booking-start"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Od godziny
-                  </label>
-                  <TimePicker
-                    id="booking-start"
-                    value={formStartTime}
-                    onChange={handleFormStartTimeChange}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="booking-end"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Do godziny
-                  </label>
-                  <TimePicker
-                    id="booking-end"
-                    value={formEndTime}
-                    onChange={setFormEndTime}
-                    align="right"
-                  />
-                </div>
-              </div>
-
-              {/* Ostrzeżenie o kolizji (pozwala zapisać) */}
-              {overlappingBookings.length > 0 && (
-                <div className="bg-[#f3e206]/65 border-2 border-[#2d374a] rounded-[12px] p-3 flex items-start gap-2.5 text-sm font-bold text-[#2d374a]">
-                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#ed254f]" />
+                <div className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-2">
+                  <div className="col-span-2 sm:col-span-1">
+                    <label
+                      htmlFor="booking-date"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Data
+                    </label>
+                    <DatePicker
+                      id="booking-date"
+                      value={formDate}
+                      onChange={setFormDate}
+                      compact
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                    />
+                  </div>
                   <div>
-                    <p className="m-0">
-                      Uwaga: wybrane godziny nachodzą na inną wizytę:
-                    </p>
-                    <ul className="mt-1 space-y-0.5 text-xs font-semibold">
-                      {overlappingBookings.map((b) => (
-                        <li key={b.id}>
-                          • {b.startTime || b.time} – {b.endTime} ({b.dogName})
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-1 text-xs font-normal">
-                      Możesz mimo to zapisać tę wizytę.
-                    </p>
+                    <label
+                      htmlFor="booking-start"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Od godziny
+                    </label>
+                    <TimePicker
+                      id="booking-start"
+                      value={formStartTime}
+                      onChange={handleFormStartTimeChange}
+                      compact
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="booking-end"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Do godziny
+                    </label>
+                    <TimePicker
+                      id="booking-end"
+                      value={formEndTime}
+                      onChange={setFormEndTime}
+                      align="right"
+                      compact
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm"
+                    />
                   </div>
                 </div>
-              )}
 
-              {/* Dane właściciela i psa */}
-              <div>
-                <label
-                  htmlFor="booking-owner"
-                  className="block font-bold text-sm text-[#2d374a] mb-1"
-                >
-                  Imię i nazwisko właściciela{' '}
-                  <span className="font-normal text-xs text-[#294156]">
-                    (opcjonalnie)
+                {/* Ostrzeżenie o kolizji (pozwala zapisać) */}
+                {overlappingBookings.length > 0 && (
+                  <div className="mt-2.5 bg-[#f3e206]/35 border border-[#2d374a]/30 rounded-[10px] px-3 py-2 flex items-start gap-2 text-xs font-semibold text-[#2d374a]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#ed254f]" />
+                    <div className="min-w-0">
+                      <span className="font-bold">Nachodzi na inną wizytę: </span>
+                      {overlappingBookings.map((b, idx) => (
+                        <span key={b.id}>
+                          {idx > 0 ? ', ' : ''}
+                          {b.startTime || b.time}–{b.endTime} ({b.dogName})
+                        </span>
+                      ))}
+                      <span className="text-[#294156]/80"> — możesz zapisać mimo to.</span>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Sekcja 2: Pies i klient */}
+              <section className="pt-3 border-t border-[#2d374a]/10">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#294156]/60 mb-2">
+                  Pies i klient
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="relative">
+                    <label
+                      htmlFor="booking-dog"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Imię psa *
+                    </label>
+                    <input
+                      id="booking-dog"
+                      type="text"
+                      required
+                      autoComplete="off"
+                      placeholder="np. Fafik"
+                      value={formDogName}
+                      onFocus={() => setActiveSuggestionField('dog')}
+                      onChange={(e) => handleFormDogNameChange(e.target.value)}
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                    />
+                    {renderDogSuggestions('dog', 'Podpowiedzi z kart psów')}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="booking-breed"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Rasa psa
+                    </label>
+                    <BreedAutocomplete
+                      id="booking-breed"
+                      value={formBreed}
+                      onChange={setFormBreed}
+                      placeholder="np. Pudel Miniaturowy"
+                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <label
+                      htmlFor="booking-phone"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Numer telefonu *
+                    </label>
+                    <input
+                      id="booking-phone"
+                      type="tel"
+                      inputMode="tel"
+                      required
+                      autoComplete="off"
+                      placeholder="np. 500 600 700"
+                      value={formPhone}
+                      onFocus={() => setActiveSuggestionField('phone')}
+                      onChange={(e) => handleFormPhoneChange(e.target.value)}
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                    />
+                    {renderDogSuggestions('phone', 'Pasujące karty psów')}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="booking-owner"
+                      className="block font-bold text-xs text-[#294156] mb-1"
+                    >
+                      Właściciel{' '}
+                      <span className="font-normal text-[11px] text-[#294156]/65">
+                        (opcjonalnie)
+                      </span>
+                    </label>
+                    <input
+                      id="booking-owner"
+                      type="text"
+                      placeholder="np. Anna Kowalska"
+                      value={formOwnerName}
+                      onChange={(e) => setFormOwnerName(e.target.value)}
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                    />
+                  </div>
+                </div>
+
+                {/* Automatyczne sprawdzanie karty psa */}
+                {formDogName.trim().length >= 2 && formPhone.trim().length >= 5 && (
+                  <div className="mt-2.5">
+                    {matchedModalDog ? (
+                      <div className="bg-[#b0ddd3]/45 border border-emerald-700/25 rounded-[10px] px-3 py-1.5 text-xs font-bold text-[#2d374a] flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                        <span>
+                          Połączono z kartą psa: {matchedModalDog.name}
+                          {matchedModalDog.breed ? ` (${matchedModalDog.breed})` : ''}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="bg-[#f3e206]/25 border border-[#2d374a]/20 rounded-[10px] px-3 py-1.5 text-xs font-semibold text-[#2d374a] flex items-center gap-2">
+                        <Dog className="w-3.5 h-3.5 shrink-0 text-[#2d374a]" />
+                        <span>
+                          Nowa karta psa zostanie utworzona automatycznie po zapisie
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* Sekcja 3: Źródło i notatki */}
+              <section className="pt-3 border-t border-[#2d374a]/10 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#294156]/60 shrink-0">
+                    Źródło zapisu
                   </span>
-                </label>
-                <input
-                  id="booking-owner"
-                  type="text"
-                  placeholder="np. Anna Kowalska"
-                  value={formOwnerName}
-                  onChange={(e) => setFormOwnerName(e.target.value)}
-                  className="input-brutal !min-h-[44px]"
-                />
-              </div>
+                  <div className="flex-1 bg-[#f9f9f9] p-1 rounded-[10px] border border-[#2d374a]/15 grid grid-cols-4 gap-1">
+                    {BOOKING_SOURCES.map((src) => {
+                      const active = formSource === src
+                      return (
+                        <button
+                          key={src}
+                          type="button"
+                          onClick={() => setFormSource(src)}
+                          className={`min-h-[34px] px-1.5 py-1 rounded-[7px] font-bold text-xs cursor-pointer transition-all truncate ${
+                            active
+                              ? `${SOURCE_BADGE_STYLES[src]} border border-[#2d374a] shadow-[1px_1px_0_#2d374a]`
+                              : 'text-[#294156]/70 hover:text-[#2d374a] hover:bg-white/70'
+                          }`}
+                        >
+                          {src}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="relative">
-                  <label
-                    htmlFor="booking-dog"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
+                {!showModalNotes ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowModalNotes(true)}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-[10px] border border-dashed border-[#2d374a]/25 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/45 text-xs font-bold text-[#294156]/75 transition-colors cursor-pointer"
                   >
-                    Imię psa *
-                  </label>
-                  <input
-                    id="booking-dog"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    placeholder="np. Fafik"
-                    value={formDogName}
-                    onFocus={() => setActiveSuggestionField('dog')}
-                    onChange={(e) => handleFormDogNameChange(e.target.value)}
-                    className="input-brutal !min-h-[44px]"
-                  />
-                  {renderDogSuggestions('dog', 'Podpowiedzi z kart psów')}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="booking-breed"
-                    className="block font-bold text-sm text-[#2d374a] mb-1"
-                  >
-                    Rasa psa
-                  </label>
-                  <BreedAutocomplete
-                    id="booking-breed"
-                    value={formBreed}
-                    onChange={setFormBreed}
-                    placeholder="np. Pudel Miniaturowy"
-                    className="!min-h-[44px]"
-                  />
-                </div>
-              </div>
-
-              <div className="relative">
-                <label
-                  htmlFor="booking-phone"
-                  className="block font-bold text-sm text-[#2d374a] mb-1"
-                >
-                  Numer telefonu
-                </label>
-                <input
-                  id="booking-phone"
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  autoComplete="off"
-                  placeholder="np. 500 600 700"
-                  value={formPhone}
-                  onFocus={() => setActiveSuggestionField('phone')}
-                  onChange={(e) => handleFormPhoneChange(e.target.value)}
-                  className="input-brutal !min-h-[44px]"
-                />
-                {renderDogSuggestions('phone', 'Pasujące karty psów')}
-              </div>
-
-              {/* Automatyczne sprawdzanie karty psa */}
-              {formDogName.trim().length >= 2 && formPhone.trim().length >= 5 && (
-                <div>
-                  {matchedModalDog ? (
-                    <div className="bg-[#b0ddd3]/60 border-2 border-[#2d374a] rounded-[12px] px-3 py-2 text-xs sm:text-sm font-bold text-[#2d374a] flex items-center gap-2">
-                      <Check className="w-4 h-4 shrink-0 text-emerald-700" />
-                      <span>
-                        Połączono z kartą psa: {matchedModalDog.name}
-                        {matchedModalDog.breed ? ` (${matchedModalDog.breed})` : ''}
+                    <span className="inline-flex items-center gap-1.5">
+                      <StickyNote className="w-3.5 h-3.5 opacity-70" />
+                      <span>Dodaj notatkę wewnętrzną lub z wizyty</span>
+                    </span>
+                    <Plus className="w-3.5 h-3.5 opacity-70" />
+                  </button>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#294156]/60">
+                        Notatki
                       </span>
+                      {!(formNotes || '').trim() && !(formVisitNotes || '').trim() && (
+                        <button
+                          type="button"
+                          onClick={() => setShowModalNotes(false)}
+                          className="text-[11px] font-bold text-[#294156]/60 hover:text-[#2d374a] cursor-pointer"
+                        >
+                          Ukryj
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    <div className="bg-[#f3e206]/35 border-2 border-[#2d374a] rounded-[12px] px-3 py-2 text-xs sm:text-sm font-bold text-[#2d374a] flex items-center gap-2">
-                      <Dog className="w-4 h-4 shrink-0 text-[#2d374a]" />
-                      <span>
-                        Brak karty — nowa karta psa zostanie utworzona automatycznie po zapisie
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
 
-              {/* Źródło zapisu */}
-              <div>
-                <label className="block font-bold text-sm text-[#2d374a] mb-2">
-                  Źródło zapisu
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {BOOKING_SOURCES.map((src) => {
-                    const active = formSource === src
-                    return (
-                      <button
-                        key={src}
-                        type="button"
-                        onClick={() => setFormSource(src)}
-                        className={`min-h-[44px] px-2.5 py-2 rounded-[10px] border-2 border-[#2d374a] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
-                          active
-                            ? `${SOURCE_BADGE_STYLES[src]} shadow-[2px_2px_0_#2d374a]`
-                            : 'bg-white hover:bg-gray-50'
-                        }`}
+                    <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/20 rounded-[12px] p-2.5 space-y-1.5">
+                      <label
+                        htmlFor="booking-notes"
+                        className="block text-xs font-extrabold text-[#294156]"
                       >
-                        {src}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+                        Notatka wewnętrzna
+                      </label>
+                      <textarea
+                        id="booking-notes"
+                        rows={2}
+                        placeholder="np. strzyżenie na krótko, wrażliwe łapy"
+                        value={formNotes}
+                        onChange={(e) => setFormNotes(e.target.value)}
+                        className="w-full rounded-[8px] border border-[#2d374a]/25 focus:border-[#2d374a] focus:outline-none px-2.5 py-1.5 text-sm bg-white text-[#2d374a] resize-y min-h-[60px]"
+                      />
+                    </div>
 
-              {/* Notatka wewnętrzna */}
-              <div>
-                <label
-                  htmlFor="booking-notes"
-                  className="block font-bold text-sm text-[#2d374a] mb-1"
-                >
-                  Notatka wewnętrzna{' '}
-                  <span className="font-normal text-xs text-[#294156]">
-                    (opcjonalnie)
-                  </span>
-                </label>
-                <textarea
-                  id="booking-notes"
-                  rows={2}
-                  placeholder="np. strzyżenie na krótko, wrażliwe łapy"
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  className="input-brutal !min-h-[72px] py-2 resize-y"
-                />
-              </div>
-
-              {/* Notatka z wizyty */}
-              <VisitCharacteristicsForm
-                idPrefix="modal-visit"
-                visitNotes={formVisitNotes}
-                onNotesChange={setFormVisitNotes}
-                showSaveButton={false}
-              />
+                    <VisitCharacteristicsForm
+                      idPrefix="modal-visit"
+                      visitNotes={formVisitNotes}
+                      onNotesChange={setFormVisitNotes}
+                      showSaveButton={false}
+                    />
+                  </div>
+                )}
+              </section>
 
               {formError && (
-                <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+                <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[10px] px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
+            </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="btn-secondary w-full sm:w-auto !min-h-[44px]"
-                >
-                  Anuluj
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingBooking}
-                  className="btn w-full sm:w-auto !min-h-[44px]"
-                >
-                  {savingBooking
-                    ? 'Zapisywanie...'
-                    : editingBookingId
-                    ? 'Zapisz zmiany'
-                    : 'Zapisz wizytę'}
-                </button>
-              </div>
-            </form>
-          </div>
+            {/* Stopka z przyciskami */}
+            <div className="px-5 py-3 border-t border-[#2d374a]/10 bg-[#f9f9f9]/70 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="btn-secondary w-full sm:w-auto !min-h-[42px] !py-2 !text-base"
+              >
+                Anuluj
+              </button>
+              <button
+                type="submit"
+                disabled={savingBooking}
+                className="btn w-full sm:w-auto !min-h-[42px] !py-2 !text-base"
+              >
+                {savingBooking
+                  ? 'Zapisywanie...'
+                  : editingBookingId
+                  ? 'Zapisz zmiany'
+                  : 'Zapisz wizytę'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
