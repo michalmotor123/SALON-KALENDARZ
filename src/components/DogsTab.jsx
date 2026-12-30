@@ -239,10 +239,14 @@ export default function DogsTab({
     })
 
     return [...entries, ...virtualEntries].sort((a, b) => {
+      const nameCmp = (a.name || '')
+        .trim()
+        .localeCompare((b.name || '').trim(), 'pl', {
+          sensitivity: 'base',
+        })
+      if (nameCmp !== 0) return nameCmp
       if (a.isSaved !== b.isSaved) return a.isSaved ? -1 : 1
-      return (a.name || '').localeCompare(b.name || '', 'pl', {
-        sensitivity: 'base',
-      })
+      return 0
     })
   }, [dogs, bookings])
 
