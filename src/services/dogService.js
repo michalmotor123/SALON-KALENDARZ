@@ -261,11 +261,41 @@ export async function updateDogGroomingRecipe(dogId, groomingRecipe) {
   })
 }
 
-export async function updateDogPhotoUrl(dogId, photoUrl) {
+export function normalizePhotoCrop(crop) {
+  if (
+    !crop ||
+    !Number.isFinite(crop.x) ||
+    !Number.isFinite(crop.y) ||
+    !Number.isFinite(crop.width) ||
+    !Number.isFinite(crop.height) ||
+    crop.width <= 0 ||
+    crop.height <= 0
+  ) {
+    return null
+  }
+  return {
+    x: Math.max(0, Math.round(crop.x)),
+    y: Math.max(0, Math.round(crop.y)),
+    width: Math.max(1, Math.round(crop.width)),
+    height: Math.max(1, Math.round(crop.height)),
+  }
+}
+
+export async function updateDogPhotoUrl(dogId, photoUrl, photoCrop = null) {
   if (!dogId) return
   const ref = doc(db, DOGS_COL, dogId)
   await updateDoc(ref, {
     photoUrl: (photoUrl || '').trim(),
+    photoCrop: normalizePhotoCrop(photoCrop),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateDogPhotoCrop(dogId, photoCrop) {
+  if (!dogId) return
+  const ref = doc(db, DOGS_COL, dogId)
+  await updateDoc(ref, {
+    photoCrop: normalizePhotoCrop(photoCrop),
     updatedAt: serverTimestamp(),
   })
 }

@@ -12,7 +12,6 @@ import {
   MessageSquare,
   Phone,
   Scissors,
-  Sparkles,
   StickyNote,
   Sun,
 } from 'lucide-react'
@@ -318,22 +317,6 @@ export default function TodayTab({
     }
   }, [todayBookings])
 
-  const nextVisitInfo = useMemo(() => {
-    const pendingBookings = todayBookings.filter((b) => b.status !== 'completed')
-    if (pendingBookings.length === 0) return null
-    const inProgress = pendingBookings.find(
-      (b) => getBookingStartMin(b) <= nowMinutes && nowMinutes < getBookingEndMin(b)
-    )
-    if (inProgress) {
-      return { booking: inProgress, isInProgress: true }
-    }
-    const upcoming = pendingBookings.find((b) => getBookingStartMin(b) > nowMinutes)
-    if (upcoming) {
-      return { booking: upcoming, isInProgress: false }
-    }
-    return { booking: pendingBookings[0], isInProgress: false }
-  }, [todayBookings, nowMinutes])
-
   const handleToggleCompleted = async (booking) => {
     const isCompleted = booking.status === 'completed'
     if (!isCompleted) {
@@ -358,151 +341,6 @@ export default function TodayTab({
       }
       return next
     })
-  }
-
-  const renderNextDogCard = () => {
-    if (!nextVisitInfo) {
-      if (todayBookings.length === 0) return null
-      return (
-        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 flex items-center gap-3.5 border border-[#2d374a]/15">
-          <div className="w-11 h-11 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-[#2d374a]" />
-          </div>
-          <div>
-            <h2 className="font-title text-lg sm:text-xl text-[#2d374a] m-0">
-              Wszystkie dzisiejsze wizyty zakończone
-            </h2>
-            <p className="text-sm font-semibold text-[#294156]/80 m-0">
-              Poniżej znajdziesz podsumowanie dzisiejszego dnia oraz listę na jutro.
-            </p>
-          </div>
-        </section>
-      )
-    }
-
-    const { booking, isInProgress } = nextVisitInfo
-    const matchedDog = findMatchingDog(dogs, {
-      dogId: booking.dogId,
-      dogName: booking.dogName,
-      phone: booking.phone,
-    })
-    const parsed = parseDogNameAndBreed(booking.dogName)
-    const displayName = parsed.name || booking.dogName || 'Pies'
-    const displayBreed = (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
-    const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
-    const dogKey = getDogCardKey(booking, matchedDog)
-    const startTime = booking.startTime || booking.time || ''
-    const endTime = booking.endTime || ''
-
-    return (
-      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden border border-[#2d374a]/18">
-        <div className="px-4 sm:px-6 py-3 bg-[#f3e206]/45 border-b border-[#2d374a]/15 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#2d374a]/20 text-xs font-extrabold uppercase tracking-wide text-[#2d374a]">
-              <Sparkles className="w-3.5 h-3.5 text-[#2d374a]" />
-              <span>{isInProgress ? 'Teraz w salonie' : 'Następny pies'}</span>
-            </span>
-          </div>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2d374a] text-white text-sm font-extrabold tabular-nums">
-            <Clock className="w-4 h-4" />
-            <span>
-              {startTime}
-              {endTime ? ` – ${endTime}` : ''}
-            </span>
-          </span>
-        </div>
-
-        <div className="p-4 sm:p-6 space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-2">
-              <div>
-                <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 leading-tight">
-                  {displayName}
-                </h2>
-                {displayBreed && (
-                  <p className="text-sm sm:text-base font-bold text-[#294156]/80 m-0 mt-0.5">
-                    {displayBreed}
-                  </p>
-                )}
-              </div>
-
-              {allTags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {allTags.map((tag) => {
-                    const isWarning = getDogTagCategory(tag) === 'warning'
-                    return (
-                      <span
-                        key={tag}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${getDogTagPillStyle(tag)}`}
-                      >
-                        {isWarning && <AlertTriangle className="w-3 h-3 shrink-0" />}
-                        <span>{tag}</span>
-                      </span>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            {matchedDog?.photoUrl && (
-              <button
-                type="button"
-                onClick={() =>
-                  onZoomImage?.({
-                    src: matchedDog.photoUrl,
-                    alt: displayName,
-                  })
-                }
-                aria-label={`Powiększ zdjęcie: ${displayName}`}
-                title="Kliknij, aby powiększyć"
-                className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
-              >
-                <img
-                  src={getOptimizedDogPhotoUrl(matchedDog.photoUrl)}
-                  alt={displayName}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/20 shadow-[0_4px_12px_rgba(45,55,74,0.16)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
-                />
-              </button>
-            )}
-          </div>
-
-          <GroomingRecipeCompact recipe={matchedDog?.groomingRecipe} compact />
-
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => onOpenDogCard?.(dogKey)}
-              className="btn-base px-5 py-2.5 rounded-[14px] bg-[#b0ddd3] hover:bg-[#9ad2c5] font-extrabold text-sm sm:text-base text-[#2d374a] shadow-[0_3px_10px_rgba(45,55,74,0.14)]"
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>Otwórz kartę</span>
-            </button>
-
-            {booking.phone && (
-              <div className="flex items-center gap-2">
-                <a
-                  href={`tel:${getCleanTelPhone(booking.phone)}`}
-                  className="w-10 h-10 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
-                  title={`Zadzwoń: ${booking.phone}`}
-                  aria-label={`Zadzwoń do właściciela ${displayName}`}
-                >
-                  <Phone className="w-4 h-4" />
-                </a>
-                <a
-                  href={`sms:${getCleanTelPhone(booking.phone)}`}
-                  className="w-10 h-10 rounded-full bg-[#f9f9f9] hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
-                  title={`Wyślij SMS: ${booking.phone}`}
-                  aria-label={`Wyślij SMS do właściciela ${displayName}`}
-                >
-                  <MessageSquare className="w-4 h-4" />
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-    )
   }
 
   return (
@@ -565,10 +403,7 @@ export default function TodayTab({
         </div>
       </section>
 
-      {/* 2. Wyróżniona karta „Następny pies” */}
-      {renderNextDogCard()}
-
-      {/* 3. Animowana lista dzisiejszych wizyt */}
+      {/* 2. Animowana lista dzisiejszych wizyt */}
       <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

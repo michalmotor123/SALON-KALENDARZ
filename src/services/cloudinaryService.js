@@ -139,16 +139,37 @@ export async function uploadVisitPhoto(file) {
 
 /**
  * Injects Cloudinary transformation parameters into an upload URL
- * for fast mobile loading.
+ * for fast mobile loading, optionally applying a saved square crop.
  */
 export function getOptimizedDogPhotoUrl(
   url,
-  transform = 'c_fill,w_400,h_400,q_auto,f_auto'
+  transform = 'c_fill,w_400,h_400,q_auto,f_auto',
+  crop = null
 ) {
   if (!url || typeof url !== 'string') return ''
   if (!url.includes('/upload/')) return url
-  if (url.includes(`/upload/${transform}/`)) return url
-  return url.replace('/upload/', `/upload/${transform}/`)
+
+  const effectiveTransform = transform || 'c_fill,w_400,h_400,q_auto,f_auto'
+  let fullTransform = effectiveTransform
+
+  if (
+    crop &&
+    Number.isFinite(crop.x) &&
+    Number.isFinite(crop.y) &&
+    Number.isFinite(crop.width) &&
+    Number.isFinite(crop.height) &&
+    crop.width > 0 &&
+    crop.height > 0
+  ) {
+    const x = Math.max(0, Math.round(crop.x))
+    const y = Math.max(0, Math.round(crop.y))
+    const w = Math.max(1, Math.round(crop.width))
+    const h = Math.max(1, Math.round(crop.height))
+    fullTransform = `c_crop,g_north_west,x_${x},y_${y},w_${w},h_${h}/${effectiveTransform}`
+  }
+
+  if (url.includes(`/upload/${fullTransform}/`)) return url
+  return url.replace('/upload/', `/upload/${fullTransform}/`)
 }
 
 /**

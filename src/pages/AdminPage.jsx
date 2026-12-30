@@ -101,7 +101,7 @@ const CALENDAR_VIEWS = [
   { id: 'day', label: 'Dzień' },
 ]
 
-function DogThumbnail({ photoUrl, alt, onZoom }) {
+function DogThumbnail({ photoUrl, photoCrop, alt, onZoom }) {
   if (!photoUrl) return null
   const label = alt || 'Zdjęcie psa'
   return (
@@ -113,7 +113,7 @@ function DogThumbnail({ photoUrl, alt, onZoom }) {
       className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
     >
       <img
-        src={getOptimizedDogPhotoUrl(photoUrl)}
+        src={getOptimizedDogPhotoUrl(photoUrl, undefined, photoCrop)}
         alt={label}
         loading="lazy"
         className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
@@ -1598,6 +1598,7 @@ export default function AdminPage() {
           <div className="flex items-start gap-2 shrink-0">
             <DogThumbnail
               photoUrl={matchedDog?.photoUrl}
+              photoCrop={matchedDog?.photoCrop}
               alt={booking.dogName || matchedDog?.name}
               onZoom={setLightboxImage}
             />

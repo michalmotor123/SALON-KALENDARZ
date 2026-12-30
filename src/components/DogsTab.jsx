@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Crop,
   Dog,
   Edit3,
   Filter,
@@ -41,6 +42,7 @@ import {
   updateDog,
   updateDogGeneralNotes,
   updateDogGroomingRecipe,
+  updateDogPhotoCrop,
   updateDogPhotoUrl,
   updateDogTags,
 } from '../services/dogService'
@@ -68,6 +70,7 @@ import ActualDurationControl, {
 } from './ActualDurationControl'
 import BreedAutocomplete from './BreedAutocomplete'
 import ImageLightbox from './ImageLightbox'
+import PhotoCropModal from './PhotoCropModal'
 import PhoneActionLink from './PhoneActionLink'
 import { normalizeBreedText } from '../data/dogBreeds'
 
@@ -213,6 +216,7 @@ export default function DogsTab({
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const [lightboxImage, setLightboxImage] = useState(null)
+  const [cropModalData, setCropModalData] = useState(null)
 
   const galleryInputRef = useRef(null)
   const galleryCameraInputRef = useRef(null)
@@ -248,6 +252,7 @@ export default function DogsTab({
         tags: Array.isArray(dog.tags) ? dog.tags : [],
         groomingRecipe: normalizeGroomingRecipe(dog.groomingRecipe),
         photoUrl: dog.photoUrl || '',
+        photoCrop: dog.photoCrop || null,
         gallery: Array.isArray(dog.gallery) ? dog.gallery : [],
         bookings: matchedBookings,
         lastVisitDate: matchedBookings[0]?.date || null,
@@ -281,6 +286,7 @@ export default function DogsTab({
           tags: [],
           groomingRecipe: EMPTY_GROOMING_RECIPE,
           photoUrl: '',
+          photoCrop: null,
           gallery: [],
           bookings: [],
         })
@@ -699,6 +705,12 @@ export default function DogsTab({
           addedAt: new Date().toISOString(),
         },
       ])
+      setCropModalData({
+        dogId: selectedEntry.dog.id,
+        src: secureUrl,
+        alt: selectedEntry.name,
+        initialCrop: null,
+      })
     } catch (err) {
       setPhotoError(err.message || 'Nie udało się wysłać zdjęcia.')
     } finally {
@@ -784,6 +796,12 @@ export default function DogsTab({
     setSettingMainGalleryId(item.id || item.url)
     try {
       await updateDogPhotoUrl(selectedEntry.dog.id, item.url)
+      setCropModalData({
+        dogId: selectedEntry.dog.id,
+        src: item.url,
+        alt: selectedEntry.name,
+        initialCrop: null,
+      })
     } catch (err) {
       setGalleryError(err?.message || 'Nie udało się ustawić zdjęcia głównego.')
     } finally {
@@ -1057,27 +1075,51 @@ export default function DogsTab({
                     className="p-0 border-0 bg-transparent rounded-full cursor-pointer group block"
                   >
                     <img
-                      src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
+                      src={getOptimizedDogPhotoUrl(
+                        selectedEntry.photoUrl,
+                        undefined,
+                        selectedEntry.photoCrop
+                      )}
                       alt={selectedEntry.name}
                       className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
                     />
                   </button>
 
                   {selectedEntry.isSaved && (
-                    <button
-                      type="button"
-                      disabled={uploadingPhoto || deletingPhoto}
-                      onClick={handleDeletePhoto}
-                      aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
-                      title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
-                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.14)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {deletingPhoto ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={uploadingPhoto || deletingPhoto}
+                        onClick={() =>
+                          setCropModalData({
+                            dogId: selectedEntry.dog.id,
+                            src: selectedEntry.photoUrl,
+                            alt: selectedEntry.name,
+                            initialCrop: selectedEntry.photoCrop,
+                          })
+                        }
+                        aria-label="Kadruj miniaturkę"
+                        title="Kadruj miniaturkę"
+                        className="absolute -bottom-1 -left-1 w-7 h-7 rounded-full bg-[#c2e8fb] hover:bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.14)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <Crop className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={uploadingPhoto || deletingPhoto}
+                        onClick={handleDeletePhoto}
+                        aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
+                        title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
+                        className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.14)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {deletingPhoto ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </>
                   )}
                 </div>
               ) : selectedEntry.isSaved ? (
@@ -2129,6 +2171,24 @@ export default function DogsTab({
             onClose={() => setLightboxImage(null)}
           />
         )}
+
+        {cropModalData && (
+          <PhotoCropModal
+            src={cropModalData.src}
+            alt={cropModalData.alt}
+            initialCrop={cropModalData.initialCrop}
+            onSave={async (crop) => {
+              try {
+                await updateDogPhotoCrop(cropModalData.dogId, crop)
+                setCropModalData(null)
+              } catch (err) {
+                setPhotoError(err?.message || 'Nie udało się zapisać kadru miniaturki.')
+                setCropModalData(null)
+              }
+            }}
+            onClose={() => setCropModalData(null)}
+          />
+        )}
       </div>
     )
   }
@@ -2412,7 +2472,11 @@ export default function DogsTab({
 
                   {entry.photoUrl && (
                     <img
-                      src={getOptimizedDogPhotoUrl(entry.photoUrl)}
+                      src={getOptimizedDogPhotoUrl(
+                        entry.photoUrl,
+                        undefined,
+                        entry.photoCrop
+                      )}
                       alt={entry.name}
                       loading="lazy"
                       className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] object-cover bg-white shrink-0"
