@@ -2525,20 +2525,35 @@ export default function AdminPage() {
                               />
                             )}
 
-                            {/* Linie godzinowe + kliknięcie w pusty slot */}
+                            {/* Linie godzinowe + kliknięcie w pusty slot (co 30 min) */}
                             {weekTimeRange.hours.map((hour) => {
-                              const slotTimeStr = `${String(hour).padStart(2, '0')}:00`
+                              const hourStr = String(hour).padStart(2, '0')
+                              const halfSlots = [`${hourStr}:00`, `${hourStr}:30`]
                               return (
-                                <button
+                                <div
                                   key={hour}
-                                  type="button"
-                                  onClick={() => openAddModal(dayDateStr, slotTimeStr)}
-                                  title={`Dodaj wizytę ${dayDateStr} o ${slotTimeStr}`}
-                                  className="w-full block border-b border-[#2d374a]/10 hover:bg-[#f3e206]/12 cursor-pointer relative transition-colors"
+                                  className="w-full border-b border-[#2d374a]/10 flex flex-col"
                                   style={{ height: `${WEEK_GRID_HOUR_HEIGHT}px` }}
                                 >
-                                  <span className="absolute inset-x-0 top-1/2 border-b border-dashed border-[#2d374a]/[0.06] pointer-events-none" />
-                                </button>
+                                  {halfSlots.map((slotTimeStr, halfIdx) => (
+                                    <button
+                                      key={slotTimeStr}
+                                      type="button"
+                                      onClick={() => openAddModal(dayDateStr, slotTimeStr)}
+                                      title={`Dodaj wizytę ${dayDateStr} o ${slotTimeStr}`}
+                                      aria-label={`Dodaj wizytę ${dayDateStr} o ${slotTimeStr}`}
+                                      className={`w-full flex-1 block hover:bg-[#f3e206]/18 cursor-pointer relative transition-colors group ${
+                                        halfIdx === 0
+                                          ? 'border-b border-dashed border-[#2d374a]/[0.08]'
+                                          : ''
+                                      }`}
+                                    >
+                                      <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-1.5 top-0.5 text-[10px] font-extrabold text-[#2d374a]/70 pointer-events-none">
+                                        {slotTimeStr}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
                               )
                             })}
 
