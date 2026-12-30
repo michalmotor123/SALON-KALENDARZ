@@ -29,6 +29,7 @@ import {
   parseDogNameAndBreed,
 } from '../services/dogService'
 import {
+  getCalendarVisibleDogTags,
   getDogTagCategory,
   getDogTagPillStyle,
   hasAnyGroomingRecipeValue,
@@ -303,7 +304,7 @@ export default function TodayTab({
     const parsed = parseDogNameAndBreed(booking.dogName)
     const displayName = parsed.name || booking.dogName || 'Pies'
     const displayBreed = (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
-    const warningTags = getWarningTags(matchedDog)
+    const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
     const dogKey = getDogCardKey(booking, matchedDog)
     const startTime = booking.startTime || booking.time || ''
     const endTime = booking.endTime || ''
@@ -341,17 +342,20 @@ export default function TodayTab({
                 )}
               </div>
 
-              {warningTags.length > 0 && (
+              {allTags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {warningTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${getDogTagPillStyle(tag)}`}
-                    >
-                      <AlertTriangle className="w-3 h-3 shrink-0" />
-                      <span>{tag}</span>
-                    </span>
-                  ))}
+                  {allTags.map((tag) => {
+                    const isWarning = getDogTagCategory(tag) === 'warning'
+                    return (
+                      <span
+                        key={tag}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${getDogTagPillStyle(tag)}`}
+                      >
+                        {isWarning && <AlertTriangle className="w-3 h-3 shrink-0" />}
+                        <span>{tag}</span>
+                      </span>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -511,6 +515,7 @@ export default function TodayTab({
               const displayName = parsed.name || booking.dogName || 'Pies'
               const displayBreed =
                 (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
               const warningTags = getWarningTags(matchedDog)
               const cleanPhone = getCleanTelPhone(booking.phone)
               const dogKey = getDogCardKey(booking, matchedDog)
@@ -586,9 +591,9 @@ export default function TodayTab({
                         )}
                       </div>
 
-                      {warningTags.length > 0 && (
+                      {allTags.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1">
-                          {warningTags.map((tag) => (
+                          {allTags.map((tag) => (
                             <span
                               key={tag}
                               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold leading-tight ${getDogTagPillStyle(tag)}`}
@@ -754,6 +759,7 @@ export default function TodayTab({
               const displayName = parsed.name || booking.dogName || 'pieska'
               const displayBreed =
                 (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
               const visitTime = booking.startTime || booking.time || ''
               const smsPhone = formatSmsPhoneWithPL(booking.phone)
               const smsBody = encodeURIComponent(
@@ -810,6 +816,18 @@ export default function TodayTab({
                         <span className="block text-xs font-medium text-[#294156]/70">
                           {booking.ownerName}
                         </span>
+                      )}
+                      {allTags.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                          {allTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold leading-tight ${getDogTagPillStyle(tag)}`}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
