@@ -6,7 +6,7 @@ const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOU
  * Compresses and resizes an image file in the browser using <canvas>
  * so that its longer side does not exceed maxSize pixels.
  */
-export function compressImage(file, maxSize = 600, quality = 0.75) {
+export function compressImage(file, maxSize = 1200, quality = 0.8) {
   if (!file) {
     return Promise.reject(new Error('Nie wybrano pliku ze zdjęciem.'))
   }
@@ -122,19 +122,19 @@ async function uploadCompressedPhoto(file, maxSize, quality) {
 }
 
 /**
- * Compresses (max 600px, quality 0.75) and uploads a dog profile photo
+ * Compresses (max 1200px, quality 0.8) and uploads a dog profile photo
  * to Cloudinary, returning the resulting secure_url.
  */
 export async function uploadDogPhoto(file) {
-  return uploadCompressedPhoto(file, 600, 0.75)
+  return uploadCompressedPhoto(file, 1200, 0.8)
 }
 
 /**
- * Compresses (max 1200px, quality 0.8) and uploads a visit/gallery photo
+ * Compresses (max 1600px, quality 0.8) and uploads a visit/gallery photo
  * to Cloudinary, returning the resulting secure_url.
  */
 export async function uploadVisitPhoto(file) {
-  return uploadCompressedPhoto(file, 1200, 0.8)
+  return uploadCompressedPhoto(file, 1600, 0.8)
 }
 
 /**
