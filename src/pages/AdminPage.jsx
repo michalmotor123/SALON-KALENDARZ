@@ -52,6 +52,7 @@ import {
   syncUnlinkedBookings,
   updateDogLastVisitDate,
 } from '../services/dogService'
+import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
 import DogsTab from '../components/DogsTab'
 import StatsTab from '../components/StatsTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
@@ -77,6 +78,18 @@ const CALENDAR_VIEWS = [
   { id: 'week', label: 'Tydzień' },
   { id: 'day', label: 'Dzień' },
 ]
+
+function DogThumbnail({ photoUrl, alt }) {
+  if (!photoUrl) return null
+  return (
+    <img
+      src={getOptimizedDogPhotoUrl(photoUrl)}
+      alt={alt || 'Zdjęcie psa'}
+      loading="lazy"
+      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] object-cover bg-white shrink-0"
+    />
+  )
+}
 
 function isValidDateStr(val) {
   if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false
@@ -1842,44 +1855,51 @@ export default function AdminPage() {
                     </div>
 
                     {/* Dane psa i kontakt */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 font-bold text-base">
-                          <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <span>
-                            {booking.dogName}
-                            {booking.breed ? ` (${booking.breed})` : ''}
-                          </span>
-                        </div>
-
-                        {matchedDog?.generalNotes?.trim() && (
-                          <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
-                            <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
-                            <span className="whitespace-pre-line break-words">
-                              {matchedDog.generalNotes.trim()}
+                    <div className="flex items-center justify-between gap-3 sm:gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156] min-w-0 flex-1">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 font-bold text-base">
+                            <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                            <span>
+                              {booking.dogName}
+                              {booking.breed ? ` (${booking.breed})` : ''}
                             </span>
                           </div>
-                        )}
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
-                        {booking.ownerName && (
+                          {matchedDog?.generalNotes?.trim() && (
+                            <div className="flex items-start gap-1.5 pl-6 text-xs sm:text-sm font-medium text-[#294156]">
+                              <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2d374a]" />
+                              <span className="whitespace-pre-line break-words">
+                                {matchedDog.generalNotes.trim()}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
+                          {booking.ownerName && (
+                            <div className="flex items-center gap-2">
+                              <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                              <span>{booking.ownerName}</span>
+                            </div>
+                          )}
+
                           <div className="flex items-center gap-2">
-                            <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                            <span>{booking.ownerName}</span>
+                            <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                            <a
+                              href={`tel:${booking.phone}`}
+                              className="underline text-[#2d374a] hover:opacity-80"
+                            >
+                              {booking.phone}
+                            </a>
                           </div>
-                        )}
-
-                        <div className="flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <a
-                            href={`tel:${booking.phone}`}
-                            className="underline text-[#2d374a] hover:opacity-80"
-                          >
-                            {booking.phone}
-                          </a>
                         </div>
                       </div>
+
+                      <DogThumbnail
+                        photoUrl={matchedDog?.photoUrl}
+                        alt={booking.dogName || matchedDog?.name}
+                      />
                     </div>
 
                     {/* Notatka */}
@@ -2486,33 +2506,40 @@ export default function AdminPage() {
                           </div>
 
                           {/* Pies, rasa, właściciel, klikalny telefon */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156]">
-                            <div className="flex items-center gap-2 font-bold text-base">
-                              <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
-                              <span>
-                                {booking.dogName}
-                                {booking.breed ? ` (${booking.breed})` : ''}
-                              </span>
-                            </div>
+                          <div className="flex items-center justify-between gap-3 sm:gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#294156] min-w-0 flex-1">
+                              <div className="flex items-center gap-2 font-bold text-base">
+                                <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                <span>
+                                  {booking.dogName}
+                                  {booking.breed ? ` (${booking.breed})` : ''}
+                                </span>
+                              </div>
 
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base">
-                              {booking.ownerName && (
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base">
+                                {booking.ownerName && (
+                                  <div className="flex items-center gap-2">
+                                    <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                    <span>{booking.ownerName}</span>
+                                  </div>
+                                )}
+
                                 <div className="flex items-center gap-2">
-                                  <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                  <span>{booking.ownerName}</span>
+                                  <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                                  <a
+                                    href={`tel:${booking.phone}`}
+                                    className="underline text-[#2d374a] hover:opacity-80"
+                                  >
+                                    {booking.phone}
+                                  </a>
                                 </div>
-                              )}
-
-                              <div className="flex items-center gap-2">
-                                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                <a
-                                  href={`tel:${booking.phone}`}
-                                  className="underline text-[#2d374a] hover:opacity-80"
-                                >
-                                  {booking.phone}
-                                </a>
                               </div>
                             </div>
+
+                            <DogThumbnail
+                              photoUrl={matchedDog?.photoUrl}
+                              alt={booking.dogName || matchedDog?.name}
+                            />
                           </div>
 
                           {/* Notatka */}
