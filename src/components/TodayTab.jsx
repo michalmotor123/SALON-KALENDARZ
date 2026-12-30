@@ -525,37 +525,6 @@ export default function TodayTab({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      {/* Checkbox „Odbyta” po lewej stronie karty */}
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={isCompleted}
-                        aria-label={`Oznacz wizytę ${displayName} jako odbytą`}
-                        title={isCompleted ? 'Odznacz jako nieodbytą' : 'Oznacz jako odbytą'}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleToggleCompleted(booking)
-                        }}
-                        className={`inline-flex items-center gap-1.5 min-h-[40px] px-2 py-1 rounded-[10px] border transition-colors cursor-pointer shrink-0 ${
-                          isCompleted
-                            ? 'bg-emerald-100/90 border-emerald-500/50 text-emerald-900'
-                            : 'bg-white hover:bg-[#c2e8fb]/50 border-[#2d374a]/20 text-[#294156]'
-                        }`}
-                      >
-                        <span
-                          className={`w-5 h-5 rounded-[6px] flex items-center justify-center border transition-colors ${
-                            isCompleted
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-white border-[#2d374a]/35'
-                          }`}
-                        >
-                          {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </span>
-                        <span className="text-[11px] font-extrabold leading-none">
-                          Odbyta
-                        </span>
-                      </button>
-
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${
                           isCompleted
@@ -595,6 +564,19 @@ export default function TodayTab({
                           />
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenDogCard?.(dogKey)
+                        }}
+                        title={`Karta psa: ${displayName}`}
+                        aria-label={`Karta psa: ${displayName}`}
+                        className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/18 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                      </button>
 
                       <div className="min-w-0 flex items-center gap-2">
                         {statusLamp && (
@@ -748,6 +730,44 @@ export default function TodayTab({
                           />
                         )}
 
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isCompleted}
+                            aria-label={`Oznacz wizytę ${displayName} jako odbytą`}
+                            title={isCompleted ? 'Odznacz jako nieodbytą' : 'Oznacz jako odbytą'}
+                            onClick={() => handleToggleCompleted(booking)}
+                            className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-[12px] border transition-colors cursor-pointer shrink-0 ${
+                              isCompleted
+                                ? 'bg-emerald-100/90 border-emerald-500/50 text-emerald-900'
+                                : 'bg-white hover:bg-[#c2e8fb]/50 border-[#2d374a]/20 text-[#294156]'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-[6px] flex items-center justify-center border transition-colors ${
+                                isCompleted
+                                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                                  : 'bg-white border-[#2d374a]/35'
+                              }`}
+                            >
+                              {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                            </span>
+                            <span className="text-xs sm:text-sm font-extrabold leading-none">
+                              Odbyta
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onOpenDogCard?.(dogKey)}
+                            className="btn-base px-4 py-2 !min-h-[40px] rounded-[12px] bg-[#b0ddd3] hover:bg-[#9ad2c5] font-bold text-xs sm:text-sm text-[#2d374a]"
+                          >
+                            <BookOpen className="w-4 h-4 shrink-0" />
+                            <span>Otwórz kartę</span>
+                          </button>
+                        </div>
+
                         {isCompleted && (
                           <VisitCompletionPanel
                             booking={booking}
@@ -760,17 +780,6 @@ export default function TodayTab({
                             }
                           />
                         )}
-
-                        <div className="flex items-center justify-end pt-1">
-                          <button
-                            type="button"
-                            onClick={() => onOpenDogCard?.(dogKey)}
-                            className="btn-base px-4 py-2 !min-h-[40px] rounded-[12px] bg-[#b0ddd3] hover:bg-[#9ad2c5] font-bold text-xs sm:text-sm text-[#2d374a]"
-                          >
-                            <BookOpen className="w-4 h-4 shrink-0" />
-                            <span>Otwórz kartę</span>
-                          </button>
-                        </div>
                       </div>
                     </div>
                   </div>
