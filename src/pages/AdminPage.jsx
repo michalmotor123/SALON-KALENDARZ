@@ -219,10 +219,16 @@ function getBookingMinutesRange(booking) {
 const WEEK_GRID_HOUR_HEIGHT = 64
 
 const WEEK_BLOCK_STYLES = {
-  Online:
-    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-emerald-700 hover:bg-[#b0ddd3]',
   Telefon:
     'bg-[#c2e8fb]/80 border-[#2d374a] border-l-[5px] border-l-sky-700 hover:bg-[#c2e8fb]',
+  Instagram:
+    'bg-[#f9c6d7]/80 border-[#2d374a] border-l-[5px] border-l-pink-600 hover:bg-[#f9c6d7]',
+  Booksy:
+    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-teal-700 hover:bg-[#b0ddd3]',
+  Facebook:
+    'bg-[#c7d2fe]/80 border-[#2d374a] border-l-[5px] border-l-indigo-700 hover:bg-[#c7d2fe]',
+  Online:
+    'bg-[#b0ddd3]/75 border-[#2d374a] border-l-[5px] border-l-emerald-700 hover:bg-[#b0ddd3]',
   SMS: 'bg-[#f3e206]/50 border-[#2d374a] border-l-[5px] border-l-amber-600 hover:bg-[#f3e206]/75',
   'Inna platforma':
     'bg-[#e6c6db]/80 border-[#2d374a] border-l-[5px] border-l-rose-600 hover:bg-[#e6c6db]',
@@ -334,11 +340,14 @@ const MANUAL_STATUS_OPTIONS = [
   },
 ]
 
-const BOOKING_SOURCES = ['Telefon', 'SMS', 'Inna platforma', 'Online']
+const BOOKING_SOURCES = ['Telefon', 'Instagram', 'Booksy', 'Facebook']
 
 const SOURCE_BADGE_STYLES = {
-  Online: 'bg-[#b0ddd3] text-[#2d374a]',
   Telefon: 'bg-[#c2e8fb] text-[#2d374a]',
+  Instagram: 'bg-[#f9c6d7] text-[#2d374a]',
+  Booksy: 'bg-[#b0ddd3] text-[#2d374a]',
+  Facebook: 'bg-[#c7d2fe] text-[#2d374a]',
+  Online: 'bg-[#b0ddd3] text-[#2d374a]',
   SMS: 'bg-[#f3e206] text-[#2d374a]',
   'Inna platforma': 'bg-[#e6c6db] text-[#2d374a]',
 }

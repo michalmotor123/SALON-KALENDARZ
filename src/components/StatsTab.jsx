@@ -57,15 +57,10 @@ const WEEKDAYS_FULL_PL = [
 ]
 
 const SOURCE_BUCKETS = [
-  { id: 'Online', label: 'Online', color: '#b0ddd3', dotClass: 'bg-emerald-600' },
   { id: 'Telefon', label: 'Telefon', color: '#c2e8fb', dotClass: 'bg-sky-600' },
-  { id: 'SMS', label: 'SMS', color: '#f3e206', dotClass: 'bg-amber-500' },
-  {
-    id: 'Inna platforma',
-    label: 'Inna platforma',
-    color: '#e6c6db',
-    dotClass: 'bg-rose-600',
-  },
+  { id: 'Instagram', label: 'Instagram', color: '#f9c6d7', dotClass: 'bg-pink-500' },
+  { id: 'Booksy', label: 'Booksy', color: '#b0ddd3', dotClass: 'bg-teal-600' },
+  { id: 'Facebook', label: 'Facebook', color: '#c7d2fe', dotClass: 'bg-indigo-600' },
 ]
 
 const CHARACTERISTIC_ITEMS = [
@@ -425,10 +420,9 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       }
 
       // Źródło zapisu
-      const src = SOURCE_BUCKETS.some((s) => s.id === b.source)
-        ? b.source
-        : 'Inna platforma'
-      sourceMap.get(src).count += 1
+      if (sourceMap.has(b.source)) {
+        sourceMap.get(b.source).count += 1
+      }
 
       // Charakterystyka wizyt (z checkboxów visitFlags)
       if (b.visitFlags?.severeMatting) charCounts.severeMatting += 1
