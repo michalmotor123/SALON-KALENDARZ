@@ -397,6 +397,15 @@ const STATUS_LABEL_PL = {
   closed: 'Zamknięte (szary)',
 }
 
+function formatDurationShort(totalMinutes) {
+  const mins = Number(totalMinutes) || 0
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (h === 0) return `${m} min`
+  if (m === 0) return `${h}g`
+  return `${h}g ${m} min`
+}
+
 const SERVICE_PILL_STYLES = {
   'grooming-s': {
     short: 'S',
@@ -2849,8 +2858,8 @@ export default function AdminPage() {
                             style.short
                           )}
                         </span>
-                        <span className="text-[10px] font-semibold text-[#294156]/80 leading-none whitespace-nowrap">
-                          {srv.durationMinutes} min
+                        <span className="text-[9.5px] sm:text-[10px] font-semibold text-[#294156]/80 leading-none tracking-tight sm:tracking-normal whitespace-nowrap">
+                          {formatDurationShort(srv.durationMinutes)}
                         </span>
                       </button>
                     )
