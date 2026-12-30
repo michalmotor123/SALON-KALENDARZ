@@ -62,7 +62,6 @@ import ImageLightbox from '../components/ImageLightbox'
 import { VisitCharacteristicsForm } from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
-  formatPolishDate,
   formatShortDate,
   getDayEffectiveStatus,
   getDayOccupancyPercent,
@@ -194,6 +193,14 @@ function formatWeekDayHeader(dateStr) {
     month: 'long',
   })
   return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${dayMonth}`
+}
+
+function formatSimpleDate(dateStr) {
+  if (!dateStr || !dateStr.includes('-')) return dateStr || ''
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  const weekdayShort = dt.toLocaleDateString('pl-PL', { weekday: 'short' })
+  return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y} (${weekdayShort})`
 }
 
 function formatDurationCompact(minutes) {
@@ -883,6 +890,13 @@ export default function AdminPage() {
   const selectedDayTotalMinutes = useMemo(() => {
     return selectedDayBookings.reduce(
       (sum, booking) => sum + getBookingMinutesRange(booking).durationMin,
+      0
+    )
+  }, [selectedDayBookings])
+
+  const selectedDayTotalPrice = useMemo(() => {
+    return selectedDayBookings.reduce(
+      (sum, booking) => sum + getBookingPrice(booking),
       0
     )
   }, [selectedDayBookings])
@@ -1850,20 +1864,27 @@ export default function AdminPage() {
         className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
       >
         {/* Nagłówek dnia + przycisk Dodaj wizytę */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
-          <div>
-            <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] capitalize leading-tight">
-              {formatPolishDate(selectedDate)}
+        <div className="flex items-start justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 pt-1">
+            <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-tight">
+              {formatSimpleDate(selectedDate)}
             </h2>
+            <span
+              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
+              title="Suma cen umówionych wizyt tego dnia"
+            >
+              Suma: {formatPrice(selectedDayTotalPrice)}
+            </span>
           </div>
 
           <button
             type="button"
             onClick={openAddModal}
-            className="btn w-full sm:w-auto shrink-0"
+            aria-label="Dodaj wizytę"
+            title="Dodaj wizytę"
+            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
           >
-            <Plus className="w-5 h-5" />
-            <span>Dodaj wizytę</span>
+            <Plus className="w-6 h-6 stroke-[2.75]" />
           </button>
         </div>
 
@@ -2353,10 +2374,22 @@ export default function AdminPage() {
 
           {calendarView === 'day' && (
             <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5">
-              {/* Góra widoku Dzień: status, godziny pracy, podsumowanie i + Dodaj wizytę */}
+              {/* Góra widoku Dzień: data, suma cen, status, godziny pracy i + Dodaj wizytę */}
               <div className="space-y-4 pb-4 border-b-2 border-[#2d374a]/15">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-0.5">
+                      <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] leading-tight">
+                        {formatSimpleDate(selectedDate)}
+                      </h2>
+                      <span
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
+                        title="Suma cen umówionych wizyt tego dnia"
+                      >
+                        Suma: {formatPrice(selectedDayTotalPrice)}
+                      </span>
+                    </div>
+
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f9f9f9] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
                         <span
@@ -2404,10 +2437,11 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => openAddModal(selectedDate)}
-                    className="btn w-full sm:w-auto shrink-0"
+                    aria-label="Dodaj wizytę"
+                    title="Dodaj wizytę"
+                    className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
-                    <Plus className="w-5 h-5" />
-                    <span>Dodaj wizytę</span>
+                    <Plus className="w-6 h-6 stroke-[2.75]" />
                   </button>
                 </div>
 
