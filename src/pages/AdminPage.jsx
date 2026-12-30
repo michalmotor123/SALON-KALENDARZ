@@ -391,10 +391,10 @@ const STATUS_DOT_STYLES = {
 }
 
 const STATUS_BORDER_STYLES = {
-  available: 'border-emerald-600 bg-emerald-50/70',
-  partial: 'border-amber-500 bg-amber-50/80',
-  full: 'border-[#ed254f] bg-rose-50/80',
-  closed: 'border-[#2d374a]/25 bg-[#f9f9f9]',
+  available: 'border-emerald-500/20 bg-emerald-500/[0.07] hover:bg-emerald-500/[0.13]',
+  partial: 'border-amber-400/25 bg-amber-400/[0.09] hover:bg-amber-400/[0.16]',
+  full: 'border-[#ed254f]/20 bg-[#ed254f]/[0.07] hover:bg-[#ed254f]/[0.13]',
+  closed: 'border-[#2d374a]/10 bg-[#2d374a]/[0.03] hover:bg-[#2d374a]/[0.06]',
 }
 
 const STATUS_LABEL_PL = {
@@ -1578,10 +1578,10 @@ export default function AdminPage() {
                         type="button"
                         data-date={dateStr}
                         onClick={() => handleSelectDay(dateStr)}
-                        className={`relative min-w-[64px] sm:min-w-[70px] py-2 px-2 rounded-[14px] border-2 flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-all select-none ${
+                        className={`relative min-w-[64px] sm:min-w-[70px] py-2 px-2 rounded-[14px] flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-all select-none ${
                           isSelected
-                            ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5'
-                            : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
+                            ? 'bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] -translate-y-0.5'
+                            : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/35`
                         }`}
                       >
                         <div className="flex items-center gap-1">
@@ -1589,7 +1589,7 @@ export default function AdminPage() {
                             {weekday}
                           </span>
                           <span
-                            className={`w-2 h-2 rounded-full border border-[#2d374a] ${STATUS_DOT_STYLES[status]}`}
+                            className={`w-2 h-2 rounded-full ${STATUS_DOT_STYLES[status]}`}
                           />
                         </div>
 
@@ -1602,7 +1602,7 @@ export default function AdminPage() {
                         </span>
 
                         {dayBookings.length > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2d374a] text-white border border-white text-[10px] font-extrabold flex items-center justify-center">
+                          <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2d374a]/85 text-white text-[9px] font-bold flex items-center justify-center">
                             {dayBookings.length}
                           </span>
                         )}
@@ -1697,10 +1697,10 @@ export default function AdminPage() {
                   key={cell.dateStr}
                   type="button"
                   onClick={() => handleSelectDay(cell.dateStr)}
-                  className={`relative min-h-[54px] sm:min-h-[66px] rounded-[12px] border-2 flex flex-col items-center justify-between pt-2 pb-1.5 px-1.5 sm:pt-2.5 sm:pb-2 sm:px-2 cursor-pointer transition-all select-none ${
+                  className={`relative min-h-[54px] sm:min-h-[66px] rounded-[14px] flex flex-col items-center justify-between pt-2 pb-1.5 px-1.5 sm:pt-2.5 sm:pb-2 sm:px-2 cursor-pointer transition-all select-none ${
                     isSelected
-                      ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[3px_3px_0_#2d374a] -translate-y-0.5 ring-2 ring-[#2d374a]/30'
-                      : `${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]`
+                      ? 'bg-[#c2e8fb]/90 border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] -translate-y-0.5'
+                      : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/35`
                   }`}
                 >
                   <div className="flex-1 flex flex-col items-center justify-center">
@@ -1708,23 +1708,23 @@ export default function AdminPage() {
                       {cell.day}
                     </span>
                     {isToday && (
-                      <span className="mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wide text-[#2d374a] leading-none">
+                      <span className="mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wide text-[#294156]/75 leading-none">
                         Dziś
                       </span>
                     )}
                   </div>
 
-                  {/* Pasek stanu zajętości w dolnej części prostokąta */}
+                  {/* Pasek stanu zajętości w dolnej części kafelka */}
                   <div
                     title={
                       status === 'partial'
                         ? `${STATUS_LABEL_PL[status]} · Zajętość: ${occupancyPct}%`
                         : STATUS_LABEL_PL[status]
                     }
-                    className="w-full h-2 sm:h-2.5 rounded-full border border-[#2d374a] bg-white/85 overflow-hidden shrink-0"
+                    className="w-[82%] h-1.5 rounded-full bg-[#2d374a]/10 overflow-hidden shrink-0"
                   >
                     <div
-                      className={`h-full transition-all duration-300 ${STATUS_DOT_STYLES[status]}`}
+                      className={`h-full rounded-full transition-all duration-300 ${STATUS_DOT_STYLES[status]}`}
                       style={{ width: `${barWidthPct}%` }}
                     />
                   </div>
@@ -1733,7 +1733,7 @@ export default function AdminPage() {
                   {bookedCount > 0 && (
                     <span
                       title={`Wizyty: ${bookedCount}`}
-                      className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#2d374a] text-white border border-white text-[11px] font-bold flex items-center justify-center shadow-sm"
+                      className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2d374a]/85 text-white text-[10px] font-bold flex items-center justify-center"
                     >
                       {bookedCount}
                     </span>
@@ -1745,7 +1745,7 @@ export default function AdminPage() {
         </div>
 
         {/* Minimalistyczny pasek dostępności dnia dla klientów (jednocześnie legenda) */}
-        <div className="bg-[#f9f9f9] border-2 border-[#2d374a]/20 rounded-[16px] p-3 space-y-2.5">
+        <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/12 rounded-[16px] p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[#2d374a]">
               <span
