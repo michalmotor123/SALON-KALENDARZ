@@ -765,12 +765,9 @@ export default function DogsTab({
           ) : (selectedEntry.generalNotes || '').trim() ? (
             <div>
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2 min-w-0">
-                  <StickyNote className="w-4 h-4 shrink-0 text-[#294156]/60 mt-0.5" />
-                  <p className="text-sm text-[#2d374a] whitespace-pre-wrap break-words m-0 leading-relaxed">
-                    {selectedEntry.generalNotes}
-                  </p>
-                </div>
+                <p className="text-sm text-[#2d374a] whitespace-pre-wrap break-words m-0 leading-relaxed min-w-0">
+                  {selectedEntry.generalNotes}
+                </p>
                 <button
                   type="button"
                   onClick={() => {
