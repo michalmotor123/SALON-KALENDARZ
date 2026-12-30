@@ -590,7 +590,7 @@ export default function TodayTab({
                       isCompleted ? 'hover:bg-emerald-50/80' : 'hover:bg-[#f3f5f8]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${
@@ -602,35 +602,6 @@ export default function TodayTab({
                         <Clock className="w-3.5 h-3.5" />
                         <span>{startTime}</span>
                       </span>
-
-                      {matchedDog?.photoUrl && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onZoomImage?.({
-                              src: matchedDog.photoUrl,
-                              alt: displayName,
-                            })
-                          }}
-                          aria-label={`Powiększ zdjęcie: ${displayName}`}
-                          title="Kliknij, aby powiększyć"
-                          className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
-                        >
-                          <img
-                            src={getOptimizedDogPhotoUrl(
-                              matchedDog.photoUrl,
-                              'c_fill,w_96,h_96,q_auto,f_auto',
-                              matchedDog.photoCrop
-                            )}
-                            alt={displayName}
-                            loading="lazy"
-                            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white ${
-                              isCompleted ? 'opacity-80' : ''
-                            }`}
-                          />
-                        </button>
-                      )}
 
                       <button
                         type="button"
@@ -680,29 +651,35 @@ export default function TodayTab({
                       )}
                     </div>
 
-                    {/* Ikony szybkiego kontaktu + strzałka */}
+                    {/* Większa miniaturka po prawej + strzałka */}
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {cleanPhone && (
-                        <>
-                          <a
-                            href={`tel:${cleanPhone}`}
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Zadzwoń: ${booking.phone}`}
-                            aria-label={`Zadzwoń do ${displayName}`}
-                            className="w-9 h-9 rounded-full bg-white hover:bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
-                          >
-                            <Phone className="w-4 h-4" />
-                          </a>
-                          <a
-                            href={`sms:${cleanPhone}`}
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Wyślij SMS: ${booking.phone}`}
-                            aria-label={`Wyślij SMS do ${displayName}`}
-                            className="w-9 h-9 rounded-full bg-white hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
-                          >
-                            <MessageSquare className="w-4 h-4" />
-                          </a>
-                        </>
+                      {matchedDog?.photoUrl && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onZoomImage?.({
+                              src: matchedDog.photoUrl,
+                              alt: displayName,
+                            })
+                          }}
+                          aria-label={`Powiększ zdjęcie: ${displayName}`}
+                          title="Kliknij, aby powiększyć"
+                          className="p-0 border-0 bg-transparent rounded-full cursor-pointer shrink-0 group"
+                        >
+                          <img
+                            src={getOptimizedDogPhotoUrl(
+                              matchedDog.photoUrl,
+                              'c_fill,w_160,h_160,q_auto,f_auto',
+                              matchedDog.photoCrop
+                            )}
+                            alt={displayName}
+                            loading="lazy"
+                            className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-[#2d374a]/20 shadow-[0_2px_6px_rgba(45,55,74,0.14)] group-hover:scale-105 transition-transform object-cover bg-white ${
+                              isCompleted ? 'opacity-80' : ''
+                            }`}
+                          />
+                        </button>
                       )}
 
                       <span
@@ -715,7 +692,7 @@ export default function TodayTab({
                     </div>
                   </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         role="checkbox"
@@ -745,6 +722,29 @@ export default function TodayTab({
                           Odbyta
                         </span>
                       </button>
+
+                      {cleanPhone && (
+                        <>
+                          <a
+                            href={`tel:${cleanPhone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Zadzwoń: ${booking.phone}`}
+                            aria-label={`Zadzwoń do ${displayName}`}
+                            className="w-9 h-9 rounded-full bg-white hover:bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors shrink-0"
+                          >
+                            <Phone className="w-4 h-4" />
+                          </a>
+                          <a
+                            href={`sms:${cleanPhone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Wyślij SMS: ${booking.phone}`}
+                            aria-label={`Wyślij SMS do ${displayName}`}
+                            className="w-9 h-9 rounded-full bg-white hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors shrink-0"
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                          </a>
+                        </>
+                      )}
                     </div>
 
                     {hasVisitSummary && (
