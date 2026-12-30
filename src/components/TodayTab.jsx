@@ -16,7 +16,7 @@ import {
   StickyNote,
   Sun,
 } from 'lucide-react'
-import ActualDurationControl, {
+import {
   ActualDurationBadge,
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
@@ -748,7 +748,7 @@ export default function TodayTab({
                           />
                         )}
 
-                        {isCompleted ? (
+                        {isCompleted && (
                           <VisitCompletionPanel
                             booking={booking}
                             suggestedPrice={suggestedPrice}
@@ -756,20 +756,6 @@ export default function TodayTab({
                               updateBookingVisitDetails(booking.id, {
                                 status: 'completed',
                                 ...details,
-                              })
-                            }
-                          />
-                        ) : (
-                          <ActualDurationControl
-                            mode="inline"
-                            idPrefix={`today-${booking.id}`}
-                            bookingDate={booking.date}
-                            startTime={startTime}
-                            plannedMinutes={getPlannedBookingMinutes(booking)}
-                            actualMinutes={booking.actualDurationMinutes}
-                            onSave={(val) =>
-                              updateBookingVisitDetails(booking.id, {
-                                actualDurationMinutes: val,
                               })
                             }
                           />
