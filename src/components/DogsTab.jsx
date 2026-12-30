@@ -67,29 +67,23 @@ function formatVisitCount(count) {
 
 const DOG_SIZE_STYLES = {
   S: {
-    card: 'bg-[#e6f6f2] hover:bg-[#d5efe9]',
     badge: 'bg-[#b0ddd3]',
   },
   M: {
-    card: 'bg-[#e7f5fe] hover:bg-[#d4edfc]',
     badge: 'bg-[#c2e8fb]',
   },
   L: {
-    card: 'bg-[#fef9d7] hover:bg-[#fcf3b6]',
     badge: 'bg-[#f3e206]',
   },
   XL: {
-    card: 'bg-[#f8eaf3] hover:bg-[#f0d8e8]',
     badge: 'bg-[#e6c6db]',
   },
   XXL: {
-    card: 'bg-[#ffefe2] hover:bg-[#ffe1ca]',
     badge: 'bg-[#f8b88b]',
   },
 }
 
 const DEFAULT_DOG_SIZE_STYLE = {
-  card: 'bg-white hover:bg-[#c2e8fb]/20',
   badge: 'bg-[#f3e206]',
 }
 
@@ -1666,7 +1660,7 @@ export default function DogsTab({
                     onSelectDogKey(entry.key)
                   }
                 }}
-                className={`${sizeStyle.card} border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
+                className="bg-[#f9f9f9] hover:bg-[#f2f4f7] border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 transition-colors cursor-pointer space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-3 sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
