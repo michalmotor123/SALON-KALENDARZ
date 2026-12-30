@@ -397,6 +397,40 @@ const STATUS_LABEL_PL = {
   closed: 'Zamknięte (szary)',
 }
 
+const SERVICE_PILL_STYLES = {
+  'grooming-s': {
+    short: 'S',
+    active: 'bg-[#b0ddd3]',
+    idle: 'bg-[#e6f6f2]/75 hover:bg-[#e6f6f2]',
+  },
+  'grooming-m': {
+    short: 'M',
+    active: 'bg-[#c2e8fb]',
+    idle: 'bg-[#e7f5fe]/75 hover:bg-[#e7f5fe]',
+  },
+  'grooming-l': {
+    short: 'L',
+    active: 'bg-[#f3e206]',
+    idle: 'bg-[#fef9d7]/80 hover:bg-[#fef9d7]',
+  },
+  'grooming-xl': {
+    short: 'XL',
+    active: 'bg-[#e6c6db]',
+    idle: 'bg-[#f8eaf3]/75 hover:bg-[#f8eaf3]',
+  },
+  'grooming-xxl': {
+    short: 'XXL',
+    active: 'bg-[#f8b88b]',
+    idle: 'bg-[#ffefe2]/80 hover:bg-[#ffefe2]',
+  },
+  trimming: {
+    short: 'Trym.',
+    desktopShort: 'Trymowanie',
+    active: 'bg-[#fcd34d]',
+    idle: 'bg-[#fef3c7]/80 hover:bg-[#fef3c7]',
+  },
+}
+
 function getServiceShortLabel(service) {
   if (service.id === 'trimming') return 'Trymowanie'
   const match = service.badge.match(/Rozmiar\s+[A-Z]+/)
@@ -2782,25 +2816,41 @@ export default function AdminPage() {
                   Usługa i termin
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
+                <div className="grid grid-cols-6 gap-1.5 mb-3">
                   {SERVICES.map((srv) => {
                     const active = formServiceId === srv.id
+                    const style = SERVICE_PILL_STYLES[srv.id] || {
+                      short: getServiceShortLabel(srv),
+                      active: 'bg-[#c2e8fb]',
+                      idle: 'bg-[#f9f9f9] hover:bg-[#e6c6db]/25',
+                    }
                     return (
                       <button
                         key={srv.id}
                         type="button"
+                        title={srv.name}
+                        aria-label={`${srv.name} (${srv.durationMinutes} min)`}
                         onClick={() => handleFormServiceChange(srv.id)}
-                        className={`min-h-[40px] px-2.5 py-1.5 rounded-[10px] text-left cursor-pointer transition-all flex items-center justify-between gap-1.5 ${
+                        className={`min-h-[46px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
                           active
-                            ? 'bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                            : 'bg-[#f9f9f9] border border-[#2d374a]/20 hover:border-[#2d374a]/50 hover:bg-[#e6c6db]/25'
+                            ? `${style.active} border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a]`
+                            : `${style.idle} border border-[#2d374a]/20 hover:border-[#2d374a]/50`
                         }`}
                       >
-                        <span className="font-bold text-xs text-[#2d374a] leading-tight truncate">
-                          {getServiceShortLabel(srv)}
+                        <span className="font-extrabold text-xs sm:text-sm text-[#2d374a] leading-none">
+                          {style.desktopShort ? (
+                            <>
+                              <span className="sm:hidden">{style.short}</span>
+                              <span className="hidden sm:inline text-[11px]">
+                                {style.desktopShort}
+                              </span>
+                            </>
+                          ) : (
+                            style.short
+                          )}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#294156]/75 shrink-0">
-                          {srv.durationMinutes}m
+                        <span className="text-[10px] font-semibold text-[#294156]/80 leading-none whitespace-nowrap">
+                          {srv.durationMinutes} min
                         </span>
                       </button>
                     )
