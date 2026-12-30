@@ -86,7 +86,7 @@ function renderGreetingWithHighlight(text) {
     <Fragment key={index}>
       {part}
       {index < parts.length - 1 && (
-        <span className="font-extrabold text-[#ed254f]">Natalia</span>
+        <span className="font-extrabold">Natalia</span>
       )}
     </Fragment>
   ))
