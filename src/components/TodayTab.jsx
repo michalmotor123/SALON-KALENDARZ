@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import {
   ActualDurationBadge,
+  formatActualDurationHm,
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import VisitCompletionPanel from './VisitCompletionPanel'
@@ -285,6 +286,10 @@ export default function TodayTab({
         completedSuggestedRevenue: 0,
         priceDiff: 0,
         hasCompletedWithPrice: false,
+        plannedDurationSum: 0,
+        actualDurationSum: 0,
+        durationDiff: 0,
+        hasCompletedWithDuration: false,
       }
     }
     const first = todayBookings[0]
@@ -311,6 +316,22 @@ export default function TodayTab({
       ? Math.round(actualRevenue - completedSuggestedRevenue)
       : 0
 
+    const completedWithDuration = completedToday.filter(
+      (b) => Number(b.actualDurationMinutes) > 0
+    )
+    const hasCompletedWithDuration = completedWithDuration.length > 0
+    const plannedDurationSum = completedWithDuration.reduce(
+      (sum, b) => sum + getPlannedBookingMinutes(b),
+      0
+    )
+    const actualDurationSum = completedWithDuration.reduce(
+      (sum, b) => sum + Math.round(Number(b.actualDurationMinutes)),
+      0
+    )
+    const durationDiff = hasCompletedWithDuration
+      ? Math.round(actualDurationSum - plannedDurationSum)
+      : 0
+
     return {
       count: todayBookings.length,
       completedCount: completedToday.length,
@@ -321,6 +342,10 @@ export default function TodayTab({
       completedSuggestedRevenue,
       priceDiff,
       hasCompletedWithPrice,
+      plannedDurationSum,
+      actualDurationSum,
+      durationDiff,
+      hasCompletedWithDuration,
     }
   }, [todayBookings, bookings, dogs])
 
@@ -378,20 +403,77 @@ export default function TodayTab({
 
           <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
             <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
-              Start
+              Start – Koniec
             </p>
-            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
-              {daySummary.start}
-            </p>
+            {daySummary.count === 0 ? (
+              <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
+                —
+              </p>
+            ) : (
+              <div className="mt-0.5 space-y-0.5">
+                <p className="font-title text-base sm:text-xl text-[#2d374a] m-0 tabular-nums leading-tight">
+                  {daySummary.start}
+                </p>
+                <p className="font-title text-sm sm:text-lg text-[#294156]/70 m-0 tabular-nums leading-tight">
+                  {daySummary.end}
+                </p>
+              </div>
+            )}
           </div>
 
-          <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
+          <div
+            title={
+              daySummary.hasCompletedWithDuration
+                ? `Realnie: ${formatActualDurationHm(daySummary.actualDurationSum)} vs plan: ${formatActualDurationHm(daySummary.plannedDurationSum)}`
+                : 'Uzupełnij realny czas po zakończeniu wizyty, aby zobaczyć bilans'
+            }
+            className={`rounded-[12px] sm:rounded-[16px] border px-1.5 py-2 sm:p-3 text-center min-w-0 ${
+              !daySummary.hasCompletedWithDuration || daySummary.durationDiff === 0
+                ? 'bg-[#f9f9f9] border-[#2d374a]/15'
+                : daySummary.durationDiff < 0
+                ? 'bg-emerald-50/75 border-emerald-500/30'
+                : 'bg-rose-50/75 border-rose-500/30'
+            }`}
+          >
             <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
-              Koniec
+              Bilans czasu
             </p>
-            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
-              {daySummary.end}
-            </p>
+            {!daySummary.hasCompletedWithDuration ? (
+              <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
+                —
+              </p>
+            ) : (
+              <>
+                <p
+                  className={`font-title text-lg sm:text-2xl m-0 mt-0.5 tabular-nums leading-tight truncate ${
+                    daySummary.durationDiff < 0
+                      ? 'text-emerald-800'
+                      : daySummary.durationDiff > 0
+                      ? 'text-rose-800'
+                      : 'text-[#2d374a]'
+                  }`}
+                >
+                  {daySummary.durationDiff === 0
+                    ? '0 min'
+                    : formatActualDurationHm(Math.abs(daySummary.durationDiff))}
+                </p>
+                <span
+                  className={`inline-block mt-1 px-1.5 py-0.2 rounded-full border text-[9px] sm:text-[11px] font-extrabold ${
+                    daySummary.durationDiff < 0
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : daySummary.durationDiff > 0
+                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                      : 'bg-slate-100 text-slate-700 border-slate-300'
+                  }`}
+                >
+                  {daySummary.durationDiff < 0
+                    ? 'zaoszczędzono'
+                    : daySummary.durationDiff > 0
+                    ? 'stracono'
+                    : 'na czas'}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="rounded-[12px] sm:rounded-[16px] bg-[#d8f3dc]/65 border border-[#2d374a]/18 px-1.5 py-2 sm:p-3 text-center min-w-0">
