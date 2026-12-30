@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { Calendar, Lock, LogOut } from 'lucide-react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { BarChart3, BookOpen, Calendar, Home, Lock, LogOut, Menu, X } from 'lucide-react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 import logoImg from '../assets/Menu/LOGO.svg'
 
 export default function Layout({ children }) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const isAdmin = location.pathname.startsWith('/admin')
   const currentYear = new Date().getFullYear()
   const [adminUser, setAdminUser] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const rawTab = searchParams.get('tab')
+  const activeTab =
+    rawTab === 'dogs' ? 'dogs' : rawTab === 'stats' ? 'stats' : 'calendar'
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -18,8 +25,35 @@ export default function Layout({ children }) {
     return () => unsub()
   }, [])
 
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname, location.search])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
+
   const handleLogout = async () => {
+    setMenuOpen(false)
     await signOut(auth)
+  }
+
+  const handleSelectAdminTab = (tab) => {
+    setMenuOpen(false)
+    if (tab === 'dogs') {
+      navigate('/admin?tab=dogs')
+    } else if (tab === 'stats') {
+      navigate('/admin?tab=stats')
+    } else {
+      navigate('/admin')
+    }
   }
 
   return (
@@ -30,10 +64,16 @@ export default function Layout({ children }) {
           {/* Lewa strona headera */}
           <div className="relative z-20 flex items-center">
             {isAdmin && (
-              <Link to="/" className="btn-header-cta">
-                <Calendar className="w-4 h-4" />
-                <span>Widok klienta</span>
-              </Link>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                title="Menu"
+                aria-label="Otwórz menu"
+                aria-expanded={menuOpen}
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] flex items-center justify-center text-[#2d374a] cursor-pointer hover:-translate-y-0.5 transition-all active:translate-y-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
             )}
           </div>
 
@@ -80,6 +120,90 @@ export default function Layout({ children }) {
         {/* Faliste przejście pod menu */}
         <div className="header-wave-bottom" aria-hidden="true" />
       </header>
+
+      {/* Wysuwane menu hamburgera w panelu admina */}
+      {isAdmin && menuOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#2d374a]/45 backdrop-blur-[2px] flex justify-start"
+          onClick={() => setMenuOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu nawigacji"
+        >
+          <nav
+            className="w-72 max-w-[85vw] h-full bg-white border-r border-[#2d374a]/18 shadow-[6px_0_24px_rgba(45,55,74,0.18)] p-4 flex flex-col gap-2"
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Sekcje panelu administratora"
+          >
+            <div className="flex items-center justify-between pb-3 mb-1 border-b border-[#2d374a]/12">
+              <span className="font-title text-xl text-[#2d374a]">Menu</span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                title="Zamknij menu"
+                aria-label="Zamknij menu"
+                className="w-9 h-9 rounded-full bg-[#f9f9f9] border border-[#2d374a]/15 flex items-center justify-center text-[#2d374a] cursor-pointer hover:bg-[#f0f0f0] transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {adminUser && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleSelectAdminTab('calendar')}
+                  className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border font-bold text-base flex items-center gap-3 cursor-pointer transition-all text-left ${
+                    activeTab === 'calendar'
+                      ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
+                      : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                  }`}
+                >
+                  <Calendar className="w-5 h-5 shrink-0" />
+                  <span>Kalendarz</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectAdminTab('dogs')}
+                  className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border font-bold text-base flex items-center gap-3 cursor-pointer transition-all text-left ${
+                    activeTab === 'dogs'
+                      ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
+                      : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                  }`}
+                >
+                  <BookOpen className="w-5 h-5 shrink-0" />
+                  <span>Karty psów</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectAdminTab('stats')}
+                  className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border font-bold text-base flex items-center gap-3 cursor-pointer transition-all text-left ${
+                    activeTab === 'stats'
+                      ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
+                      : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                  }`}
+                >
+                  <BarChart3 className="w-5 h-5 shrink-0" />
+                  <span>Statystyki</span>
+                </button>
+
+                <div className="my-2 border-t border-[#2d374a]/12" />
+              </>
+            )}
+
+            <Link
+              to="/"
+              onClick={() => setMenuOpen(false)}
+              className="w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border border-[#2d374a]/18 bg-[#c2e8fb]/55 hover:bg-[#c2e8fb] font-bold text-base flex items-center gap-3 text-[#2d374a] no-underline transition-all"
+            >
+              <Home className="w-5 h-5 shrink-0" />
+              <span>Widok klienta</span>
+            </Link>
+          </nav>
+        </div>
+      )}
 
       {/* Główna zawartość z odstępem na falę i wystające logo */}
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-10 pb-6 sm:pt-12 sm:pb-8">

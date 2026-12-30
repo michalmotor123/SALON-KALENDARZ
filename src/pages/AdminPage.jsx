@@ -1634,62 +1634,6 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-5 pb-20 md:pb-0">
-      {/* Nawigacja zakładek u góry (widoczna na każdym ekranie) */}
-      <nav
-        aria-label="Sekcje panelu administratora"
-        className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-white rounded-[18px] hard-shadow-md p-1.5 sm:p-2"
-      >
-        <button
-          type="button"
-          onClick={() => navigateAdminTab('calendar')}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
-            activeTab === 'calendar'
-              ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
-              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
-          }`}
-        >
-          <Calendar className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-          <span className="truncate">Kalendarz</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (activeTab === 'dogs') {
-              handleSelectDogKey(null)
-            } else {
-              navigateAdminTab('dogs')
-            }
-          }}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
-            activeTab === 'dogs'
-              ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
-              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
-          }`}
-        >
-          <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-          <span className="truncate">Karty psów</span>
-          {dogs.length > 0 && (
-            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#2d374a] text-white text-xs font-extrabold">
-              {dogs.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigateAdminTab('stats')}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
-            activeTab === 'stats'
-              ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
-              : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-          <span className="truncate">Statystyki</span>
-        </button>
-      </nav>
-
       {adminError && (
         <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2.5">
