@@ -60,6 +60,7 @@ import BreedAutocomplete from '../components/BreedAutocomplete'
 import TimePicker from '../components/TimePicker'
 import DatePicker from '../components/DatePicker'
 import ImageLightbox from '../components/ImageLightbox'
+import PhoneActionLink from '../components/PhoneActionLink'
 import { VisitCharacteristicsForm } from '../components/VisitCharacteristics'
 import {
   findOverlappingBookings,
@@ -1426,12 +1427,10 @@ export default function AdminPage() {
 
                 <div className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                  <a
-                    href={`tel:${booking.phone}`}
-                    className="underline text-[#2d374a] hover:opacity-80"
-                  >
-                    {booking.phone}
-                  </a>
+                  <PhoneActionLink
+                    phone={booking.phone}
+                    ownerName={booking.ownerName}
+                  />
                 </div>
               </div>
             </div>

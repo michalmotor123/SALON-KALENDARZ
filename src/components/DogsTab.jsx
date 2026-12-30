@@ -47,6 +47,7 @@ import { formatPrice, getBookingPrice } from '../constants/services'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
 import BreedAutocomplete from './BreedAutocomplete'
 import ImageLightbox from './ImageLightbox'
+import PhoneActionLink from './PhoneActionLink'
 import { normalizeBreedText } from '../data/dogBreeds'
 
 function formatVisitCount(count) {
@@ -727,12 +728,10 @@ export default function DogsTab({
                 <div className="flex items-center gap-1.5">
                   <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
                   {selectedEntry.phone ? (
-                    <a
-                      href={`tel:${selectedEntry.phone}`}
-                      className="underline text-[#2d374a] hover:opacity-80"
-                    >
-                      {selectedEntry.phone}
-                    </a>
+                    <PhoneActionLink
+                      phone={selectedEntry.phone}
+                      ownerName={selectedEntry.ownerName}
+                    />
                   ) : (
                     <span className="opacity-55 font-semibold">Brak telefonu</span>
                   )}
@@ -1411,14 +1410,14 @@ export default function DogsTab({
                       )}
 
                       {entry.phone && (
-                        <a
-                          href={`tel:${entry.phone}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px]"
+                        <PhoneActionLink
+                          phone={entry.phone}
+                          ownerName={entry.ownerName}
+                          className="inline-flex items-center gap-1.5 underline text-[#2d374a] hover:opacity-80 min-h-[32px] cursor-pointer"
                         >
                           <Phone className="w-4 h-4 shrink-0" />
                           <span>{entry.phone}</span>
-                        </a>
+                        </PhoneActionLink>
                       )}
 
                       <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
