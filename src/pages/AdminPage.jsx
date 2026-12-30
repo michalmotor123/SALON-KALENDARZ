@@ -52,21 +52,25 @@ import {
   saveAvailableDay,
   subscribeAvailableDays,
   subscribeBookings,
+  syncBookingsDogInfo,
   updateAdminBooking,
   updateBookingVisitDetails,
 } from '../services/bookingService'
 import {
   addDogGalleryPhotos,
   createDog,
+  doesBookingBelongToDog,
   findMatchingDog,
   getServiceIdForSize,
   inferSizeFromServiceId,
   normalizeDogName,
   normalizePhone,
   parseDogNameAndBreed,
+  resolveBookingDogDisplay,
   searchMatchingDogs,
   subscribeDogs,
   syncUnlinkedBookings,
+  updateDog,
   updateDogLastVisitDate,
 } from '../services/dogService'
 import {
@@ -1090,16 +1094,17 @@ export default function AdminPage() {
         timeToMinutes(start) +
           (Number(booking.durationMinutes) || matchedService.durationMinutes)
       )
-    const parsedDog = parseDogNameAndBreed(booking.dogName)
+    const matchedDog = findMatchingDog(dogs, booking)
+    const display = resolveBookingDogDisplay(booking, matchedDog)
     setEditingBookingId(booking.id)
     setFormServiceId(matchedService.id)
     setFormDate(booking.date)
     setFormStartTime(start)
     setFormEndTime(end)
-    setFormOwnerName(booking.ownerName || '')
-    setFormDogName(booking.breed ? booking.dogName || '' : parsedDog.name || booking.dogName || '')
-    setFormBreed(booking.breed || parsedDog.breed || '')
-    setFormPhone(booking.phone || '')
+    setFormOwnerName(display.ownerName)
+    setFormDogName(display.dogName)
+    setFormBreed(display.breed)
+    setFormPhone(display.phone)
     setFormSource(booking.source || 'Online')
     setFormNotes(booking.notes || '')
     setFormVisitNotes(booking.visitNotes || '')
@@ -1111,7 +1116,7 @@ export default function AdminPage() {
     setShowModalNotes(
       Boolean((booking.notes || '').trim() || (booking.visitNotes || '').trim())
     )
-    setFormDogId(booking.dogId || '')
+    setFormDogId(booking.dogId || matchedDog?.id || '')
     setActiveSuggestionField(null)
     setFormError('')
     setModalOpen(true)
@@ -1400,17 +1405,43 @@ export default function AdminPage() {
         ? dogs.find((d) => d.id === resolvedDogId)
         : null
 
+      const parsed = parseDogNameAndBreed(formDogName)
+      const cleanDogName = parsed.name || formDogName.trim()
+      const cleanBreed = formBreed.trim() || parsed.breed
+
       if (existingDog) {
+        await updateDog(existingDog.id, {
+          name: cleanDogName,
+          breed: cleanBreed,
+          sizeCategory: existingDog.sizeCategory || inferSizeFromServiceId(service.id),
+          ownerName: formOwnerName,
+          phone: formPhone,
+          generalNotes: existingDog.generalNotes || '',
+        })
         await updateDogLastVisitDate(
           existingDog.id,
           existingDog.lastVisitDate,
           formDate
         )
+        const otherBookingIds = bookings
+          .filter(
+            (b) =>
+              b.id !== editingBookingId && doesBookingBelongToDog(b, existingDog)
+          )
+          .map((b) => b.id)
+        if (otherBookingIds.length > 0) {
+          await syncBookingsDogInfo(otherBookingIds, {
+            dogId: existingDog.id,
+            dogName: cleanDogName,
+            breed: cleanBreed,
+            ownerName: formOwnerName,
+            phone: formPhone,
+          })
+        }
       } else {
-        const parsed = parseDogNameAndBreed(formDogName)
         resolvedDogId = await createDog({
-          name: parsed.name || formDogName,
-          breed: formBreed.trim() || parsed.breed,
+          name: cleanDogName,
+          breed: cleanBreed,
           sizeCategory: inferSizeFromServiceId(service.id),
           ownerName: formOwnerName,
           phone: formPhone,
@@ -1475,6 +1506,7 @@ export default function AdminPage() {
     const isDeleting = deletingId === booking.id
     const source = booking.source || 'Online'
     const matchedDog = findMatchingDog(dogs, booking)
+    const display = resolveBookingDogDisplay(booking, matchedDog)
     const calendarTags = getCalendarVisibleDogTags(matchedDog?.tags)
     const isCreatingDog = creatingDogFromBookingId === booking.id
     const bookingPrice = getBookingPrice(booking)
@@ -1531,8 +1563,8 @@ export default function AdminPage() {
                 <div className="flex items-center gap-2 font-bold text-base">
                   <Dog className="w-4 h-4 text-[#2d374a] shrink-0" />
                   <span>
-                    {booking.dogName}
-                    {booking.breed ? ` (${booking.breed})` : ''}
+                    {display.dogName}
+                    {display.breed ? ` (${display.breed})` : ''}
                   </span>
                 </div>
 
@@ -1560,18 +1592,18 @@ export default function AdminPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-base self-start">
-                {booking.ownerName && (
+                {display.ownerName && (
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                    <span>{booking.ownerName}</span>
+                    <span>{display.ownerName}</span>
                   </div>
                 )}
 
                 <div className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
                   <PhoneActionLink
-                    phone={booking.phone}
-                    ownerName={booking.ownerName}
+                    phone={display.phone}
+                    ownerName={display.ownerName}
                   />
                 </div>
               </div>
@@ -1582,7 +1614,7 @@ export default function AdminPage() {
             <DogThumbnail
               photoUrl={matchedDog?.photoUrl}
               photoCrop={matchedDog?.photoCrop}
-              alt={booking.dogName || matchedDog?.name}
+              alt={display.dogName || matchedDog?.name}
               onZoom={setLightboxImage}
             />
 
@@ -2563,11 +2595,15 @@ export default function AdminPage() {
                                 const blockStyle =
                                   WEEK_BLOCK_STYLES[source] ||
                                   WEEK_BLOCK_STYLES.Telefon
+                                const matchedDog = findMatchingDog(dogs, booking)
+                                const display = resolveBookingDogDisplay(
+                                  booking,
+                                  matchedDog
+                                )
                                 const sizeShort = getBookingSizeShort(booking)
-                                const dogMeta = [booking.breed, sizeShort]
+                                const dogMeta = [display.breed, sizeShort]
                                   .filter(Boolean)
                                   .join(' / ')
-                                const matchedDog = findMatchingDog(dogs, booking)
                                 const calendarTags = getCalendarVisibleDogTags(
                                   matchedDog?.tags
                                 )
@@ -2592,7 +2628,7 @@ export default function AdminPage() {
                                       {range.startStr} – {range.endStr}
                                     </div>
                                     <div className="text-xs font-extrabold text-[#2d374a] leading-snug truncate mt-0.5">
-                                      {booking.dogName}
+                                      {display.dogName}
                                     </div>
                                     {calendarTags.length > 0 && (
                                       <div className="flex flex-wrap gap-0.5 mt-0.5">
@@ -2611,9 +2647,9 @@ export default function AdminPage() {
                                         {dogMeta}
                                       </div>
                                     )}
-                                    {booking.ownerName && heightPx >= 72 && (
+                                    {display.ownerName && heightPx >= 72 && (
                                       <div className="text-[11px] font-semibold text-[#294156]/90 leading-tight truncate mt-0.5">
-                                        {booking.ownerName}
+                                        {display.ownerName}
                                       </div>
                                     )}
                                   </button>

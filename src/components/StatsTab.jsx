@@ -25,6 +25,7 @@ import {
   inferSizeFromServiceId,
   normalizePhone,
   parseDogNameAndBreed,
+  resolveBookingDogDisplay,
 } from '../services/dogService'
 import { getTodayDateStr } from '../utils/slots'
 import DatePicker from './DatePicker'
@@ -192,14 +193,11 @@ function getBookingSizeCategory(booking) {
 function resolveBookingDog(booking, dogs) {
   const matchedDog = dogs.find((d) => doesBookingBelongToDog(booking, d)) || null
   const parsed = parseDogNameAndBreed(booking.dogName)
-  const name = matchedDog?.name || parsed.name || booking.dogName || 'Pies'
-  const breed =
-    (booking.breed || '').trim() ||
-    parsed.breed ||
-    (matchedDog?.breed || '').trim()
-  const ownerName =
-    (booking.ownerName || '').trim() || (matchedDog?.ownerName || '').trim()
-  const phone = (booking.phone || '').trim() || (matchedDog?.phone || '').trim()
+  const display = resolveBookingDogDisplay(booking, matchedDog)
+  const name = display.dogName || 'Pies'
+  const breed = display.breed
+  const ownerName = display.ownerName
+  const phone = display.phone
 
   const key = matchedDog
     ? `dog:${matchedDog.id}`

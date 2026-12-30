@@ -37,6 +37,7 @@ import {
   normalizeDogName,
   normalizePhone,
   parseDogNameAndBreed,
+  resolveBookingDogDisplay,
 } from '../services/dogService'
 import {
   getCalendarVisibleDogTags,
@@ -552,13 +553,14 @@ export default function TodayTab({
                 dogName: booking.dogName,
                 phone: booking.phone,
               })
-              const parsed = parseDogNameAndBreed(booking.dogName)
-              const displayName = parsed.name || booking.dogName || 'Pies'
-              const displayBreed =
-                (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const display = resolveBookingDogDisplay(booking, matchedDog)
+              const displayName = display.dogName || 'Pies'
+              const displayBreed = display.breed
+              const displayOwnerName = display.ownerName
+              const displayPhone = display.phone
               const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
               const statusLamp = getDogStatusLamp(allTags)
-              const cleanPhone = getCleanTelPhone(booking.phone)
+              const cleanPhone = getCleanTelPhone(displayPhone)
               const dogKey = getDogCardKey(booking, matchedDog)
               const startTime = booking.startTime || booking.time || ''
               const bookingPrice = getBookingPrice(booking)
@@ -680,14 +682,14 @@ export default function TodayTab({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-sm sm:text-base self-start">
-                            {booking.ownerName && (
+                            {displayOwnerName && (
                               <div className="flex items-center gap-2">
                                 <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                                <span>{booking.ownerName}</span>
+                                <span>{displayOwnerName}</span>
                               </div>
                             )}
 
-                            {booking.phone && (
+                            {displayPhone && (
                               <div className="flex items-center gap-2">
                                 <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
                                 <a
@@ -695,7 +697,7 @@ export default function TodayTab({
                                   onClick={(e) => e.stopPropagation()}
                                   className="underline decoration-[#2d374a]/35 hover:decoration-[#2d374a] text-[#294156]"
                                 >
-                                  {booking.phone}
+                                  {displayPhone}
                                 </a>
                               </div>
                             )}
@@ -793,7 +795,7 @@ export default function TodayTab({
                           <a
                             href={`tel:${cleanPhone}`}
                             onClick={(e) => e.stopPropagation()}
-                            title={`Zadzwoń: ${booking.phone}`}
+                            title={`Zadzwoń: ${displayPhone}`}
                             aria-label={`Zadzwoń do ${displayName}`}
                             className="w-9 h-9 rounded-full bg-white hover:bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors shrink-0"
                           >
@@ -802,7 +804,7 @@ export default function TodayTab({
                           <a
                             href={`sms:${cleanPhone}`}
                             onClick={(e) => e.stopPropagation()}
-                            title={`Wyślij SMS: ${booking.phone}`}
+                            title={`Wyślij SMS: ${displayPhone}`}
                             aria-label={`Wyślij SMS do ${displayName}`}
                             className="w-9 h-9 rounded-full bg-white hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors shrink-0"
                           >
@@ -978,14 +980,14 @@ export default function TodayTab({
                 dogName: booking.dogName,
                 phone: booking.phone,
               })
-              const parsed = parseDogNameAndBreed(booking.dogName)
-              const displayName = parsed.name || booking.dogName || 'pieska'
-              const displayBreed =
-                (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const display = resolveBookingDogDisplay(booking, matchedDog)
+              const displayName = display.dogName || 'pieska'
+              const displayBreed = display.breed
+              const displayOwnerName = display.ownerName
               const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
               const statusLamp = getDogStatusLamp(allTags)
               const visitTime = booking.startTime || booking.time || ''
-              const smsPhone = formatSmsPhoneWithPL(booking.phone)
+              const smsPhone = formatSmsPhoneWithPL(display.phone)
               const smsBody = encodeURIComponent(
                 `Cześć! Przypominam o jutrzejszej wizycie ${displayName} o godzinie ${visitTime}. Do zobaczenia w salonie!`
               )
@@ -1045,9 +1047,9 @@ export default function TodayTab({
                           </span>
                         )}
                       </div>
-                      {booking.ownerName && (
+                      {displayOwnerName && (
                         <span className="block text-xs font-medium text-[#294156]/70">
-                          {booking.ownerName}
+                          {displayOwnerName}
                         </span>
                       )}
                       {allTags.length > 0 && (

@@ -127,6 +127,38 @@ export function doesBookingBelongToDog(booking, dog) {
   return Boolean(bName && dName && bName === dName)
 }
 
+/**
+ * Resolves the latest dog/owner display fields for a booking,
+ * preferring the linked/matched dog card so edits propagate everywhere immediately.
+ */
+export function resolveBookingDogDisplay(booking, matchedDog) {
+  const parsed = parseDogNameAndBreed(booking?.dogName)
+  const dogName =
+    (matchedDog?.name || '').trim() ||
+    parsed.name ||
+    (booking?.dogName || '').trim()
+  const breed =
+    (matchedDog?.breed || '').trim() ||
+    (booking?.breed || '').trim() ||
+    parsed.breed ||
+    ''
+  const ownerName =
+    (matchedDog?.ownerName || '').trim() ||
+    (booking?.ownerName || '').trim() ||
+    ''
+  const phone =
+    (matchedDog?.phone || '').trim() ||
+    (booking?.phone || '').trim() ||
+    ''
+
+  return {
+    dogName,
+    breed,
+    ownerName,
+    phone,
+  }
+}
+
 export function searchMatchingDogs(dogs, { phoneQuery = '', dogNameQuery = '' }) {
   if (!dogs || dogs.length === 0) return []
 

@@ -318,6 +318,34 @@ export async function updateBookingVisitDetails(
   await updateDoc(ref, payload)
 }
 
+export async function syncBookingsDogInfo(
+  bookingIds,
+  { dogId = '', dogName = '', breed = '', ownerName = '', phone = '' }
+) {
+  const uniqueIds = Array.from(new Set((bookingIds || []).filter(Boolean)))
+  if (uniqueIds.length === 0) return
+
+  const cleanDogName = (dogName || '').trim()
+  const cleanBreed = (breed || '').trim()
+  const cleanOwnerName = (ownerName || '').trim()
+  const cleanPhone = (phone || '').trim()
+
+  const payload = {
+    ...(dogId ? { dogId } : {}),
+    dogName: cleanDogName,
+    breed: cleanBreed,
+    ownerName: cleanOwnerName,
+    phone: cleanPhone,
+    normalizedPhone: normalizePhone(cleanPhone),
+    normalizedDogName: normalizeDogName(cleanDogName),
+    updatedAt: serverTimestamp(),
+  }
+
+  await Promise.all(
+    uniqueIds.map((id) => updateDoc(doc(db, BOOKINGS_COL, id), payload))
+  )
+}
+
 export async function deleteBooking(bookingId) {
   const ref = doc(db, BOOKINGS_COL, bookingId)
   await deleteDoc(ref)

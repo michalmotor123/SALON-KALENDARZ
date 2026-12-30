@@ -59,7 +59,10 @@ import {
   uploadDogPhoto,
   uploadVisitPhoto,
 } from '../services/cloudinaryService'
-import { updateBookingVisitDetails } from '../services/bookingService'
+import {
+  syncBookingsDogInfo,
+  updateBookingVisitDetails,
+} from '../services/bookingService'
 import { formatShortDate, getTodayDateStr, timeToMinutes } from '../utils/slots'
 import { formatPrice, getBookingPrice } from '../constants/services'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
@@ -513,6 +516,11 @@ export default function DogsTab({
     setSavingDog(true)
     try {
       if (editingDogId) {
+        const previousDog = dogs.find((d) => d.id === editingDogId) || {
+          id: editingDogId,
+          name: formName,
+          phone: formPhone,
+        }
         await updateDog(editingDogId, {
           name: formName,
           breed: formBreed,
@@ -521,6 +529,18 @@ export default function DogsTab({
           phone: formPhone,
           generalNotes: formGeneralNotes,
         })
+        const matchingBookingIds = bookings
+          .filter((b) => doesBookingBelongToDog(b, previousDog))
+          .map((b) => b.id)
+        if (matchingBookingIds.length > 0) {
+          await syncBookingsDogInfo(matchingBookingIds, {
+            dogId: editingDogId,
+            dogName: formName,
+            breed: formBreed,
+            ownerName: formOwnerName,
+            phone: formPhone,
+          })
+        }
       } else {
         const newId = await createDog({
           name: formName,
