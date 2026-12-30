@@ -1417,6 +1417,14 @@ export default function DogsTab({
                 const shortDate = formatShortDate(booking.date)
                 const year = booking.date ? booking.date.slice(0, 4) : ''
                 const bookingPrice = getBookingPrice(booking)
+                const visitPhotos = (selectedEntry.gallery || []).filter((item) => {
+                  if (item.bookingId) return item.bookingId === booking.id
+                  return Boolean(booking.date && item.visitDate === booking.date)
+                })
+                const formattedVisitDate =
+                  booking.date && /^\d{4}-\d{2}-\d{2}$/.test(booking.date)
+                    ? booking.date.split('-').reverse().join('.')
+                    : ''
 
                 return (
                   <article
@@ -1469,6 +1477,20 @@ export default function DogsTab({
                               <span>Notatka</span>
                             </span>
                           )}
+
+                          {visitPhotos.length > 0 && (
+                            <span
+                              title="Wizyta zawiera zdjęcia"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#c2e8fb]/65 border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a]"
+                            >
+                              <Camera className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                {visitPhotos.length === 1
+                                  ? 'Zdjęcie'
+                                  : `Zdjęcia (${visitPhotos.length})`}
+                              </span>
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -1492,6 +1514,48 @@ export default function DogsTab({
                               <strong className="font-bold">Uwagi z rezerwacji:</strong>{' '}
                               {booking.notes}
                             </span>
+                          </div>
+                        )}
+
+                        {/* Zdjęcia z tej wizyty */}
+                        {visitPhotos.length > 0 && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]">
+                              <Camera className="w-3.5 h-3.5 shrink-0 text-[#2d374a]" />
+                              <span>Zdjęcia z wizyty ({visitPhotos.length})</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {visitPhotos.map((item, idx) => (
+                                <button
+                                  key={item.id || item.url || idx}
+                                  type="button"
+                                  onClick={() =>
+                                    setLightboxImage({
+                                      images: visitPhotos.map((vp, vIdx) => ({
+                                        src: vp.url,
+                                        alt: formattedVisitDate
+                                          ? `${selectedEntry.name} — wizyta ${formattedVisitDate}`
+                                          : `${selectedEntry.name} — zdjęcie ${vIdx + 1}`,
+                                      })),
+                                      initialIndex: idx,
+                                    })
+                                  }
+                                  title="Powiększ zdjęcie z wizyty"
+                                  aria-label={`Powiększ zdjęcie z wizyty ${idx + 1}`}
+                                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#2d374a]/20 shadow-[0_3px_8px_rgba(45,55,74,0.14)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
+                                >
+                                  <img
+                                    src={getOptimizedDogPhotoUrl(
+                                      item.url,
+                                      'c_fill,w_200,h_200,q_auto,f_auto'
+                                    )}
+                                    alt={`${selectedEntry.name} — zdjęcie z wizyty ${idx + 1}`}
+                                    loading="lazy"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         )}
 
