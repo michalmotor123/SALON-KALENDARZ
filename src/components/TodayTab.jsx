@@ -400,16 +400,7 @@ export default function TodayTab({
         </div>
 
         {/* Minimalistyczne kafelki podsumowania dnia */}
-        <div className="p-3 sm:p-5 grid grid-cols-4 gap-1.5 sm:gap-3 bg-white">
-          <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
-            <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
-              Odbyte dziś
-            </p>
-            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
-              {daySummary.completedCount} / {daySummary.count}
-            </p>
-          </div>
-
+        <div className="p-3 sm:p-5 grid grid-cols-3 gap-1.5 sm:gap-3 bg-white">
           <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
             <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
               Start – Koniec
