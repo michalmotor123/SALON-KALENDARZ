@@ -685,6 +685,38 @@ export default function TodayTab({
                         )}
                       </div>
                     )}
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isCompleted}
+                        aria-label={`Oznacz wizytę ${displayName} jako odbytą`}
+                        title={isCompleted ? 'Odznacz jako nieodbytą' : 'Oznacz jako odbytą'}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleToggleCompleted(booking)
+                        }}
+                        className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-[12px] border transition-colors cursor-pointer shrink-0 ${
+                          isCompleted
+                            ? 'bg-emerald-100/90 border-emerald-500/50 text-emerald-900'
+                            : 'bg-white hover:bg-[#c2e8fb]/50 border-[#2d374a]/20 text-[#294156]'
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-[6px] flex items-center justify-center border transition-colors ${
+                            isCompleted
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-[#2d374a]/35'
+                          }`}
+                        >
+                          {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-xs sm:text-sm font-extrabold leading-none">
+                          Odbyta
+                        </span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Wersja rozwinięta (płynne rozwijanie CSS transition) */}
@@ -730,34 +762,7 @@ export default function TodayTab({
                           />
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={isCompleted}
-                            aria-label={`Oznacz wizytę ${displayName} jako odbytą`}
-                            title={isCompleted ? 'Odznacz jako nieodbytą' : 'Oznacz jako odbytą'}
-                            onClick={() => handleToggleCompleted(booking)}
-                            className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-[12px] border transition-colors cursor-pointer shrink-0 ${
-                              isCompleted
-                                ? 'bg-emerald-100/90 border-emerald-500/50 text-emerald-900'
-                                : 'bg-white hover:bg-[#c2e8fb]/50 border-[#2d374a]/20 text-[#294156]'
-                            }`}
-                          >
-                            <span
-                              className={`w-5 h-5 rounded-[6px] flex items-center justify-center border transition-colors ${
-                                isCompleted
-                                  ? 'bg-emerald-600 border-emerald-600 text-white'
-                                  : 'bg-white border-[#2d374a]/35'
-                              }`}
-                            >
-                              {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                            </span>
-                            <span className="text-xs sm:text-sm font-extrabold leading-none">
-                              Odbyta
-                            </span>
-                          </button>
-
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <button
                             type="button"
                             onClick={() => onOpenDogCard?.(dogKey)}
