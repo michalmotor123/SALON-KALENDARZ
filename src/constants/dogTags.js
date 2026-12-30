@@ -2,17 +2,42 @@ export const DOG_TAG_GROUPS = [
   {
     id: 'warning',
     label: 'Zachowanie ostrzegawcze',
-    tags: ['Lękliwy', 'Nie lubi suszarki', 'Gryzie przy łapach', 'Kaganiec'],
+    tags: [
+      'Lękliwy',
+      'Nie lubi suszarki',
+      'Panika przy suszarce',
+      'Gryzie przy łapach',
+      'Nie lubi obcinania pazurów',
+      'Wierci się na stole',
+      'Agresywny',
+      'Kaganiec',
+    ],
   },
   {
     id: 'health',
     label: 'Zdrowie i kosmetyki',
-    tags: ['Alergik', 'Wrażliwa skóra', 'Szampon hipoalergiczny', 'Kleszcze/pchły'],
+    tags: [
+      'Alergik',
+      'Wrażliwa skóra',
+      'Szampon hipoalergiczny',
+      'Częste kołtuny',
+      'Filc za uszami',
+      'Ślepy',
+      'Padaczka',
+      'Kleszcze/pchły',
+      'Kleszcze',
+      'Pchły',
+    ],
   },
   {
     id: 'positive',
     label: 'Pozytywne',
-    tags: ['Spokojny'],
+    tags: ['Spokojny', 'Anioł', 'Szczeniak', 'Senior', 'Łasuch'],
+  },
+  {
+    id: 'organizational',
+    label: 'Organizacyjne',
+    tags: ['Często się spóźnia'],
   },
 ]
 
@@ -39,6 +64,8 @@ export function getDogTagPillStyle(tag) {
       return 'bg-sky-50 text-sky-800 border border-sky-200/70'
     case 'positive':
       return 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+    case 'organizational':
+      return 'bg-amber-50 text-amber-800 border border-amber-200/70'
     default:
       return 'bg-slate-100 text-slate-700 border border-slate-200/70'
   }
