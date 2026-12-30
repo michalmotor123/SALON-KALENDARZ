@@ -298,6 +298,9 @@ export default function TodayTab({
         end: '—',
         revenue: 0,
         actualRevenue: 0,
+        completedSuggestedRevenue: 0,
+        priceDiff: 0,
+        hasCompletedWithPrice: false,
       }
     }
     const first = todayBookings[0]
@@ -306,10 +309,24 @@ export default function TodayTab({
     const end = last.endTime || minutesToTime(getBookingEndMin(last))
     const revenue = todayBookings.reduce((sum, b) => sum + getBookingPrice(b), 0)
     const completedToday = todayBookings.filter((b) => b.status === 'completed')
-    const actualRevenue = completedToday.reduce(
-      (sum, b) => sum + (Number(b.actualPrice) > 0 ? Number(b.actualPrice) : 0),
+    const completedWithPrice = completedToday.filter((b) => Number(b.actualPrice) > 0)
+    const actualRevenue = completedWithPrice.reduce(
+      (sum, b) => sum + Number(b.actualPrice),
       0
     )
+    const completedSuggestedRevenue = completedWithPrice.reduce((sum, b) => {
+      const matchedDog = findMatchingDog(dogs, {
+        dogId: b.dogId,
+        dogName: b.dogName,
+        phone: b.phone,
+      })
+      return sum + getSuggestedBookingPrice(b, bookings, matchedDog)
+    }, 0)
+    const hasCompletedWithPrice = completedWithPrice.length > 0
+    const priceDiff = hasCompletedWithPrice
+      ? Math.round(actualRevenue - completedSuggestedRevenue)
+      : 0
+
     return {
       count: todayBookings.length,
       completedCount: completedToday.length,
@@ -317,8 +334,11 @@ export default function TodayTab({
       end,
       revenue,
       actualRevenue,
+      completedSuggestedRevenue,
+      priceDiff,
+      hasCompletedWithPrice,
     }
-  }, [todayBookings])
+  }, [todayBookings, bookings, dogs])
 
   const handleToggleCompleted = async (booking) => {
     const isCompleted = booking.status === 'completed'
@@ -401,6 +421,14 @@ export default function TodayTab({
               <p className="text-[9px] sm:text-[11px] font-bold text-[#294156]/65 m-0 truncate tabular-nums">
                 plan: {formatPrice(daySummary.revenue)}
               </p>
+            )}
+            {daySummary.hasCompletedWithPrice && (
+              <span
+                title={`Zrealizowane wizyty: ${formatPrice(daySummary.actualRevenue)} vs sugerowane ${formatPrice(daySummary.completedSuggestedRevenue)}`}
+                className={`inline-block mt-1 px-1.5 py-0.2 rounded-full border text-[10px] sm:text-[11px] font-extrabold tabular-nums ${getPriceDiffBadgeClasses(daySummary.priceDiff)}`}
+              >
+                {formatPriceDiff(daySummary.priceDiff)}
+              </span>
             )}
           </div>
         </div>
