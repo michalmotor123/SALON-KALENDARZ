@@ -232,6 +232,8 @@ export default function TodayTab({
 }) {
   const [now, setNow] = useState(() => new Date())
   const [expandedBookingIds, setExpandedBookingIds] = useState(() => new Set())
+  const [isTodayExpanded, setIsTodayExpanded] = useState(true)
+  const [isTomorrowExpanded, setIsTomorrowExpanded] = useState(true)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -502,7 +504,21 @@ export default function TodayTab({
 
       {/* 2. Animowana lista dzisiejszych wizyt */}
       <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
-        <div className="flex items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#c2e8fb]/55 border-b border-[#2d374a]/15">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={isTodayExpanded}
+          onClick={() => setIsTodayExpanded((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setIsTodayExpanded((prev) => !prev)
+            }
+          }}
+          className={`flex items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#c2e8fb]/55 hover:bg-[#c2e8fb]/75 transition-colors cursor-pointer select-none ${
+            isTodayExpanded ? 'border-b border-[#2d374a]/15' : ''
+          }`}
+        >
           <div className="flex items-center gap-2">
             <Coffee className="w-5 h-5 text-[#2d374a]" />
             <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] m-0">
@@ -514,6 +530,7 @@ export default function TodayTab({
           </span>
         </div>
 
+        {isTodayExpanded && (
         <div className="p-4 sm:p-6">
         {todayBookings.length === 0 ? (
           <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-6 text-center space-y-1">
@@ -909,11 +926,26 @@ export default function TodayTab({
           </div>
         )}
         </div>
+        )}
       </section>
 
       {/* 4. Sekcja „Do potwierdzenia / Jutro” */}
       <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={isTomorrowExpanded}
+          onClick={() => setIsTomorrowExpanded((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setIsTomorrowExpanded((prev) => !prev)
+            }
+          }}
+          className={`flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#e6c6db]/55 hover:bg-[#e6c6db]/75 transition-colors cursor-pointer select-none ${
+            isTomorrowExpanded ? 'border-b border-[#2d374a]/15' : ''
+          }`}
+        >
           <div className="flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-[#2d374a]" />
             <div>
@@ -930,6 +962,7 @@ export default function TodayTab({
           </span>
         </div>
 
+        {isTomorrowExpanded && (
         <div className="p-4 sm:p-6">
         {tomorrowBookings.length === 0 ? (
           <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-5 text-center">
@@ -1051,6 +1084,7 @@ export default function TodayTab({
           </div>
         )}
         </div>
+        )}
       </section>
     </div>
   )
