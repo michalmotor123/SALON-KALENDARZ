@@ -7,6 +7,7 @@ import {
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -657,6 +658,7 @@ export default function AdminPage() {
   const [savingDay, setSavingDay] = useState(false)
   const [daySavedMsg, setDaySavedMsg] = useState('')
   const [showDaySettings, setShowDaySettings] = useState(false)
+  const [showAvailabilityPanel, setShowAvailabilityPanel] = useState(false)
 
   // Usuwanie wizyty
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
@@ -1942,10 +1944,20 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Minimalistyczny pasek dostępności dnia dla klientów (jednocześnie legenda) */}
+        {/* Minimalistyczny pasek dostępności dnia dla klientów (domyślnie zwinięty) */}
         <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/12 rounded-[16px] p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#2d374a]">
+            <button
+              type="button"
+              onClick={() => setShowAvailabilityPanel((v) => !v)}
+              aria-expanded={showAvailabilityPanel}
+              className="flex items-center gap-2 text-xs font-bold text-[#2d374a] cursor-pointer hover:opacity-80 transition-opacity"
+              title={
+                showAvailabilityPanel
+                  ? 'Zwiń ustawienia dostępności'
+                  : 'Rozwiń ustawienia dostępności'
+              }
+            >
               <span
                 className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${
                   STATUS_DOT_STYLES[selectedDayEffective.status]
@@ -1957,19 +1969,31 @@ export default function AdminPage() {
                   {STATUS_LABEL_PL[selectedDayEffective.status].split(' (')[0]}
                 </span>
               </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#294156]/70 transition-transform duration-200 ${
+                  showAvailabilityPanel ? 'rotate-180' : ''
+                }`}
+              />
               {daySavedMsg && (
                 <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">
                   <Check className="w-3 h-3" />
                   <span>Zapisano</span>
                 </span>
               )}
-            </div>
+            </button>
 
             <button
               type="button"
-              onClick={() => setShowDaySettings((v) => !v)}
+              onClick={() => {
+                if (!showAvailabilityPanel) {
+                  setShowAvailabilityPanel(true)
+                  setShowDaySettings(true)
+                } else {
+                  setShowDaySettings((v) => !v)
+                }
+              }}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-all cursor-pointer ${
-                showDaySettings
+                showAvailabilityPanel && showDaySettings
                   ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
                   : 'bg-white border-[#2d374a]/30 text-[#294156] hover:border-[#2d374a]'
               }`}
@@ -1982,96 +2006,100 @@ export default function AdminPage() {
             </button>
           </div>
 
-          {/* 5 kolorowych kropek statusu */}
-          <div className="grid grid-cols-5 gap-1 sm:gap-2">
-            {MANUAL_STATUS_OPTIONS.map((opt) => {
-              const active = dayManualStatus === opt.value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={savingDay}
-                  onClick={() => handleSaveDayAvailability(opt.value)}
-                  title={opt.hint}
-                  className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
-                    active
-                      ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                      : 'border-transparent hover:bg-white/70'
-                  }`}
-                >
-                  <span
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
-                      opt.dotClass
-                    } ${
-                      active
-                        ? 'border-[#2d374a] scale-105'
-                        : 'border-[#2d374a]/45'
-                    }`}
-                  >
-                    {opt.value === 'auto' ? (
-                      <span className="text-[11px] font-extrabold text-[#2d374a] leading-none">
-                        A
+          {showAvailabilityPanel && (
+            <>
+              {/* 5 kolorowych kropek statusu */}
+              <div className="grid grid-cols-5 gap-1 sm:gap-2">
+                {MANUAL_STATUS_OPTIONS.map((opt) => {
+                  const active = dayManualStatus === opt.value
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={savingDay}
+                      onClick={() => handleSaveDayAvailability(opt.value)}
+                      title={opt.hint}
+                      className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
+                        active
+                          ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                          : 'border-transparent hover:bg-white/70'
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
+                          opt.dotClass
+                        } ${
+                          active
+                            ? 'border-[#2d374a] scale-105'
+                            : 'border-[#2d374a]/45'
+                        }`}
+                      >
+                        {opt.value === 'auto' ? (
+                          <span className="text-[11px] font-extrabold text-[#2d374a] leading-none">
+                            A
+                          </span>
+                        ) : active ? (
+                          <Check className={`w-4 h-4 stroke-[3] ${opt.checkClass}`} />
+                        ) : null}
                       </span>
-                    ) : active ? (
-                      <Check className={`w-4 h-4 stroke-[3] ${opt.checkClass}`} />
-                    ) : null}
-                  </span>
-                  <span
-                    className={`text-[10px] sm:text-[11px] leading-tight text-center ${
-                      active
-                        ? 'font-extrabold text-[#2d374a]'
-                        : 'font-semibold text-[#294156]/80'
-                    }`}
-                  >
-                    {opt.shortLabel}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                      <span
+                        className={`text-[10px] sm:text-[11px] leading-tight text-center ${
+                          active
+                            ? 'font-extrabold text-[#2d374a]'
+                            : 'font-semibold text-[#294156]/80'
+                        }`}
+                      >
+                        {opt.shortLabel}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
 
-          {/* Rozwijane godziny pracy tego dnia */}
-          {showDaySettings && (
-            <div className="pt-2 border-t border-[#2d374a]/15 flex flex-wrap items-end gap-2">
-              <div className="flex-1 min-w-[100px]">
-                <label
-                  htmlFor="day-start-time"
-                  className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
-                >
-                  Od:
-                </label>
-                <TimePicker
-                  id="day-start-time"
-                  value={dayStartTime}
-                  onChange={setDayStartTime}
-                  compact
-                />
-              </div>
-              <div className="flex-1 min-w-[100px]">
-                <label
-                  htmlFor="day-end-time"
-                  className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
-                >
-                  Do:
-                </label>
-                <TimePicker
-                  id="day-end-time"
-                  value={dayEndTime}
-                  onChange={setDayEndTime}
-                  compact
-                  align="right"
-                />
-              </div>
-              <button
-                type="button"
-                disabled={savingDay}
-                onClick={() => handleSaveDayAvailability()}
-                className="btn-secondary !min-h-[38px] !py-1.5 !px-3 !text-xs"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>{savingDay ? 'Zapis...' : 'Zapisz godziny'}</span>
-              </button>
-            </div>
+              {/* Rozwijane godziny pracy tego dnia */}
+              {showDaySettings && (
+                <div className="pt-2 border-t border-[#2d374a]/15 flex flex-wrap items-end gap-2">
+                  <div className="flex-1 min-w-[100px]">
+                    <label
+                      htmlFor="day-start-time"
+                      className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                    >
+                      Od:
+                    </label>
+                    <TimePicker
+                      id="day-start-time"
+                      value={dayStartTime}
+                      onChange={setDayStartTime}
+                      compact
+                    />
+                  </div>
+                  <div className="flex-1 min-w-[100px]">
+                    <label
+                      htmlFor="day-end-time"
+                      className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                    >
+                      Do:
+                    </label>
+                    <TimePicker
+                      id="day-end-time"
+                      value={dayEndTime}
+                      onChange={setDayEndTime}
+                      compact
+                      align="right"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingDay}
+                    onClick={() => handleSaveDayAvailability()}
+                    className="btn-secondary !min-h-[38px] !py-1.5 !px-3 !text-xs"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{savingDay ? 'Zapis...' : 'Zapisz godziny'}</span>
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -2354,7 +2382,21 @@ export default function AdminPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f9f9f9]/80 border border-[#2d374a]/15 text-xs font-bold text-[#2d374a]">
+                      <button
+                        type="button"
+                        onClick={() => setShowAvailabilityPanel((v) => !v)}
+                        aria-expanded={showAvailabilityPanel}
+                        title={
+                          showAvailabilityPanel
+                            ? 'Zwiń ustawienia dostępności'
+                            : 'Rozwiń ustawienia dostępności'
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                          showAvailabilityPanel
+                            ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
+                            : 'bg-[#f9f9f9]/80 border-[#2d374a]/20 text-[#2d374a] hover:border-[#2d374a]'
+                        }`}
+                      >
                         <span
                           className={`w-2.5 h-2.5 rounded-full ${
                             STATUS_DOT_STYLES[selectedDayEffective.status]
@@ -2363,13 +2405,25 @@ export default function AdminPage() {
                         <span>
                           {STATUS_LABEL_PL[selectedDayEffective.status]}
                         </span>
-                      </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-[#294156]/70 transition-transform duration-200 ${
+                            showAvailabilityPanel ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
 
                       <button
                         type="button"
-                        onClick={() => setShowDaySettings((v) => !v)}
+                        onClick={() => {
+                          if (!showAvailabilityPanel) {
+                            setShowAvailabilityPanel(true)
+                            setShowDaySettings(true)
+                          } else {
+                            setShowDaySettings((v) => !v)
+                          }
+                        }}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer ${
-                          showDaySettings
+                          showAvailabilityPanel && showDaySettings
                             ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
                             : 'bg-white border-[#2d374a]/40 text-[#294156] hover:border-[#2d374a]'
                         }`}
@@ -2408,98 +2462,100 @@ export default function AdminPage() {
                   </button>
                 </div>
 
-                {/* Szybki wybór statusu dnia + rozwijane godziny pracy */}
-                <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/12 rounded-[16px] p-3 space-y-2.5">
-                  <div className="grid grid-cols-5 gap-1 sm:gap-2">
-                    {MANUAL_STATUS_OPTIONS.map((opt) => {
-                      const active = dayManualStatus === opt.value
-                      return (
+                {/* Szybki wybór statusu dnia + rozwijane godziny pracy (domyślnie zwinięty) */}
+                {showAvailabilityPanel && (
+                  <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/12 rounded-[16px] p-3 space-y-2.5">
+                    <div className="grid grid-cols-5 gap-1 sm:gap-2">
+                      {MANUAL_STATUS_OPTIONS.map((opt) => {
+                        const active = dayManualStatus === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            disabled={savingDay}
+                            onClick={() => handleSaveDayAvailability(opt.value)}
+                            title={opt.hint}
+                            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
+                              active
+                                ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                                : 'border-transparent hover:bg-white/70'
+                            }`}
+                          >
+                            <span
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
+                                opt.dotClass
+                              } ${
+                                active
+                                  ? 'border-[#2d374a] scale-105'
+                                  : 'border-[#2d374a]/45'
+                              }`}
+                            >
+                              {opt.value === 'auto' ? (
+                                <span className="text-[11px] font-extrabold text-[#2d374a] leading-none">
+                                  A
+                                </span>
+                              ) : active ? (
+                                <Check className={`w-4 h-4 stroke-[3] ${opt.checkClass}`} />
+                              ) : null}
+                            </span>
+                            <span
+                              className={`text-[10px] sm:text-[11px] leading-tight text-center ${
+                                active
+                                  ? 'font-extrabold text-[#2d374a]'
+                                  : 'font-semibold text-[#294156]/80'
+                              }`}
+                            >
+                              {opt.shortLabel}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    {showDaySettings && (
+                      <div className="pt-2 border-t border-[#2d374a]/15 flex flex-wrap items-end gap-2">
+                        <div className="flex-1 min-w-[100px]">
+                          <label
+                            htmlFor="day-view-start-time"
+                            className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                          >
+                            Od:
+                          </label>
+                          <TimePicker
+                            id="day-view-start-time"
+                            value={dayStartTime}
+                            onChange={setDayStartTime}
+                            compact
+                          />
+                        </div>
+                        <div className="flex-1 min-w-[100px]">
+                          <label
+                            htmlFor="day-view-end-time"
+                            className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
+                          >
+                            Do:
+                          </label>
+                          <TimePicker
+                            id="day-view-end-time"
+                            value={dayEndTime}
+                            onChange={setDayEndTime}
+                            compact
+                            align="right"
+                          />
+                        </div>
                         <button
-                          key={opt.value}
                           type="button"
                           disabled={savingDay}
-                          onClick={() => handleSaveDayAvailability(opt.value)}
-                          title={opt.hint}
-                          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
-                            active
-                              ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
-                              : 'border-transparent hover:bg-white/70'
-                          }`}
+                          onClick={() => handleSaveDayAvailability()}
+                          className="btn-secondary !min-h-[38px] !py-1.5 !px-3 !text-xs"
                         >
-                          <span
-                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
-                              opt.dotClass
-                            } ${
-                              active
-                                ? 'border-[#2d374a] scale-105'
-                                : 'border-[#2d374a]/45'
-                            }`}
-                          >
-                            {opt.value === 'auto' ? (
-                              <span className="text-[11px] font-extrabold text-[#2d374a] leading-none">
-                                A
-                              </span>
-                            ) : active ? (
-                              <Check className={`w-4 h-4 stroke-[3] ${opt.checkClass}`} />
-                            ) : null}
-                          </span>
-                          <span
-                            className={`text-[10px] sm:text-[11px] leading-tight text-center ${
-                              active
-                                ? 'font-extrabold text-[#2d374a]'
-                                : 'font-semibold text-[#294156]/80'
-                            }`}
-                          >
-                            {opt.shortLabel}
-                          </span>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{savingDay ? 'Zapis...' : 'Zapisz godziny'}</span>
                         </button>
-                      )
-                    })}
+                      </div>
+                    )}
                   </div>
-
-                  {showDaySettings && (
-                    <div className="pt-2 border-t border-[#2d374a]/15 flex flex-wrap items-end gap-2">
-                      <div className="flex-1 min-w-[100px]">
-                        <label
-                          htmlFor="day-view-start-time"
-                          className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
-                        >
-                          Od:
-                        </label>
-                        <TimePicker
-                          id="day-view-start-time"
-                          value={dayStartTime}
-                          onChange={setDayStartTime}
-                          compact
-                        />
-                      </div>
-                      <div className="flex-1 min-w-[100px]">
-                        <label
-                          htmlFor="day-view-end-time"
-                          className="block font-bold text-[11px] text-[#2d374a] mb-0.5"
-                        >
-                          Do:
-                        </label>
-                        <TimePicker
-                          id="day-view-end-time"
-                          value={dayEndTime}
-                          onChange={setDayEndTime}
-                          compact
-                          align="right"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        disabled={savingDay}
-                        onClick={() => handleSaveDayAvailability()}
-                        className="btn-secondary !min-h-[38px] !py-1.5 !px-3 !text-xs"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{savingDay ? 'Zapis...' : 'Zapisz godziny'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
 
               {/* Chronologiczna lista wizyt z lukami czasowymi */}
