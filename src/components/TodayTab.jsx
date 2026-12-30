@@ -432,39 +432,39 @@ export default function TodayTab({
         </div>
 
         {/* Minimalistyczne kafelki podsumowania dnia */}
-        <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-white">
-          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
-            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
-              Liczba wizyt dziś
+        <div className="p-3 sm:p-5 grid grid-cols-4 gap-1.5 sm:gap-3 bg-white">
+          <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
+            <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
+              Wizyty dziś
             </p>
-            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
               {daySummary.count}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
-            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
+          <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
+            <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
               Start
             </p>
-            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
               {daySummary.start}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
-            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
+          <div className="rounded-[12px] sm:rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 px-1.5 py-2 sm:p-3 text-center min-w-0">
+            <p className="text-[10px] sm:text-xs font-bold text-[#294156]/75 m-0 truncate">
               Koniec
             </p>
-            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight">
               {daySummary.end}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-[#d8f3dc]/65 border border-[#2d374a]/18 p-3 text-center">
-            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/80 m-0">
-              Zarobek dziś
+          <div className="rounded-[12px] sm:rounded-[16px] bg-[#d8f3dc]/65 border border-[#2d374a]/18 px-1.5 py-2 sm:p-3 text-center min-w-0">
+            <p className="text-[10px] sm:text-xs font-bold text-[#294156]/80 m-0 truncate">
+              Zarobek
             </p>
-            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+            <p className="font-title text-lg sm:text-2xl text-[#2d374a] m-0 mt-0.5 tabular-nums leading-tight truncate">
               {formatPrice(daySummary.revenue)}
             </p>
           </div>
