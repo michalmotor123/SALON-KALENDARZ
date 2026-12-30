@@ -86,6 +86,21 @@ function getEffectiveBookingPrice(booking) {
   return getBookingPrice(booking)
 }
 
+function getSuggestedPriceForDogBooking(booking, dogBookings = []) {
+  const bookingTime = booking?.startTime || booking?.time || ''
+  const earlierWithActual = dogBookings.find((b) => {
+    if (b.id === booking.id) return false
+    if (!(Number(b.actualPrice) > 0)) return false
+    if (b.date !== booking.date) return b.date < booking.date
+    const bTime = b.startTime || b.time || ''
+    return bTime < bookingTime
+  })
+  if (earlierWithActual) {
+    return Number(earlierWithActual.actualPrice)
+  }
+  return getBookingPrice(booking)
+}
+
 function formatVisitCount(count) {
   if (count === 1) return '1 wizyta'
   const mod10 = count % 10
@@ -1973,14 +1988,16 @@ export default function DogsTab({
                 )
                 const shortDate = formatShortDate(booking.date)
                 const year = booking.date ? booking.date.slice(0, 4) : ''
-                const bookingPrice = getBookingPrice(booking)
+                const suggestedPrice = getSuggestedPriceForDogBooking(
+                  booking,
+                  selectedEntry.bookings
+                )
                 const actualPriceNum = Number(booking.actualPrice)
                 const hasActualPrice =
                   Number.isFinite(actualPriceNum) && actualPriceNum > 0
-                const displayPrice = hasActualPrice ? actualPriceNum : bookingPrice
                 const priceDiff =
-                  hasActualPrice && bookingPrice > 0
-                    ? Math.round(actualPriceNum - bookingPrice)
+                  hasActualPrice && suggestedPrice > 0
+                    ? Math.round(actualPriceNum - suggestedPrice)
                     : 0
                 const isMarkedCompleted = booking.status === 'completed'
                 const visitPhotos = (selectedEntry.gallery || []).filter((item) => {
@@ -2035,29 +2052,42 @@ export default function DogsTab({
                             </span>
                           )}
 
-                          {(displayPrice > 0 || booking.paymentMethod) && (
+                          {suggestedPrice > 0 && (
+                            <span
+                              title="Cena sugerowana"
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums"
+                            >
+                              {hasActualPrice
+                                ? `Sugerowana: ${formatPrice(suggestedPrice)}`
+                                : formatPrice(suggestedPrice)}
+                            </span>
+                          )}
+
+                          {(hasActualPrice || booking.paymentMethod) && (
                             <span
                               title={
-                                hasActualPrice && bookingPrice > 0
-                                  ? `Planowana: ${formatPrice(bookingPrice)} · Realnie: ${formatPrice(actualPriceNum)}`
+                                hasActualPrice && suggestedPrice > 0
+                                  ? `Sugerowana: ${formatPrice(suggestedPrice)} · Realnie: ${formatPrice(actualPriceNum)}`
                                   : undefined
                               }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-500/45 text-xs font-extrabold text-[#2d374a] tabular-nums"
                             >
+                              <Banknote className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
                               {hasActualPrice && (
-                                <Banknote className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
+                                <span>Realnie: {formatPrice(actualPriceNum)}</span>
                               )}
-                              {displayPrice > 0 && <span>{formatPrice(displayPrice)}</span>}
                               {priceDiff !== 0 && (
                                 <span
-                                  className={`text-[11px] font-extrabold ${
-                                    priceDiff > 0 ? 'text-emerald-800' : 'text-rose-700'
+                                  className={`px-1.5 py-0.2 rounded-full border text-[11px] font-extrabold ${
+                                    priceDiff > 0
+                                      ? 'bg-emerald-100 border-emerald-500/40 text-emerald-800'
+                                      : 'bg-rose-100 border-rose-500/40 text-rose-700'
                                   }`}
                                 >
-                                  ({priceDiff > 0 ? `+${priceDiff}` : priceDiff} zł)
+                                  {priceDiff > 0 ? `+${priceDiff}` : priceDiff} zł
                                 </span>
                               )}
-                              {displayPrice > 0 && booking.paymentMethod && (
+                              {hasActualPrice && booking.paymentMethod && (
                                 <span className="text-[#294156]/45">·</span>
                               )}
                               {booking.paymentMethod && (
