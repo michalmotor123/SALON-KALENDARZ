@@ -642,14 +642,24 @@ export default function DogsTab({
           </button>
 
           {selectedEntry.isSaved ? (
-            <button
-              type="button"
-              onClick={() => openEditDogModal(selectedEntry)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
-            >
-              <Edit3 className="w-4 h-4" />
-              <span>Edytuj dane psa</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openEditDogModal(selectedEntry)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>Edytuj dane psa</span>
+              </button>
+              <DeleteDogIconButton
+                dogId={selectedEntry.dog.id}
+                isConfirming={confirmDeleteDogId === selectedEntry.dog.id}
+                isDeleting={deletingDogId === selectedEntry.dog.id}
+                onRequestDelete={() => setConfirmDeleteDogId(selectedEntry.dog.id)}
+                onConfirmDelete={() => handleDeleteDog(selectedEntry.dog.id)}
+                onCancelDelete={() => setConfirmDeleteDogId(null)}
+              />
+            </div>
           ) : (
             <button
               type="button"
@@ -667,62 +677,225 @@ export default function DogsTab({
           )}
         </div>
 
-        {/* Nagłówek karty psa */}
+        {/* Karta psa */}
         <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
-                  {selectedEntry.name}
-                </h2>
-                {selectedEntry.sizeCategory && (
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full ${getDogSizeStyle(selectedEntry.sizeCategory).badge} border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]`}
-                  >
-                    Rozmiar {selectedEntry.sizeCategory}
-                  </span>
-                )}
-                {!selectedEntry.isSaved && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                    Wykryty z wizyt (brak karty)
-                  </span>
-                )}
-              </div>
-              {selectedEntry.breed && (
-                <p className="text-base font-bold text-[#294156] m-0">
-                  Rasa: {selectedEntry.breed}
+          {/* Górna sekcja: dane psa + miniaturka zdjęcia w prawym górnym rogu */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-none">
+                    {selectedEntry.name}
+                  </h2>
+                  {selectedEntry.sizeCategory && (
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full ${getDogSizeStyle(selectedEntry.sizeCategory).badge} border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]`}
+                    >
+                      {selectedEntry.sizeCategory}
+                    </span>
+                  )}
+                  {!selectedEntry.isSaved && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                      Brak karty
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-sm sm:text-base font-bold text-[#294156] m-0">
+                  Rasa:{' '}
+                  {selectedEntry.breed ? (
+                    selectedEntry.breed
+                  ) : (
+                    <span className="opacity-55 font-semibold">niepodana</span>
+                  )}
                 </p>
-              )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-sm sm:text-base font-bold text-[#294156]">
+                <div className="flex items-center gap-1.5">
+                  <User className="w-4 h-4 text-[#2d374a] shrink-0" />
+                  <span>
+                    {selectedEntry.ownerName || (
+                      <span className="opacity-55 font-semibold">Brak imienia właściciela</span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
+                  {selectedEntry.phone ? (
+                    <a
+                      href={`tel:${selectedEntry.phone}`}
+                      className="underline text-[#2d374a] hover:opacity-80"
+                    >
+                      {selectedEntry.phone}
+                    </a>
+                  ) : (
+                    <span className="opacity-55 font-semibold">Brak telefonu</span>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b0ddd3] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
-                <Calendar className="w-4 h-4" />
-                <span>{formatVisitCount(selectedEntry.visitCount)}</span>
-              </span>
+            {/* Miniaturka zdjęcia w prawym górnym rogu */}
+            <div className="shrink-0">
               {selectedEntry.isSaved && (
-                <DeleteDogIconButton
-                  dogId={selectedEntry.dog.id}
-                  isConfirming={confirmDeleteDogId === selectedEntry.dog.id}
-                  isDeleting={deletingDogId === selectedEntry.dog.id}
-                  onRequestDelete={() => setConfirmDeleteDogId(selectedEntry.dog.id)}
-                  onConfirmDelete={() => handleDeleteDog(selectedEntry.dog.id)}
-                  onCancelDelete={() => setConfirmDeleteDogId(null)}
-                />
+                <>
+                  <input
+                    ref={photoGalleryInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                  <input
+                    ref={photoCameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                </>
+              )}
+
+              {selectedEntry.photoUrl ? (
+                <div className="relative inline-block shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxImage({
+                        src: selectedEntry.photoUrl,
+                        alt: selectedEntry.name,
+                      })
+                    }
+                    aria-label={`Powiększ zdjęcie: ${selectedEntry.name}`}
+                    title="Kliknij, aby powiększyć"
+                    className="p-0 border-0 bg-transparent rounded-full cursor-pointer group block"
+                  >
+                    <img
+                      src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
+                      alt={selectedEntry.name}
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
+                    />
+                  </button>
+
+                  {selectedEntry.isSaved && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto || deletingPhoto}
+                      onClick={handleDeletePhoto}
+                      aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
+                      title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
+                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[1.5px_1.5px_0_#2d374a] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {deletingPhoto ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              ) : selectedEntry.isSaved ? (
+                <div ref={photoMenuRef} className="relative inline-block shrink-0">
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => setPhotoMenuOpen((prev) => !prev)}
+                    aria-label="Dodaj zdjęcie"
+                    aria-expanded={photoMenuOpen}
+                    title="Dodaj zdjęcie"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/40 hover:border-[#2d374a] bg-[#f9f9f9] hover:bg-[#c2e8fb]/30 flex flex-col items-center justify-center gap-0.5 text-[#2d374a]/70 hover:text-[#2d374a] transition-colors cursor-pointer disabled:opacity-70"
+                  >
+                    {uploadingPhoto ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin text-[#2d374a]" />
+                        <span className="text-[10px] font-extrabold leading-tight">
+                          Wysyłanie...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-5 h-5 stroke-[2.5]" />
+                        <span className="text-[10px] font-extrabold leading-tight text-center px-1">
+                          Dodaj zdjęcie
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {photoMenuOpen && !uploadingPhoto && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-2 z-30 min-w-[175px] bg-white border-2 border-[#2d374a] rounded-[16px] shadow-[3px_3px_0_#2d374a] p-1.5 flex flex-col gap-1"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setPhotoMenuOpen(false)
+                          photoGalleryInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#c2e8fb] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                      >
+                        <ImagePlus className="w-4 h-4 shrink-0" />
+                        <span>Z galerii</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setPhotoMenuOpen(false)
+                          photoCameraInputRef.current?.click()
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#f3e206] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
+                      >
+                        <Camera className="w-4 h-4 shrink-0" />
+                        <span>Zrób zdjęcie</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  title="Zapisz kartę psa, aby dodać zdjęcie"
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/30 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0"
+                >
+                  <Dog className="w-8 h-8" />
+                </div>
               )}
             </div>
           </div>
 
-          {/* Ogólne notatki o psie */}
+          {photoError && (
+            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{photoError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoError('')}
+                className="p-0.5 cursor-pointer"
+                aria-label="Zamknij komunikat błędu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Ogólne notatki o psie — spójny kontener na każdej karcie */}
           {!selectedEntry.isSaved ? (
-            <p className="text-xs font-medium text-[#294156]/70 m-0 flex items-center gap-1.5">
+            <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-2.5 text-xs font-medium text-[#294156]/70 flex items-center gap-2">
               <StickyNote className="w-3.5 h-3.5 shrink-0 opacity-60" />
               <span>
-                Kliknij „Zapisz jako kartę psa”, aby odblokować stałe notatki o psie.
+                Kliknij „Zapisz jako kartę psa”, aby odblokować stałe notatki i zdjęcie.
               </span>
-            </p>
+            </div>
           ) : editingGeneralNotes ? (
-            <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/30 rounded-[14px] p-3 space-y-2">
+            <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/25 rounded-[14px] p-3 space-y-2">
               <label
                 htmlFor="dog-general-notes"
                 className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]"
@@ -763,7 +936,7 @@ export default function DogsTab({
               </div>
             </div>
           ) : (selectedEntry.generalNotes || '').trim() ? (
-            <div>
+            <div className="rounded-[14px] border border-[#2d374a]/15 bg-[#f9f9f9]/70 px-3.5 py-2.5">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm text-[#2d374a] whitespace-pre-wrap break-words m-0 leading-relaxed min-w-0">
                   {selectedEntry.generalNotes}
@@ -776,7 +949,7 @@ export default function DogsTab({
                   }}
                   title="Edytuj notatki o psie"
                   aria-label="Edytuj notatki o psie"
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-[#294156]/70 hover:text-[#2d374a] hover:bg-[#c2e8fb]/40 transition-colors cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-[#294156]/65 hover:text-[#2d374a] hover:bg-[#c2e8fb]/40 transition-colors cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Edytuj</span>
@@ -796,215 +969,29 @@ export default function DogsTab({
                 setGeneralNotesDraft('')
                 setEditingGeneralNotes(true)
               }}
-              className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-[12px] border border-dashed border-[#2d374a]/25 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/45 text-xs sm:text-sm font-medium text-[#294156]/75 transition-colors cursor-pointer"
+              className="w-full text-left flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/40 text-xs sm:text-sm font-medium text-[#294156]/70 transition-colors cursor-pointer"
             >
               <StickyNote className="w-4 h-4 shrink-0 opacity-60" />
               <span>Dodaj notatki o psie (ostrza, charakter, alergie...)</span>
             </button>
           )}
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t-2 border-[#2d374a]/10">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <div className="flex items-center gap-2 text-base font-bold text-[#294156]">
-                <User className="w-4 h-4 text-[#2d374a] shrink-0" />
-                <span>
-                  {selectedEntry.ownerName || (
-                    <span className="opacity-60 font-semibold">Brak imienia właściciela</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-base font-bold">
-                <Phone className="w-4 h-4 text-[#2d374a] shrink-0" />
-                {selectedEntry.phone ? (
-                  <a
-                    href={`tel:${selectedEntry.phone}`}
-                    className="underline text-[#2d374a] hover:opacity-80"
-                  >
-                    {selectedEntry.phone}
-                  </a>
-                ) : (
-                  <span className="opacity-60 font-semibold">Brak telefonu</span>
-                )}
-              </div>
+          {/* Dyskretne statystyki wizyt */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-3 border-t border-[#2d374a]/10 text-xs font-semibold text-[#294156]/75">
+            <div className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#7cc4e8] shrink-0" aria-hidden="true" />
+              <span>Wszystkie wizyty:</span>
+              <span className="font-extrabold text-[#2d374a]">{visitSummary.total}</span>
             </div>
-
-            {/* Zdjęcie profilowe psa + wgrywanie / usuwanie */}
-            <div className="flex flex-wrap items-center gap-3.5 shrink-0">
-              {selectedEntry.isSaved && (
-                <>
-                  <input
-                    ref={photoGalleryInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoFileChange}
-                    className="hidden"
-                  />
-                  <input
-                    ref={photoCameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={handlePhotoFileChange}
-                    className="hidden"
-                  />
-                </>
-              )}
-
-              {selectedEntry.photoUrl ? (
-                <div className="relative inline-block shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxImage({
-                        src: selectedEntry.photoUrl,
-                        alt: selectedEntry.name,
-                      })
-                    }
-                    aria-label={`Powiększ zdjęcie: ${selectedEntry.name}`}
-                    title="Kliknij, aby powiększyć"
-                    className="p-0 border-0 bg-transparent rounded-full cursor-pointer group block"
-                  >
-                    <img
-                      src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
-                      alt={selectedEntry.name}
-                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
-                    />
-                  </button>
-
-                  {selectedEntry.isSaved && (
-                    <button
-                      type="button"
-                      disabled={uploadingPhoto || deletingPhoto}
-                      onClick={handleDeletePhoto}
-                      aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
-                      title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
-                      className="absolute -bottom-1 -right-1 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[1.5px_1.5px_0_#2d374a] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {deletingPhoto ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  )}
-                </div>
-              ) : selectedEntry.isSaved ? (
-                <div ref={photoMenuRef} className="relative inline-block shrink-0">
-                  <button
-                    type="button"
-                    disabled={uploadingPhoto}
-                    onClick={() => setPhotoMenuOpen((prev) => !prev)}
-                    aria-label="Dodaj zdjęcie"
-                    aria-expanded={photoMenuOpen}
-                    title="Dodaj zdjęcie"
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/45 hover:border-[#2d374a] bg-[#f9f9f9] hover:bg-[#c2e8fb]/30 flex flex-col items-center justify-center gap-0.5 text-[#2d374a]/70 hover:text-[#2d374a] transition-colors cursor-pointer disabled:opacity-70"
-                  >
-                    {uploadingPhoto ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin text-[#2d374a]" />
-                        <span className="text-[10px] font-extrabold leading-tight">
-                          Wysyłanie...
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-6 h-6 stroke-[2.5]" />
-                        <span className="text-[10px] font-extrabold leading-tight text-center px-1">
-                          Dodaj zdjęcie
-                        </span>
-                      </>
-                    )}
-                  </button>
-
-                  {photoMenuOpen && !uploadingPhoto && (
-                    <div
-                      role="menu"
-                      className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 min-w-[175px] bg-white border-2 border-[#2d374a] rounded-[16px] shadow-[3px_3px_0_#2d374a] p-1.5 flex flex-col gap-1"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setPhotoMenuOpen(false)
-                          photoGalleryInputRef.current?.click()
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#c2e8fb] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
-                      >
-                        <ImagePlus className="w-4 h-4 shrink-0" />
-                        <span>Z galerii</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setPhotoMenuOpen(false)
-                          photoCameraInputRef.current?.click()
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#f3e206] text-xs sm:text-sm font-extrabold text-[#2d374a] cursor-pointer transition-colors text-left"
-                      >
-                        <Camera className="w-4 h-4 shrink-0" />
-                        <span>Zrób zdjęcie</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/35 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0">
-                    <Dog className="w-9 h-9" />
-                  </div>
-                  <span className="text-xs font-semibold text-[#294156]/80 max-w-[160px]">
-                    Zapisz kartę psa, aby dodać zdjęcie.
-                  </span>
-                </>
-              )}
+            <div className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#6ec4b2] shrink-0" aria-hidden="true" />
+              <span>Odbyte:</span>
+              <span className="font-extrabold text-[#2d374a]">{visitSummary.completed}</span>
             </div>
-          </div>
-
-          {photoError && (
-            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{photoError}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPhotoError('')}
-                className="p-0.5 cursor-pointer"
-                aria-label="Zamknij komunikat błędu"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Podsumowanie liczbowe ilości wizyt */}
-          <div className="grid grid-cols-3 gap-2.5 pt-1">
-            <div className="bg-[#c2e8fb]/50 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
-              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
-                {visitSummary.total}
-              </div>
-              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
-                Wszystkie wizyty
-              </div>
-            </div>
-            <div className="bg-[#b0ddd3]/60 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
-              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
-                {visitSummary.completed}
-              </div>
-              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
-                Odbyte
-              </div>
-            </div>
-            <div className="bg-[#f3e206]/45 border-2 border-[#2d374a] rounded-[14px] px-3 py-2 text-center">
-              <div className="font-title text-xl sm:text-2xl text-[#2d374a] leading-none">
-                {visitSummary.upcoming}
-              </div>
-              <div className="text-[11px] sm:text-xs font-extrabold text-[#294156] mt-1">
-                Zaplanowane
-              </div>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#e5cf00] shrink-0" aria-hidden="true" />
+              <span>Zaplanowane:</span>
+              <span className="font-extrabold text-[#2d374a]">{visitSummary.upcoming}</span>
             </div>
           </div>
         </section>
