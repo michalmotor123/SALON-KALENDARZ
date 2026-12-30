@@ -1528,7 +1528,7 @@ export default function AdminPage() {
               <div
                 role="tablist"
                 aria-label="Widok kalendarza"
-                className="grid grid-cols-3 gap-1.5 bg-[#f9f9f9] border-2 border-[#2d374a] rounded-[14px] p-1"
+                className="grid grid-cols-3 gap-1.5"
               >
                 {CALENDAR_VIEWS.map((view) => {
                   const isActive = calendarView === view.id
@@ -1542,7 +1542,7 @@ export default function AdminPage() {
                       className={`min-h-[38px] sm:min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
                         isActive
                           ? 'bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                          : 'border-2 border-transparent text-[#294156] hover:bg-white/80'
+                          : 'border-2 border-transparent text-[#294156] hover:bg-[#f9f9f9]'
                       }`}
                     >
                       {view.label}
