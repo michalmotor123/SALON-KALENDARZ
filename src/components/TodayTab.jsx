@@ -501,19 +501,20 @@ export default function TodayTab({
       </section>
 
       {/* 2. Animowana lista dzisiejszych wizyt */}
-      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+        <div className="flex items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#c2e8fb]/55 border-b border-[#2d374a]/15">
           <div className="flex items-center gap-2">
             <Coffee className="w-5 h-5 text-[#2d374a]" />
             <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] m-0">
               Dzisiejsze wizyty
             </h2>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#c2e8fb]/65 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
             {todayBookings.length}
           </span>
         </div>
 
+        <div className="p-4 sm:p-6">
         {todayBookings.length === 0 ? (
           <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-6 text-center space-y-1">
             <Dog className="w-8 h-8 text-[#294156]/45 mx-auto" />
@@ -859,27 +860,29 @@ export default function TodayTab({
             })}
           </div>
         )}
+        </div>
       </section>
 
       {/* 4. Sekcja „Do potwierdzenia / Jutro” */}
-      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-4 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
           <div className="flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-[#2d374a]" />
             <div>
               <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] m-0">
                 Do potwierdzenia / Jutro
               </h2>
-              <p className="text-xs font-semibold text-[#294156]/70 m-0 capitalize">
+              <p className="text-xs font-semibold text-[#294156]/75 m-0 capitalize">
                 {formatTomorrowHeaderDate(tomorrowStr)}
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db]/75 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
             {tomorrowBookings.length}
           </span>
         </div>
 
+        <div className="p-4 sm:p-6">
         {tomorrowBookings.length === 0 ? (
           <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-5 text-center">
             <p className="font-bold text-sm sm:text-base text-[#294156]/80 m-0">
@@ -999,6 +1002,7 @@ export default function TodayTab({
             })}
           </div>
         )}
+        </div>
       </section>
     </div>
   )
