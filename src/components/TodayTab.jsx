@@ -127,11 +127,33 @@ function getDogCardKey(booking, matchedDog) {
   return `virtual:${normPhone}::${normName}`
 }
 
-function getWarningTags(dog) {
-  if (!dog || !Array.isArray(dog.tags)) return []
-  return dog.tags.filter(
-    (tag) => tag && String(tag).trim() && getDogTagCategory(tag) !== 'positive'
-  )
+function getDogStatusLamp(tags) {
+  const validTags = getCalendarVisibleDogTags(tags)
+  if (validTags.length === 0) return null
+
+  const warningTags = validTags.filter((t) => getDogTagCategory(t) === 'warning')
+  if (warningTags.length > 0) {
+    return {
+      colorClass: 'bg-[#ed254f] shadow-[0_0_0_3px_rgba(237,37,79,0.18)]',
+      title: `Uwaga: ${warningTags.join(', ')}`,
+    }
+  }
+
+  const mediumTags = validTags.filter((t) => {
+    const cat = getDogTagCategory(t)
+    return cat === 'health' || cat === 'organizational' || cat === 'custom'
+  })
+  if (mediumTags.length > 0) {
+    return {
+      colorClass: 'bg-amber-400 shadow-[0_0_0_3px_rgba(251,191,36,0.28)]',
+      title: `Średnio łatwy / wymaga uwagi: ${mediumTags.join(', ')}`,
+    }
+  }
+
+  return {
+    colorClass: 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.22)]',
+    title: `Łatwy / pozytywny: ${validTags.join(', ')}`,
+  }
 }
 
 function GroomingRecipeCompact({ recipe, compact = false }) {
@@ -516,7 +538,7 @@ export default function TodayTab({
               const displayBreed =
                 (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
               const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
-              const warningTags = getWarningTags(matchedDog)
+              const statusLamp = getDogStatusLamp(allTags)
               const cleanPhone = getCleanTelPhone(booking.phone)
               const dogKey = getDogCardKey(booking, matchedDog)
               const startTime = booking.startTime || booking.time || ''
@@ -575,10 +597,10 @@ export default function TodayTab({
                       )}
 
                       <div className="min-w-0 flex items-center gap-2">
-                        {warningTags.length > 0 && (
+                        {statusLamp && (
                           <span
-                            className="w-2.5 h-2.5 rounded-full bg-[#ed254f] shrink-0 shadow-[0_0_0_3px_rgba(237,37,79,0.18)]"
-                            title={warningTags.join(', ')}
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusLamp.colorClass}`}
+                            title={statusLamp.title}
                           />
                         )}
                         <span className="font-bold text-sm sm:text-base text-[#2d374a] truncate">
@@ -760,6 +782,7 @@ export default function TodayTab({
               const displayBreed =
                 (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
               const allTags = getCalendarVisibleDogTags(matchedDog?.tags)
+              const statusLamp = getDogStatusLamp(allTags)
               const visitTime = booking.startTime || booking.time || ''
               const smsPhone = formatSmsPhoneWithPL(booking.phone)
               const smsBody = encodeURIComponent(
@@ -804,14 +827,22 @@ export default function TodayTab({
                     )}
 
                     <div className="min-w-0">
-                      <span className="font-bold text-sm sm:text-base text-[#2d374a]">
-                        {displayName}
-                      </span>
-                      {displayBreed && (
-                        <span className="text-xs sm:text-sm font-semibold text-[#294156]/75 ml-1.5">
-                          ({displayBreed})
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {statusLamp && (
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusLamp.colorClass}`}
+                            title={statusLamp.title}
+                          />
+                        )}
+                        <span className="font-bold text-sm sm:text-base text-[#2d374a]">
+                          {displayName}
                         </span>
-                      )}
+                        {displayBreed && (
+                          <span className="text-xs sm:text-sm font-semibold text-[#294156]/75">
+                            ({displayBreed})
+                          </span>
+                        )}
+                      </div>
                       {booking.ownerName && (
                         <span className="block text-xs font-medium text-[#294156]/70">
                           {booking.ownerName}
