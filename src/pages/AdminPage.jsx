@@ -463,13 +463,15 @@ function getBookingServiceShortLabel(booking) {
       : null
   const matched = byId || byName
   if (matched) {
-    return getServiceShortLabel(matched)
+    if (matched.id === 'trimming') return 'Trymowanie'
+    const match = matched.badge.match(/Rozmiar\s+([A-Z]+)/i)
+    return match ? match[1].toUpperCase() : matched.badge
   }
   const raw = (booking.serviceName || '').trim()
   if (!raw) return ''
   if (/trymowanie/i.test(raw)) return 'Trymowanie'
   const sizeMatch = raw.match(/Rozmiar\s+(XXL|XL|S|M|L)\b/i)
-  if (sizeMatch) return `Rozmiar ${sizeMatch[1].toUpperCase()}`
+  if (sizeMatch) return sizeMatch[1].toUpperCase()
   return raw
 }
 
@@ -2616,7 +2618,7 @@ export default function AdminPage() {
                     {/* Góra karty: godzina, cena, krótka etykieta usługi + miniaturka i ikona karty psa */}
                     <div className="flex items-start justify-between gap-3 sm:gap-4">
                       <div className="min-w-0 flex-1 space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
                             <Clock className="w-4 h-4" />
                             <span>
@@ -2626,13 +2628,16 @@ export default function AdminPage() {
                           </span>
 
                           {bookingPrice > 0 && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a] tabular-nums">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a] tabular-nums">
                               {formatPrice(bookingPrice)}
                             </span>
                           )}
 
                           {serviceLabel && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/25 text-xs font-bold text-[#294156]">
+                            <span
+                              title={booking.serviceName || serviceLabel}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/25 text-xs font-extrabold text-[#2d374a]"
+                            >
                               <Scissors className="w-3.5 h-3.5 shrink-0 text-[#294156]/70" />
                               <span>{serviceLabel}</span>
                             </span>
