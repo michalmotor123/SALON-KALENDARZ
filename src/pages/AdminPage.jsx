@@ -1724,11 +1724,11 @@ export default function AdminPage() {
           {/* Jeden wspólny prostokąt: nawigacja widoków/dat + kalendarz */}
           <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
             {/* Pasek przełącznika widoków + nawigacja dat */}
-            <div className="p-3.5 sm:p-5 pb-3 sm:pb-4 border-b border-[#2d374a]/10 space-y-3">
+            <div className="p-3.5 sm:p-5 pb-3.5 sm:pb-4 bg-[#c2e8fb]/60 border-b border-[#2d374a]/15 space-y-3">
               <div
                 role="tablist"
                 aria-label="Widok kalendarza"
-                className="grid grid-cols-3 gap-1.5"
+                className="grid grid-cols-3 gap-1.5 bg-white/65 p-1 rounded-[13px] border border-[#2d374a]/10"
               >
                 {CALENDAR_VIEWS.map((view) => {
                   const isActive = calendarView === view.id
@@ -1742,7 +1742,7 @@ export default function AdminPage() {
                       className={`min-h-[38px] sm:min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
                         isActive
                           ? 'bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
-                          : 'border border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                          : 'border border-transparent text-[#294156] hover:bg-white/80'
                       }`}
                     >
                       {view.label}
@@ -1754,7 +1754,7 @@ export default function AdminPage() {
               {calendarView === 'day' ? (
                 <div
                   ref={dayStripRef}
-                  className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1 px-0.5 scroll-smooth"
+                  className="flex items-stretch gap-2 overflow-x-auto p-1.5 bg-white/75 rounded-[16px] border border-[#2d374a]/10 scroll-smooth"
                 >
                   {dayStripDates.map((dateStr) => {
                     const isSelected = dateStr === selectedDate
@@ -2629,16 +2629,16 @@ export default function AdminPage() {
           {calendarView === 'month' && (
       <section
         ref={dayPanelRef}
-        className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
+        className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden"
       >
         {/* Nagłówek dnia + przycisk Dodaj wizytę */}
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#2d374a]/15">
+        <div className="flex items-start justify-between gap-3 p-4 sm:px-6 sm:py-5 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 pt-1">
             <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-tight">
               {formatSimpleDate(selectedDate)}
             </h2>
             <span
-              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
+              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/90 border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
               title="Suma cen umówionych wizyt tego dnia"
             >
               Suma: {formatPrice(selectedDayTotalPrice)}
@@ -2657,7 +2657,7 @@ export default function AdminPage() {
         </div>
 
         {/* Chronologiczna lista wizyt wybranego dnia */}
-        <div className="space-y-3">
+        <div className="p-4 sm:p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-title text-xl text-[#2d374a] flex items-center gap-2">
               <Calendar className="w-5 h-5" />
