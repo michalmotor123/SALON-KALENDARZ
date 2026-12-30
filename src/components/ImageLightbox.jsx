@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { X } from 'lucide-react'
 import { getFullCloudinaryPhotoUrl } from '../services/cloudinaryService'
 
 const MIN_SCALE = 1
 const MAX_SCALE = 4
-const ZOOM_STEP = 0.5
+const SWIPE_THRESHOLD_PX = 50
+const FLICK_THRESHOLD_PX = 25
+const FLICK_MAX_MS = 250
 
 function clampScale(value) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
@@ -34,9 +36,14 @@ export default function ImageLightbox({
   )
   const [scale, setScale] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [swipeOffset, setSwipeOffset] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
+  const [isSwiping, setIsSwiping] = useState(false)
 
+  const containerRef = useRef(null)
   const dragStartRef = useRef(null)
+  const swipeStartRef = useRef(null)
+  const swipeOffsetRef = useRef(0)
   const pinchStartRef = useRef(null)
   const didDragRef = useRef(false)
 
@@ -53,28 +60,18 @@ export default function ImageLightbox({
   const goToPrev = useCallback(() => {
     if (!hasMultiple) return
     resetZoom()
+    setSwipeOffset(0)
+    swipeOffsetRef.current = 0
     setCurrentIndex((prev) => (prev - 1 + normalizedImages.length) % normalizedImages.length)
   }, [hasMultiple, normalizedImages.length, resetZoom])
 
   const goToNext = useCallback(() => {
     if (!hasMultiple) return
     resetZoom()
+    setSwipeOffset(0)
+    swipeOffsetRef.current = 0
     setCurrentIndex((prev) => (prev + 1) % normalizedImages.length)
   }, [hasMultiple, normalizedImages.length, resetZoom])
-
-  const zoomIn = useCallback(() => {
-    setScale((prev) => clampScale(Number((prev + ZOOM_STEP).toFixed(2))))
-  }, [])
-
-  const zoomOut = useCallback(() => {
-    setScale((prev) => {
-      const next = clampScale(Number((prev - ZOOM_STEP).toFixed(2)))
-      if (next <= 1) {
-        setPan({ x: 0, y: 0 })
-      }
-      return next
-    })
-  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -84,50 +81,96 @@ export default function ImageLightbox({
         goToPrev()
       } else if (e.key === 'ArrowRight' && hasMultiple) {
         goToNext()
-      } else if (e.key === '+' || e.key === '=') {
-        zoomIn()
-      } else if (e.key === '-') {
-        zoomOut()
-      } else if (e.key === '0') {
-        resetZoom()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, zoomIn, zoomOut, resetZoom, hasMultiple, goToPrev, goToNext])
+  }, [onClose, hasMultiple, goToPrev, goToNext])
 
-  const handleWheel = (e) => {
-    e.preventDefault()
-    if (e.deltaY < 0) {
-      zoomIn()
-    } else {
-      zoomOut()
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+
+    const handleWheel = (e) => {
+      e.preventDefault()
+      const factor = Math.min(1.35, Math.max(0.7, Math.exp(-e.deltaY * 0.002)))
+      setScale((prev) => {
+        const next = clampScale(Number((prev * factor).toFixed(3)))
+        if (next <= 1) {
+          setPan({ x: 0, y: 0 })
+        }
+        return next
+      })
     }
+
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [])
+
+  const finishSwipe = () => {
+    const dx = swipeOffsetRef.current
+    const elapsed = swipeStartRef.current ? Date.now() - swipeStartRef.current.time : Infinity
+    const isFlick = Math.abs(dx) > FLICK_THRESHOLD_PX && elapsed < FLICK_MAX_MS
+
+    if (hasMultiple && (Math.abs(dx) > SWIPE_THRESHOLD_PX || isFlick)) {
+      if (dx < 0) {
+        goToNext()
+      } else {
+        goToPrev()
+      }
+    } else {
+      setSwipeOffset(0)
+      swipeOffsetRef.current = 0
+    }
+
+    swipeStartRef.current = null
+    setIsSwiping(false)
   }
 
   const handleMouseDown = (e) => {
-    if (scale <= 1) return
-    e.preventDefault()
-    setIsDragging(true)
+    if (e.button !== 0) return
     didDragRef.current = false
-    dragStartRef.current = {
-      x: e.clientX - pan.x,
-      y: e.clientY - pan.y,
+
+    if (scale > 1) {
+      e.preventDefault()
+      setIsDragging(true)
+      dragStartRef.current = {
+        x: e.clientX - pan.x,
+        y: e.clientY - pan.y,
+      }
+    } else if (hasMultiple) {
+      e.preventDefault()
+      setIsSwiping(true)
+      swipeStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() }
+      swipeOffsetRef.current = 0
     }
   }
 
   const handleMouseMove = (e) => {
-    if (!isDragging || !dragStartRef.current) return
-    didDragRef.current = true
-    setPan({
-      x: e.clientX - dragStartRef.current.x,
-      y: e.clientY - dragStartRef.current.y,
-    })
+    if (isDragging && dragStartRef.current) {
+      didDragRef.current = true
+      setPan({
+        x: e.clientX - dragStartRef.current.x,
+        y: e.clientY - dragStartRef.current.y,
+      })
+    } else if (isSwiping && swipeStartRef.current) {
+      const dx = e.clientX - swipeStartRef.current.x
+      if (Math.abs(dx) > 5) {
+        didDragRef.current = true
+      }
+      swipeOffsetRef.current = dx
+      setSwipeOffset(dx)
+    }
   }
 
   const handleMouseUp = () => {
-    setIsDragging(false)
-    dragStartRef.current = null
+    if (isDragging) {
+      setIsDragging(false)
+      dragStartRef.current = null
+    }
+    if (isSwiping) {
+      finishSwipe()
+    }
   }
 
   const handleTouchStart = (e) => {
@@ -137,15 +180,29 @@ export default function ImageLightbox({
         scale,
       }
       dragStartRef.current = null
+      swipeStartRef.current = null
+      swipeOffsetRef.current = 0
+      setSwipeOffset(0)
       setIsDragging(false)
-    } else if (e.touches.length === 1 && scale > 1) {
+      setIsSwiping(false)
+    } else if (e.touches.length === 1) {
       const touch = e.touches[0]
-      dragStartRef.current = {
-        x: touch.clientX - pan.x,
-        y: touch.clientY - pan.y,
-      }
       didDragRef.current = false
-      setIsDragging(true)
+      if (scale > 1) {
+        dragStartRef.current = {
+          x: touch.clientX - pan.x,
+          y: touch.clientY - pan.y,
+        }
+        setIsDragging(true)
+      } else if (hasMultiple) {
+        swipeStartRef.current = {
+          x: touch.clientX,
+          y: touch.clientY,
+          time: Date.now(),
+        }
+        swipeOffsetRef.current = 0
+        setIsSwiping(true)
+      }
     }
   }
 
@@ -165,6 +222,17 @@ export default function ImageLightbox({
         x: touch.clientX - dragStartRef.current.x,
         y: touch.clientY - dragStartRef.current.y,
       })
+    } else if (e.touches.length === 1 && swipeStartRef.current && scale <= 1) {
+      const touch = e.touches[0]
+      const dx = touch.clientX - swipeStartRef.current.x
+      const dy = touch.clientY - swipeStartRef.current.y
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        didDragRef.current = true
+      }
+      if (Math.abs(dx) > Math.abs(dy)) {
+        swipeOffsetRef.current = dx
+        setSwipeOffset(dx)
+      }
     }
   }
 
@@ -175,6 +243,9 @@ export default function ImageLightbox({
     if (e.touches.length === 0) {
       dragStartRef.current = null
       setIsDragging(false)
+      if (swipeStartRef.current) {
+        finishSwipe()
+      }
     }
   }
 
@@ -199,15 +270,18 @@ export default function ImageLightbox({
 
   if (!fullUrl) return null
 
+  const translateX = scale > 1 ? pan.x : swipeOffset
+  const translateY = scale > 1 ? pan.y : 0
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={activeAlt}
-      className="fixed inset-0 z-[100] bg-[#1a2230]/90 backdrop-blur-sm flex flex-col select-none"
+      className="fixed inset-0 z-[100] bg-[#1a2230]/92 backdrop-blur-sm flex flex-col select-none"
     >
-      {/* Górny pasek narzędzi */}
-      <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-[#1a2230]/80 border-b border-white/15 z-10">
+      {/* Minimalny górny pasek */}
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-[#1a2230]/75 border-b border-white/10 z-10">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="text-white font-bold text-sm sm:text-base truncate">
             {activeAlt}
@@ -219,60 +293,21 @@ export default function ImageLightbox({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={zoomOut}
-            disabled={scale <= MIN_SCALE}
-            aria-label="Pomniejsz"
-            title="Pomniejsz (-)"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 cursor-pointer disabled:opacity-40"
-          >
-            <ZoomOut className="w-5 h-5" />
-          </button>
-
-          <span className="text-xs sm:text-sm font-extrabold text-white min-w-[46px] text-center">
-            {Math.round(scale * 100)}%
-          </span>
-
-          <button
-            type="button"
-            onClick={zoomIn}
-            disabled={scale >= MAX_SCALE}
-            aria-label="Powiększ"
-            title="Powiększ (+)"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 cursor-pointer disabled:opacity-40"
-          >
-            <ZoomIn className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={resetZoom}
-            aria-label="Resetuj powiększenie 1:1"
-            title="Resetuj (1:1)"
-            className="inline-flex items-center gap-1 px-3 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-extrabold cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>1:1</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Zamknij podgląd"
-            title="Zamknij (Esc)"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#ed254f] hover:bg-[#d61d44] text-white border border-white/40 cursor-pointer ml-1"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Zamknij podgląd"
+          title="Zamknij (Esc)"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-[#ed254f] text-white border border-white/25 cursor-pointer transition-colors shrink-0"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Obszar podglądu zdjęcia */}
       <div
+        ref={containerRef}
         onClick={handleBackdropClick}
-        onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -281,52 +316,27 @@ export default function ImageLightbox({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         style={{ touchAction: 'none' }}
-        className={`relative flex-1 flex items-center justify-center overflow-hidden p-4 ${
+        className={`relative flex-1 flex items-center justify-center overflow-hidden p-3 sm:p-6 ${
           scale > 1
             ? isDragging
               ? 'cursor-grabbing'
               : 'cursor-grab'
-            : 'cursor-zoom-in'
+            : hasMultiple && isSwiping
+              ? 'cursor-grabbing'
+              : 'cursor-default'
         }`}
       >
-        {hasMultiple && (
-          <>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                goToPrev()
-              }}
-              aria-label="Poprzednie zdjęcie"
-              title="Poprzednie zdjęcie (←)"
-              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2230]/70 hover:bg-[#1a2230]/95 text-white border border-white/25 shadow-lg cursor-pointer transition-colors"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                goToNext()
-              }}
-              aria-label="Następne zdjęcie"
-              title="Następne zdjęcie (→)"
-              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2230]/70 hover:bg-[#1a2230]/95 text-white border border-white/25 shadow-lg cursor-pointer transition-colors"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
-          </>
-        )}
-
         <img
           src={fullUrl}
           alt={activeAlt}
           draggable={false}
           onDoubleClick={handleDoubleClick}
           style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
-            transition: isDragging || pinchStartRef.current ? 'none' : 'transform 120ms ease-out',
+            transform: `translate(${translateX}px, ${translateY}px) scale(${scale})`,
+            transition:
+              isDragging || isSwiping || pinchStartRef.current
+                ? 'none'
+                : 'transform 180ms ease-out',
           }}
           className="max-w-full max-h-full object-contain rounded-[12px] shadow-2xl pointer-events-auto"
         />
