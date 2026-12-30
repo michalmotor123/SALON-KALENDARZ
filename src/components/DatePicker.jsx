@@ -136,7 +136,7 @@ export default function DatePicker({
         onClick={() => setOpen((prev) => !prev)}
         className={`input-brutal flex items-center justify-between gap-2 text-left cursor-pointer ${
           compact ? '!min-h-[38px] !py-1 !px-3 !text-xs' : '!min-h-[44px]'
-        } ${open ? 'shadow-[0_4px_14px_rgba(45,55,74,0.08)] -translate-x-px -translate-y-px' : ''} ${className}`}
+        } ${open ? 'shadow-[0_5px_16px_rgba(45,55,74,0.16)] -translate-x-px -translate-y-px' : ''} ${className}`}
       >
         <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-[#2d374a]">
           <Calendar
@@ -155,7 +155,7 @@ export default function DatePicker({
         <div
           role="dialog"
           aria-label="Wybór daty"
-          className={`absolute z-50 mt-1.5 w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_4px_14px_rgba(45,55,74,0.08)] p-3 space-y-2.5 ${
+          className={`absolute z-50 mt-1.5 w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_5px_16px_rgba(45,55,74,0.16)] p-3 space-y-2.5 ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -216,7 +216,7 @@ export default function DatePicker({
                   onClick={() => handleSelectDate(cell.dateStr)}
                   className={`h-8 rounded-[8px] text-xs font-bold tabular-nums border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#0095ff] text-white border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+                      ? 'bg-[#0095ff] text-white border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
                       : isToday
                         ? 'bg-[#f3e206]/60 text-[#2d374a] border-[#2d374a]/35 font-extrabold hover:bg-[#f3e206]'
                         : cell.inCurrentMonth

@@ -96,7 +96,7 @@ function DogThumbnail({ photoUrl, alt, onZoom }) {
         src={getOptimizedDogPhotoUrl(photoUrl)}
         alt={label}
         loading="lazy"
-        className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
+        className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
       />
     </button>
   )
@@ -1113,7 +1113,7 @@ export default function AdminPage() {
       return null
     }
     return (
-      <div className="mt-1 bg-white border border-[#2d374a]/18 rounded-[12px] shadow-[0_4px_14px_rgba(45,55,74,0.08)] max-h-52 overflow-y-auto divide-y divide-[#2d374a]/15 z-30">
+      <div className="mt-1 bg-white border border-[#2d374a]/18 rounded-[12px] shadow-[0_5px_16px_rgba(45,55,74,0.16)] max-h-52 overflow-y-auto divide-y divide-[#2d374a]/15 z-30">
         <div className="px-3 py-1.5 bg-[#f3e206]/45 text-[11px] font-extrabold text-[#2d374a] flex items-center justify-between">
           <span>{title}</span>
           <button
@@ -1364,7 +1364,7 @@ export default function AdminPage() {
     return (
       <article
         key={booking.id}
-        className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 space-y-3"
+        className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 space-y-3"
       >
         {/* Góra karty: godzina, cena, krótka etykieta usługi + miniaturka i ikona karty psa */}
         <div className="flex items-start justify-between gap-3 sm:gap-4">
@@ -1510,7 +1510,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={isDeleting}
                   onClick={() => handleDeleteBooking(booking.id)}
-                  className="px-3 py-1.5 min-h-[36px] rounded-[8px] bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-bold text-xs cursor-pointer"
+                  className="px-3 py-1.5 min-h-[36px] rounded-[8px] bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] font-bold text-xs cursor-pointer"
                 >
                   {isDeleting ? 'Usuwanie...' : 'Potwierdź'}
                 </button>
@@ -1563,7 +1563,7 @@ export default function AdminPage() {
     return (
       <section className="max-w-md mx-auto py-6">
         <div className="bg-white card-organic hard-shadow-lg p-6 sm:p-8">
-          <div className="w-14 h-14 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] flex items-center justify-center mb-4">
             <Lock className="w-6 h-6 text-[#2d374a]" />
           </div>
           <h1 className="font-title text-3xl text-[#2d374a] mb-1">
@@ -1644,7 +1644,7 @@ export default function AdminPage() {
           onClick={() => navigateAdminTab('calendar')}
           className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'calendar'
-              ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+              ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1663,7 +1663,7 @@ export default function AdminPage() {
           }}
           className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'dogs'
-              ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+              ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1681,7 +1681,7 @@ export default function AdminPage() {
           onClick={() => navigateAdminTab('stats')}
           className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'stats'
-              ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+              ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1691,7 +1691,7 @@ export default function AdminPage() {
       </nav>
 
       {adminError && (
-        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{adminError}</span>
@@ -1741,7 +1741,7 @@ export default function AdminPage() {
                       onClick={() => handleChangeCalendarView(view.id)}
                       className={`min-h-[38px] sm:min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
                         isActive
-                          ? 'bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                          ? 'bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                           : 'border border-transparent text-[#294156] hover:bg-[#f9f9f9]'
                       }`}
                     >
@@ -1780,7 +1780,7 @@ export default function AdminPage() {
                         onClick={() => handleSelectDay(dateStr)}
                         className={`relative min-w-[64px] sm:min-w-[70px] py-2 px-2 rounded-[14px] flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-all select-none ${
                           isSelected
-                            ? 'bg-[#c2e8fb] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] -translate-y-0.5'
+                            ? 'bg-[#c2e8fb] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] -translate-y-0.5'
                             : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/18`
                         }`}
                       >
@@ -1820,7 +1820,7 @@ export default function AdminPage() {
                         ? 'Poprzedni miesiąc'
                         : 'Poprzedni tydzień'
                     }
-                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
                   </button>
@@ -1839,7 +1839,7 @@ export default function AdminPage() {
                         ? 'Następny miesiąc'
                         : 'Następny tydzień'
                     }
-                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <ChevronRight className="w-5 h-5 text-[#2d374a]" />
                   </button>
@@ -1899,7 +1899,7 @@ export default function AdminPage() {
                   onClick={() => handleSelectDay(cell.dateStr)}
                   className={`relative min-h-[54px] sm:min-h-[66px] rounded-[14px] flex flex-col items-center justify-between pt-2 pb-1.5 px-1.5 sm:pt-2.5 sm:pb-2 sm:px-2 cursor-pointer transition-all select-none ${
                     isSelected
-                      ? 'bg-[#c2e8fb]/90 border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] -translate-y-0.5'
+                      ? 'bg-[#c2e8fb]/90 border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] -translate-y-0.5'
                       : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/18`
                   }`}
                 >
@@ -2021,7 +2021,7 @@ export default function AdminPage() {
                       title={opt.hint}
                       className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border transition-all cursor-pointer select-none ${
                         active
-                          ? 'bg-white border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+                          ? 'bg-white border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
                           : 'border-transparent hover:bg-white/70'
                       }`}
                     >
@@ -2111,7 +2111,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => openAddModal(selectedDate)}
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-extrabold text-[#2d374a] cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] font-extrabold text-[#2d374a] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Dodaj wizytę</span>
@@ -2374,7 +2374,7 @@ export default function AdminPage() {
                         {formatSimpleDate(selectedDate)}
                       </h2>
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
                         title="Suma cen umówionych wizyt tego dnia"
                       >
                         Suma: {formatPrice(selectedDayTotalPrice)}
@@ -2456,7 +2456,7 @@ export default function AdminPage() {
                     onClick={() => openAddModal(selectedDate)}
                     aria-label="Dodaj wizytę"
                     title="Dodaj wizytę"
-                    className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <Plus className="w-6 h-6 stroke-[2.75]" />
                   </button>
@@ -2477,7 +2477,7 @@ export default function AdminPage() {
                             title={opt.hint}
                             className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border transition-all cursor-pointer select-none ${
                               active
-                                ? 'bg-white border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+                                ? 'bg-white border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
                                 : 'border-transparent hover:bg-white/70'
                             }`}
                           >
@@ -2638,7 +2638,7 @@ export default function AdminPage() {
               {formatSimpleDate(selectedDate)}
             </h2>
             <span
-              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
               title="Suma cen umówionych wizyt tego dnia"
             >
               Suma: {formatPrice(selectedDayTotalPrice)}
@@ -2650,7 +2650,7 @@ export default function AdminPage() {
             onClick={openAddModal}
             aria-label="Dodaj wizytę"
             title="Dodaj wizytę"
-            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
           >
             <Plus className="w-6 h-6 stroke-[2.75]" />
           </button>
@@ -2698,7 +2698,7 @@ export default function AdminPage() {
             onClick={() => navigateAdminTab('calendar')}
             className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'calendar'
-                ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
@@ -2717,7 +2717,7 @@ export default function AdminPage() {
             }}
             className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'dogs'
-                ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
@@ -2730,7 +2730,7 @@ export default function AdminPage() {
             onClick={() => navigateAdminTab('stats')}
             className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'stats'
-                ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
@@ -2750,7 +2750,7 @@ export default function AdminPage() {
         >
           <form
             onSubmit={handleSaveBooking}
-            className="bg-white w-full sm:max-w-xl rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_12px_rgba(45,55,74,0.06)] sm:shadow-[0_6px_20px_rgba(45,55,74,0.10)] max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white w-full sm:max-w-xl rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_14px_rgba(45,55,74,0.14)] sm:shadow-[0_8px_24px_rgba(45,55,74,0.18)] max-h-[92vh] flex flex-col overflow-hidden"
           >
             {/* Nagłówek modala */}
             <div className="px-5 py-3.5 border-b border-[#2d374a]/10 flex items-center justify-between gap-3 shrink-0">
@@ -2795,7 +2795,7 @@ export default function AdminPage() {
                         onClick={() => handleFormServiceChange(srv.id)}
                         className={`min-h-[54px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
                           active
-                            ? `${style.active} border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)]`
+                            ? `${style.active} border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)]`
                             : `${style.idle} border border-[#2d374a]/20 hover:border-[#2d374a]/50`
                         }`}
                       >
@@ -2914,7 +2914,7 @@ export default function AdminPage() {
                       value={formDogName}
                       onFocus={() => setActiveSuggestionField('dog')}
                       onChange={(e) => handleFormDogNameChange(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
                     />
                     {renderDogSuggestions('dog', 'Podpowiedzi z kart psów')}
                   </div>
@@ -2931,7 +2931,7 @@ export default function AdminPage() {
                       value={formBreed}
                       onChange={setFormBreed}
                       placeholder="np. Pudel Miniaturowy"
-                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
                     />
                   </div>
 
@@ -2952,7 +2952,7 @@ export default function AdminPage() {
                       value={formPhone}
                       onFocus={() => setActiveSuggestionField('phone')}
                       onChange={(e) => handleFormPhoneChange(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
                     />
                     {renderDogSuggestions('phone', 'Pasujące karty psów')}
                   </div>
@@ -2973,7 +2973,7 @@ export default function AdminPage() {
                       placeholder="np. Anna Kowalska"
                       value={formOwnerName}
                       onChange={(e) => setFormOwnerName(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_3px_8px_rgba(45,55,74,0.15)]"
                     />
                   </div>
                 </div>
@@ -3017,7 +3017,7 @@ export default function AdminPage() {
                           onClick={() => setFormSource(src)}
                           className={`min-h-[34px] px-1.5 py-1 rounded-[7px] font-bold text-xs cursor-pointer transition-all truncate ${
                             active
-                              ? `${SOURCE_BADGE_STYLES[src]} border border-[#2d374a]/35 shadow-[0_1px_3px_rgba(45,55,74,0.07)]`
+                              ? `${SOURCE_BADGE_STYLES[src]} border border-[#2d374a]/35 shadow-[0_2px_5px_rgba(45,55,74,0.14)]`
                               : 'text-[#294156]/70 hover:text-[#2d374a] hover:bg-white/70'
                           }`}
                         >

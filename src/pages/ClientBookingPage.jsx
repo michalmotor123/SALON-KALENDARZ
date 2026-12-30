@@ -34,9 +34,9 @@ const WEEKDAYS_PL = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd']
 
 const CLIENT_DAY_STYLES = {
   available:
-    'bg-emerald-200 border-[#2d374a]/35 shadow-[0_3px_10px_rgba(45,55,74,0.08)] hover:bg-emerald-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
+    'bg-emerald-200 border-[#2d374a]/35 shadow-[0_4px_12px_rgba(45,55,74,0.16)] hover:bg-emerald-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
   partial:
-    'bg-amber-200 border-[#2d374a]/35 shadow-[0_3px_10px_rgba(45,55,74,0.08)] hover:bg-amber-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
+    'bg-amber-200 border-[#2d374a]/35 shadow-[0_4px_12px_rgba(45,55,74,0.16)] hover:bg-amber-300/80 hover:-translate-y-0.5 cursor-pointer text-[#2d374a]',
   full:
     'bg-rose-200/85 border-[#ed254f] text-[#2d374a]/75 cursor-not-allowed',
   closed:
@@ -484,7 +484,7 @@ export default function ClientBookingPage() {
     return (
       <section className="max-w-xl mx-auto py-4">
         <div className="bg-white card-organic hard-shadow-lg p-6 sm:p-8 relative overflow-hidden">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-4">
             <CheckCircle2 className="w-4 h-4 text-[#2d374a]" />
             <span>Wizyta potwierdzona!</span>
           </div>
@@ -496,7 +496,7 @@ export default function ClientBookingPage() {
             Twój termin został zablokowany w kalendarzu. Do zobaczenia z {dogFirstName}!
           </p>
 
-          <div className="bg-[#c2e8fb] speech-bubble border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] p-5 my-5">
+          <div className="bg-[#c2e8fb] speech-bubble border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] p-5 my-5">
             <p className="font-hand text-2xl text-[#2d374a] mb-2">
               Szczegóły Twojej rezerwacji:
             </p>
@@ -571,7 +571,7 @@ export default function ClientBookingPage() {
       <section className="relative bg-white card-organic hard-shadow-lg p-5 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-xs font-extrabold uppercase tracking-wider text-[#2d374a] mb-3">
               <Lock className="w-3.5 h-3.5" />
               <span>Tylko dla stałych klientów</span>
             </div>
@@ -585,12 +585,12 @@ export default function ClientBookingPage() {
           </div>
 
           {/* Okrągły element dekoracyjny z pulsującą obwódką */}
-          <div className="hidden sm:flex shrink-0 w-20 h-20 rounded-full bg-[#c2e8fb] border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] items-center justify-center play-pulse mt-1">
+          <div className="hidden sm:flex shrink-0 w-20 h-20 rounded-full bg-[#c2e8fb] border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] items-center justify-center play-pulse mt-1">
             <Dog className="w-10 h-10 text-[#2d374a]" />
           </div>
         </div>
 
-        <div className="mt-5 bg-[#b0ddd3]/40 border border-[#2d374a]/18 rounded-[18px] shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-4 sm:p-5 flex items-start gap-3">
+        <div className="mt-5 bg-[#b0ddd3]/40 border border-[#2d374a]/18 rounded-[18px] shadow-[0_4px_12px_rgba(45,55,74,0.16)] p-4 sm:p-5 flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 flex items-center justify-center shrink-0 mt-0.5">
             <Heart className="w-4 h-4 text-[#2d374a]" />
           </div>
@@ -604,7 +604,7 @@ export default function ClientBookingPage() {
       </section>
 
       {loadError && (
-        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center gap-3 font-semibold">
+        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 flex items-center gap-3 font-semibold">
           <AlertCircle className="w-6 h-6 shrink-0" />
           <span>{loadError}</span>
         </div>
@@ -613,7 +613,7 @@ export default function ClientBookingPage() {
       {/* KROK 1: Wybór usługi */}
       <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
         <div className="flex items-center gap-3 mb-5">
-          <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center font-title text-lg text-[#2d374a]">
+          <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
             1
           </span>
           <div>
@@ -676,7 +676,7 @@ export default function ClientBookingPage() {
       {/* KROK 2: Kalendarz miesięczny (zawsze widoczny) */}
       <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
         <div className="flex items-center gap-3 mb-5">
-          <span className="w-9 h-9 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center font-title text-lg text-[#2d374a]">
+          <span className="w-9 h-9 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
             2
           </span>
           <div>
@@ -715,7 +715,7 @@ export default function ClientBookingPage() {
                 className={`inline-flex items-center gap-1 px-3 sm:px-4 h-11 rounded-full border border-[#2d374a]/18 font-bold text-xs sm:text-sm transition-all ${
                   isCurrentMonth
                     ? 'bg-gray-100 opacity-40 cursor-not-allowed text-[#2d374a]'
-                    : 'bg-[#e6c6db] shadow-[0_3px_10px_rgba(45,55,74,0.08)] cursor-pointer active:translate-y-0.5 text-[#2d374a]'
+                    : 'bg-[#e6c6db] shadow-[0_4px_12px_rgba(45,55,74,0.16)] cursor-pointer active:translate-y-0.5 text-[#2d374a]'
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -730,7 +730,7 @@ export default function ClientBookingPage() {
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Następny miesiąc"
-                className="inline-flex items-center gap-1 px-3 sm:px-4 h-11 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer active:translate-y-0.5 transition-all"
+                className="inline-flex items-center gap-1 px-3 sm:px-4 h-11 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] font-bold text-xs sm:text-sm text-[#2d374a] cursor-pointer active:translate-y-0.5 transition-all"
               >
                 <span className="hidden sm:inline">Następny</span>
                 <ChevronRight className="w-4 h-4" />
@@ -780,7 +780,7 @@ export default function ClientBookingPage() {
                       }${isClickable ? ` (${formatSlotsCountLabel(freeCount)})` : ''}`}
                       className={`relative min-h-[54px] sm:min-h-[68px] rounded-[12px] border flex flex-col items-center justify-center p-1 transition-all select-none ${
                         isSelected
-                          ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_10px_rgba(45,55,74,0.08)] -translate-y-0.5 ring-2 ring-[#2d374a]/30 cursor-pointer text-[#2d374a]'
+                          ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_4px_12px_rgba(45,55,74,0.16)] -translate-y-0.5 ring-2 ring-[#2d374a]/30 cursor-pointer text-[#2d374a]'
                           : CLIENT_DAY_STYLES[status]
                       }`}
                     >
@@ -861,7 +861,7 @@ export default function ClientBookingPage() {
 
       {/* KROK 3: Wybór godziny */}
       {activeDay && !selectedService && (
-        <section className="bg-[#f3e206]/45 rounded-[24px] border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] p-5 sm:p-6 text-center space-y-2">
+        <section className="bg-[#f3e206]/45 rounded-[24px] border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] p-5 sm:p-6 text-center space-y-2">
           <p className="font-title text-xl text-[#2d374a]">
             Wybrano: <span className="capitalize">{formatPolishDate(activeDay.date)}</span>
           </p>
@@ -874,7 +874,7 @@ export default function ClientBookingPage() {
       {selectedService && activeDay && (
         <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
           <div className="flex items-center gap-3 mb-5">
-            <span className="w-9 h-9 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center font-title text-lg text-[#2d374a]">
+            <span className="w-9 h-9 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
               3
             </span>
             <div>
@@ -934,7 +934,7 @@ export default function ClientBookingPage() {
       {selectedService && activeDay && selectedSlot && (
         <section className="bg-white rounded-[24px] hard-shadow-pink p-5 sm:p-7">
           <div className="flex items-center gap-3 mb-5">
-            <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center font-title text-lg text-[#2d374a]">
+            <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
               4
             </span>
             <div>

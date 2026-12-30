@@ -140,12 +140,12 @@
 
 .btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(45, 55, 74, 0.1);
+  box-shadow: 0 5px 14px rgba(45, 55, 74, 0.18);
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.08);
+  box-shadow: 0 2px 6px rgba(45, 55, 74, 0.14);
 }
 
 .btn:disabled {
@@ -176,12 +176,12 @@
 .btn-secondary:hover:not(:disabled) {
   animation: none;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(45, 55, 74, 0.1);
+  box-shadow: 0 5px 14px rgba(45, 55, 74, 0.18);
 }
 
 .btn-secondary:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.08);
+  box-shadow: 0 2px 6px rgba(45, 55, 74, 0.14);
 }
 
 .btn-header-cta {
@@ -209,47 +209,47 @@
 .btn-header-cta:hover {
   animation: none;
   transform: translateY(-2px);
-  box-shadow: 0 3px 10px rgba(45, 55, 74, 0.1);
+  box-shadow: 0 4px 12px rgba(45, 55, 74, 0.18);
 }
 
 /* Miękkie cienie */
 .hard-shadow-sm {
   border: var(--border-thick);
-  box-shadow: 0 2px 8px rgba(45, 55, 74, 0.05);
+  box-shadow: 0 2px 10px rgba(45, 55, 74, 0.12), 0 1px 3px rgba(45, 55, 74, 0.08);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-md {
   border: var(--border-thick);
-  box-shadow: 0 4px 14px rgba(45, 55, 74, 0.06);
+  box-shadow: 0 4px 16px rgba(45, 55, 74, 0.14), 0 2px 4px rgba(45, 55, 74, 0.08);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-lg {
   border: var(--border-thick);
-  box-shadow: 0 6px 24px rgba(45, 55, 74, 0.07);
+  box-shadow: 0 8px 28px rgba(45, 55, 74, 0.16), 0 2px 6px rgba(45, 55, 74, 0.09);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-pink {
   border: var(--border-thick);
-  box-shadow: 0 4px 16px rgba(230, 198, 219, 0.45);
+  box-shadow: 0 6px 20px rgba(230, 198, 219, 0.7), 0 2px 6px rgba(45, 55, 74, 0.08);
 }
 
 .interactive-card {
   border: var(--border-thick);
-  box-shadow: 0 2px 8px rgba(45, 55, 74, 0.05);
+  box-shadow: 0 3px 10px rgba(45, 55, 74, 0.12), 0 1px 3px rgba(45, 55, 74, 0.08);
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .interactive-card:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(45, 55, 74, 0.09);
+  box-shadow: 0 8px 22px rgba(45, 55, 74, 0.18), 0 2px 6px rgba(45, 55, 74, 0.1);
 }
 
 .interactive-card:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.05);
+  box-shadow: 0 2px 6px rgba(45, 55, 74, 0.12);
 }
 
 /* 4. Zaokrąglenia */
@@ -343,5 +343,5 @@
 
 .input-brutal:focus {
   border-color: rgba(45, 55, 74, 0.45);
-  box-shadow: 0 0 0 3px rgba(45, 55, 74, 0.08);
+  box-shadow: 0 0 0 3px rgba(45, 55, 74, 0.14);
 }

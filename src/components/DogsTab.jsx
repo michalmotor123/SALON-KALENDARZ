@@ -623,7 +623,7 @@ export default function DogsTab({
     return (
       <div className="space-y-5">
         {tabError && (
-          <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+          <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <span>{tabError}</span>
@@ -650,7 +650,7 @@ export default function DogsTab({
               <button
                 type="button"
                 onClick={() => openEditDogModal(selectedEntry)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-bold text-sm text-[#2d374a] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] font-bold text-sm text-[#2d374a] cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
                 <span>Edytuj dane psa</span>
@@ -779,7 +779,7 @@ export default function DogsTab({
                     <img
                       src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
                       alt={selectedEntry.name}
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
                     />
                   </button>
 
@@ -790,7 +790,7 @@ export default function DogsTab({
                       onClick={handleDeletePhoto}
                       aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
                       title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
-                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/18 shadow-[0_1px_4px_rgba(45,55,74,0.07)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.14)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {deletingPhoto ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -831,7 +831,7 @@ export default function DogsTab({
                   {photoMenuOpen && !uploadingPhoto && (
                     <div
                       role="menu"
-                      className="absolute right-0 top-full mt-2 z-30 min-w-[175px] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-1.5 flex flex-col gap-1"
+                      className="absolute right-0 top-full mt-2 z-30 min-w-[175px] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_4px_12px_rgba(45,55,74,0.16)] p-1.5 flex flex-col gap-1"
                     >
                       <button
                         type="button"
@@ -1055,7 +1055,7 @@ export default function DogsTab({
                 return (
                   <article
                     key={booking.id}
-                    className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] rounded-[16px] overflow-hidden"
+                    className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_4px_12px_rgba(45,55,74,0.16)] rounded-[16px] overflow-hidden"
                   >
                     {/* Klikalny kompaktowy nagłówek wizyty */}
                     <button
@@ -1187,7 +1187,7 @@ export default function DogsTab({
   return (
     <div className="space-y-4">
       {tabError && (
-        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{tabError}</span>
@@ -1277,7 +1277,7 @@ export default function DogsTab({
                 onClick={() => setSelectedSize(isActive ? '' : sz)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   isActive
-                    ? `${badgeBg} text-[#2d374a] border border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]`
+                    ? `${badgeBg} text-[#2d374a] border border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)]`
                     : `bg-white hover:bg-[#f8fafc] text-[#294156] border border-[#2d374a]/20 ${count === 0 ? 'opacity-45' : ''}`
                 }`}
               >
@@ -1348,7 +1348,7 @@ export default function DogsTab({
                     onSelectDogKey(entry.key)
                   }
                 }}
-                className={`${sizeStyle.card} border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
+                className={`${sizeStyle.card} border border-[#2d374a]/18 shadow-[0_5px_16px_rgba(45,55,74,0.16)] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
               >
                 <div className="flex items-center justify-between gap-3 sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
@@ -1428,7 +1428,7 @@ export default function DogsTab({
                       src={getOptimizedDogPhotoUrl(entry.photoUrl)}
                       alt={entry.name}
                       loading="lazy"
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] object-cover bg-white shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] object-cover bg-white shrink-0"
                     />
                   )}
                 </div>
@@ -1464,7 +1464,7 @@ export default function DogsTab({
                       type="button"
                       disabled={creatingQuickKey === entry.key}
                       onClick={(e) => handleQuickCreateCard(entry, e)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-xs font-extrabold text-[#2d374a] cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>
@@ -1530,7 +1530,7 @@ function DeleteDogIconButton({
           className={`inline-flex items-center gap-1 rounded-full bg-[#ed254f] text-white border-[#2d374a]/35 font-extrabold cursor-pointer disabled:opacity-60 ${
             compact
               ? 'px-2.5 py-0.5 border text-[11px]'
-              : 'px-3 py-1 border text-xs shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+              : 'px-3 py-1 border text-xs shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
           }`}
         >
           <span>{isDeleting ? 'Usuwanie...' : 'Usuń'}</span>
@@ -1564,7 +1564,7 @@ function DeleteDogIconButton({
         onRequestDelete()
       }}
       className={`inline-flex items-center justify-center rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-[#2d374a]/35 text-[#2d374a] cursor-pointer transition-colors ${
-        compact ? 'w-7 h-7 border' : 'w-8 h-8 border shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+        compact ? 'w-7 h-7 border' : 'w-8 h-8 border shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
       }`}
     >
       <Trash2 className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -1598,7 +1598,7 @@ function DogFormModal({
       aria-modal="true"
       aria-labelledby="dog-modal-title"
     >
-      <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_12px_rgba(45,55,74,0.06)] sm:shadow-[0_6px_20px_rgba(45,55,74,0.10)] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_14px_rgba(45,55,74,0.14)] sm:shadow-[0_8px_24px_rgba(45,55,74,0.18)] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="dog-modal-title" className="font-title text-2xl text-[#2d374a]">
             {editingDogId ? 'Edytuj dane psa' : 'Nowa karta psa'}
@@ -1664,7 +1664,7 @@ function DogFormModal({
                     onClick={() => setFormSize(sz)}
                     className={`min-h-[44px] rounded-[10px] border border-[#2d374a]/18 font-extrabold text-sm cursor-pointer transition-all ${
                       active
-                        ? 'bg-[#f3e206] shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
+                        ? 'bg-[#f3e206] shadow-[0_3px_8px_rgba(45,55,74,0.15)]'
                         : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/40'
                     }`}
                   >

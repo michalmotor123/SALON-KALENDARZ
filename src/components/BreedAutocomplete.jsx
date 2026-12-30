@@ -183,7 +183,7 @@ export default function BreedAutocomplete({
           ref={listRef}
           id={id ? `${id}-listbox` : undefined}
           role="listbox"
-          className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto bg-white border border-[#2d374a]/18 rounded-[14px] shadow-[0_4px_14px_rgba(45,55,74,0.08)] py-1"
+          className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto bg-white border border-[#2d374a]/18 rounded-[14px] shadow-[0_5px_16px_rgba(45,55,74,0.16)] py-1"
         >
           {options.length === 0 ? (
             <li className="px-4 py-3 text-sm font-semibold text-[#294156]">
