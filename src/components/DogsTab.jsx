@@ -1142,9 +1142,6 @@ export default function DogsTab({
             <h2 className="font-title text-2xl text-[#2d374a] leading-none">
               Karty psów ({combinedDogEntries.length})
             </h2>
-            <p className="text-xs sm:text-sm font-semibold text-[#294156] mt-1">
-              Dzienniczek wizyt, alergii, ostrzy i uwag
-            </p>
           </div>
 
           <button
