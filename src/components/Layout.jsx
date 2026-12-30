@@ -59,7 +59,7 @@ export default function Layout({ children }) {
                   onClick={handleLogout}
                   title="Wyloguj"
                   aria-label="Wyloguj"
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer hover:-translate-y-0.5 transition-all active:translate-y-0"
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center text-[#2d374a] cursor-pointer hover:-translate-y-0.5 transition-all active:translate-y-0"
                 >
                   <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>

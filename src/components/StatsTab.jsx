@@ -523,7 +523,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       <section className="bg-white rounded-[20px] sm:rounded-[24px] hard-shadow-lg p-3.5 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-[10px] bg-[#c2e8fb] border-2 border-[#2d374a] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[10px] bg-[#c2e8fb] border border-[#2d374a]/18 flex items-center justify-center shrink-0">
               <Filter className="w-4 h-4 text-[#2d374a]" />
             </div>
             <div>
@@ -540,7 +540,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#f9f9f9] hover:bg-[#f3e206] border-2 border-[#2d374a] text-xs font-bold text-[#2d374a] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#f9f9f9] hover:bg-[#f3e206] border border-[#2d374a]/18 text-xs font-bold text-[#2d374a] cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Resetuj</span>
@@ -567,10 +567,10 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   key={preset.id}
                   type="button"
                   onClick={() => handleSelectPreset(preset.id)}
-                  className={`px-3 py-1.5 min-h-[38px] rounded-[10px] border-2 text-xs sm:text-sm font-bold cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 min-h-[38px] rounded-[10px] border text-xs sm:text-sm font-bold cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                      : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156] hover:border-[#2d374a] hover:bg-white'
+                      ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                      : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156] hover:border-[#2d374a]/35 hover:bg-white'
                   }`}
                 >
                   {preset.label}
@@ -663,7 +663,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
         aria-label="Podsumowanie KPI"
         className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
       >
-        <div className="bg-[#c2e8fb] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+        <div className="bg-[#c2e8fb] rounded-[18px] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
               Wizyty
@@ -680,7 +680,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </div>
         </div>
 
-        <div className="bg-[#b0ddd3] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+        <div className="bg-[#b0ddd3] rounded-[18px] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
               Czas pracy
@@ -697,7 +697,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </div>
         </div>
 
-        <div className="bg-[#f3e206] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+        <div className="bg-[#f3e206] rounded-[18px] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
               Unikalne psy
@@ -714,7 +714,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </div>
         </div>
 
-        <div className="bg-[#e6c6db] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+        <div className="bg-[#e6c6db] rounded-[18px] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
               Śr. / dzień pracy
@@ -733,7 +733,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </div>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 bg-[#d8f3dc] rounded-[18px] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+        <div className="col-span-2 sm:col-span-1 bg-[#d8f3dc] rounded-[18px] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wide text-[#2d374a]/80">
               Przychód
@@ -805,9 +805,9 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                         ({timePct}%)
                       </span>
                     </div>
-                    <div className="h-3.5 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/30 overflow-hidden">
+                    <div className="h-3.5 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/15 overflow-hidden">
                       <div
-                        className="h-full rounded-full border-r border-[#2d374a]/40 transition-all duration-300"
+                        className="h-full rounded-full border-r border-[#2d374a]/20 transition-all duration-300"
                         style={{
                           width: `${barWidth}%`,
                           backgroundColor: item.color,
@@ -853,11 +853,11 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                     </span>
                     <div className="w-full flex-1 flex items-end justify-center">
                       <div
-                        className={`w-full max-w-[38px] rounded-t-[8px] border-2 border-[#2d374a] transition-all duration-300 ${
+                        className={`w-full max-w-[38px] rounded-t-[8px] border border-[#2d374a]/18 transition-all duration-300 ${
                           wd.count === 0
-                            ? 'bg-gray-100 border-dashed border-[#2d374a]/25 h-1.5'
+                            ? 'bg-gray-100 border-dashed border-[#2d374a]/15 h-1.5'
                             : isPeak
-                              ? 'bg-[#f3e206] shadow-[2px_2px_0_#2d374a]'
+                              ? 'bg-[#f3e206] shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
                               : 'bg-[#c2e8fb]'
                         }`}
                         style={wd.count > 0 ? { height: `${heightPct}%` } : undefined}
@@ -907,9 +907,9 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                           {breed.count} ({formatPercent(breed.count, stats.totalVisits)})
                         </span>
                       </div>
-                      <div className="h-3 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/25 overflow-hidden">
+                      <div className="h-3 w-full rounded-full bg-[#f9f9f9] border border-[#2d374a]/15 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#b0ddd3] border-r border-[#2d374a]/40 transition-all duration-300"
+                          className="h-full rounded-full bg-[#b0ddd3] border-r border-[#2d374a]/20 transition-all duration-300"
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>
@@ -933,7 +933,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
               </div>
 
               {/* Pasek skumulowany */}
-              <div className="h-5 w-full rounded-full border-2 border-[#2d374a] overflow-hidden flex bg-[#f9f9f9]">
+              <div className="h-5 w-full rounded-full border border-[#2d374a]/18 overflow-hidden flex bg-[#f9f9f9]">
                 {stats.sourceStats.map((src) => {
                   if (src.count === 0) return null
                   const pct = (src.count / stats.totalVisits) * 100
@@ -945,7 +945,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                         backgroundColor: src.color,
                       }}
                       title={`${src.label}: ${src.count} (${formatPercent(src.count, stats.totalVisits)})`}
-                      className="h-full border-r border-[#2d374a]/40 last:border-r-0"
+                      className="h-full border-r border-[#2d374a]/20 last:border-r-0"
                     />
                   )
                 })}
@@ -955,11 +955,11 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                 {stats.sourceStats.map((src) => (
                   <div
                     key={src.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/25 text-xs sm:text-sm"
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/15 text-xs sm:text-sm"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#2d374a] ${src.dotClass}`}
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#2d374a]/35 ${src.dotClass}`}
                       />
                       <span className="font-bold text-[#2d374a] truncate">
                         {src.label}
@@ -995,12 +995,12 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   return (
                     <div
                       key={key}
-                      className="p-2.5 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/25 space-y-1.5"
+                      className="p-2.5 rounded-[12px] bg-[#f9f9f9] border border-[#2d374a]/15 space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                         <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className={`w-6 h-6 rounded-[8px] border border-[#2d374a] flex items-center justify-center shrink-0 ${badgeBg}`}
+                            className={`w-6 h-6 rounded-[8px] border border-[#2d374a]/35 flex items-center justify-center shrink-0 ${badgeBg}`}
                           >
                             <Icon className="w-3.5 h-3.5 text-[#2d374a]" />
                           </span>
@@ -1051,11 +1051,11 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   key={client.key}
                   type="button"
                   onClick={() => onSelectDogKey?.(client.key)}
-                  className="w-full text-left p-3 rounded-[14px] bg-[#f9f9f9] hover:bg-[#f3e206]/40 border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-between gap-3 cursor-pointer transition-all"
+                  className="w-full text-left p-3 rounded-[14px] bg-[#f9f9f9] hover:bg-[#f3e206]/40 border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-between gap-3 cursor-pointer transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`w-8 h-8 rounded-[10px] border-2 border-[#2d374a] flex items-center justify-center font-title text-sm shrink-0 ${
+                      className={`w-8 h-8 rounded-[10px] border border-[#2d374a]/18 flex items-center justify-center font-title text-sm shrink-0 ${
                         idx === 0
                           ? 'bg-[#f3e206] text-[#2d374a]'
                           : idx === 1

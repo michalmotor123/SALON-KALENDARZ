@@ -623,7 +623,7 @@ export default function DogsTab({
     return (
       <div className="space-y-5">
         {tabError && (
-          <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+          <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <span>{tabError}</span>
@@ -650,7 +650,7 @@ export default function DogsTab({
               <button
                 type="button"
                 onClick={() => openEditDogModal(selectedEntry)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-sm text-[#2d374a] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-bold text-sm text-[#2d374a] cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
                 <span>Edytuj dane psa</span>
@@ -693,13 +693,13 @@ export default function DogsTab({
                   </h2>
                   {selectedEntry.sizeCategory && (
                     <span
-                      className={`px-2.5 py-0.5 rounded-full ${getDogSizeStyle(selectedEntry.sizeCategory).badge} border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a]`}
+                      className={`px-2.5 py-0.5 rounded-full ${getDogSizeStyle(selectedEntry.sizeCategory).badge} border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a]`}
                     >
                       {selectedEntry.sizeCategory}
                     </span>
                   )}
                   {!selectedEntry.isSaved && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a]/35 text-xs font-bold text-[#2d374a]">
                       Brak karty
                     </span>
                   )}
@@ -779,7 +779,7 @@ export default function DogsTab({
                     <img
                       src={getOptimizedDogPhotoUrl(selectedEntry.photoUrl)}
                       alt={selectedEntry.name}
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] group-hover:scale-[1.03] transition-transform object-cover bg-[#f9f9f9]"
                     />
                   </button>
 
@@ -790,7 +790,7 @@ export default function DogsTab({
                       onClick={handleDeletePhoto}
                       aria-label={deletingPhoto ? 'Usuwanie zdjęcia...' : 'Usuń zdjęcie'}
                       title={deletingPhoto ? 'Usuwanie...' : 'Usuń zdjęcie'}
-                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border-2 border-[#2d374a] shadow-[1.5px_1.5px_0_#2d374a] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e6c6db] hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/18 shadow-[0_1px_4px_rgba(45,55,74,0.07)] flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {deletingPhoto ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -809,7 +809,7 @@ export default function DogsTab({
                     aria-label="Dodaj zdjęcie"
                     aria-expanded={photoMenuOpen}
                     title="Dodaj zdjęcie"
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/40 hover:border-[#2d374a] bg-[#f9f9f9] hover:bg-[#c2e8fb]/30 flex flex-col items-center justify-center gap-0.5 text-[#2d374a]/70 hover:text-[#2d374a] transition-colors cursor-pointer disabled:opacity-70"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-dashed border-[#2d374a]/20 hover:border-[#2d374a]/35 bg-[#f9f9f9] hover:bg-[#c2e8fb]/30 flex flex-col items-center justify-center gap-0.5 text-[#2d374a]/70 hover:text-[#2d374a] transition-colors cursor-pointer disabled:opacity-70"
                   >
                     {uploadingPhoto ? (
                       <>
@@ -831,7 +831,7 @@ export default function DogsTab({
                   {photoMenuOpen && !uploadingPhoto && (
                     <div
                       role="menu"
-                      className="absolute right-0 top-full mt-2 z-30 min-w-[175px] bg-white border-2 border-[#2d374a] rounded-[16px] shadow-[3px_3px_0_#2d374a] p-1.5 flex flex-col gap-1"
+                      className="absolute right-0 top-full mt-2 z-30 min-w-[175px] bg-white border border-[#2d374a]/18 rounded-[16px] shadow-[0_3px_10px_rgba(45,55,74,0.08)] p-1.5 flex flex-col gap-1"
                     >
                       <button
                         type="button"
@@ -864,7 +864,7 @@ export default function DogsTab({
               ) : (
                 <div
                   title="Zapisz kartę psa, aby dodać zdjęcie"
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-[#2d374a]/30 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0"
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-dashed border-[#2d374a]/15 bg-[#f9f9f9] flex items-center justify-center text-[#2d374a]/35 shrink-0"
                 >
                   <Dog className="w-8 h-8" />
                 </div>
@@ -873,7 +873,7 @@ export default function DogsTab({
           </div>
 
           {photoError && (
-            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+            <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{photoError}</span>
@@ -898,7 +898,7 @@ export default function DogsTab({
               </span>
             </div>
           ) : editingGeneralNotes ? (
-            <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/25 rounded-[14px] p-3 space-y-2">
+            <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/15 rounded-[14px] p-3 space-y-2">
               <label
                 htmlFor="dog-general-notes"
                 className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]"
@@ -913,7 +913,7 @@ export default function DogsTab({
                 placeholder="Preferencje cięcia, wrażliwe miejsca, używane ostrza, charakter, alergie..."
                 value={generalNotesDraft}
                 onChange={(e) => setGeneralNotesDraft(e.target.value)}
-                className="w-full rounded-[10px] border border-[#2d374a]/30 focus:border-[#2d374a] focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[72px]"
+                className="w-full rounded-[10px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[72px]"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
@@ -931,7 +931,7 @@ export default function DogsTab({
                   type="button"
                   disabled={savingGeneralNotes}
                   onClick={handleSaveGeneralNotes}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{savingGeneralNotes ? 'Zapisywanie...' : 'Zapisz'}</span>
@@ -972,7 +972,7 @@ export default function DogsTab({
                 setGeneralNotesDraft('')
                 setEditingGeneralNotes(true)
               }}
-              className="w-full text-left flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/40 text-xs sm:text-sm font-medium text-[#294156]/70 transition-colors cursor-pointer"
+              className="w-full text-left flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/20 text-xs sm:text-sm font-medium text-[#294156]/70 transition-colors cursor-pointer"
             >
               <StickyNote className="w-4 h-4 shrink-0 opacity-60" />
               <span>Dodaj notatki o psie (ostrza, charakter, alergie...)</span>
@@ -1016,7 +1016,7 @@ export default function DogsTab({
               <button
                 type="button"
                 onClick={toggleAllVisits}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb]/50 border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb]/50 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] cursor-pointer"
               >
                 {anyVisitExpanded ? (
                   <>
@@ -1034,7 +1034,7 @@ export default function DogsTab({
           </div>
 
           {selectedEntry.bookings.length === 0 ? (
-            <div className="bg-[#c2e8fb]/40 border-2 border-[#2d374a] rounded-[16px] p-5 text-center font-semibold text-[#294156]">
+            <div className="bg-[#c2e8fb]/40 border border-[#2d374a]/18 rounded-[16px] p-5 text-center font-semibold text-[#294156]">
               Ten pies nie ma jeszcze przypisanych wizyt w kalendarzu.
             </div>
           ) : (
@@ -1055,7 +1055,7 @@ export default function DogsTab({
                 return (
                   <article
                     key={booking.id}
-                    className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] rounded-[16px] overflow-hidden"
+                    className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] rounded-[16px] overflow-hidden"
                   >
                     {/* Klikalny kompaktowy nagłówek wizyty */}
                     <button
@@ -1066,7 +1066,7 @@ export default function DogsTab({
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         {/* Duża, czytelna data po lewej stronie */}
-                        <div className="bg-[#c2e8fb] border-2 border-[#2d374a] rounded-[12px] px-2.5 py-1.5 min-w-[74px] sm:min-w-[82px] text-center shrink-0">
+                        <div className="bg-[#c2e8fb] border border-[#2d374a]/18 rounded-[12px] px-2.5 py-1.5 min-w-[74px] sm:min-w-[82px] text-center shrink-0">
                           <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide text-[#294156] leading-none">
                             {shortDate.weekday}
                           </div>
@@ -1080,7 +1080,7 @@ export default function DogsTab({
 
                         {/* Szczegóły wizyty (godzina, status notatki) */}
                         <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a]">
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                             <span>
                               {booking.startTime || booking.time}
@@ -1089,7 +1089,7 @@ export default function DogsTab({
                           </span>
 
                           {bookingPrice > 0 && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums">
                               {formatPrice(bookingPrice)}
                             </span>
                           )}
@@ -1097,7 +1097,7 @@ export default function DogsTab({
                           {hasNote && (
                             <span
                               title="Wizyta zawiera notatkę"
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e6c6db]/70 border border-[#2d374a] text-xs font-extrabold text-[#2d374a]"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e6c6db]/70 border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a]"
                             >
                               <StickyNote className="w-3.5 h-3.5 shrink-0" />
                               <span>Notatka</span>
@@ -1106,7 +1106,7 @@ export default function DogsTab({
                         </div>
                       </div>
 
-                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border-2 border-[#2d374a] text-[#2d374a] shrink-0">
+                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#2d374a]/18 text-[#2d374a] shrink-0">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" />
                         ) : (
@@ -1117,10 +1117,10 @@ export default function DogsTab({
 
                     {/* Rozwijana zawartość wizyty */}
                     {isExpanded && (
-                      <div className="px-3.5 pb-3.5 pt-3 border-t-2 border-[#2d374a]/15 space-y-3 bg-white/60">
+                      <div className="px-3.5 pb-3.5 pt-3 border-t border-[#2d374a]/15 space-y-3 bg-white/60">
                         {/* Notatka z rezerwacji (klienta / z kalendarza) */}
                         {booking.notes && (
-                          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/20 rounded-[10px] px-3 py-2">
                             <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
                             <span>
                               <strong className="font-bold">Uwagi z rezerwacji:</strong>{' '}
@@ -1187,7 +1187,7 @@ export default function DogsTab({
   return (
     <div className="space-y-4">
       {tabError && (
-        <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{tabError}</span>
@@ -1260,7 +1260,7 @@ export default function DogsTab({
             onClick={() => setSelectedSize('')}
             className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
               !selectedSize
-                ? 'bg-[#2d374a] text-white border border-[#2d374a]'
+                ? 'bg-[#2d374a] text-white border border-[#2d374a]/35'
                 : 'bg-[#f8fafc] hover:bg-[#eef2f6] text-[#294156] border border-[#2d374a]/20'
             }`}
           >
@@ -1277,7 +1277,7 @@ export default function DogsTab({
                 onClick={() => setSelectedSize(isActive ? '' : sz)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   isActive
-                    ? `${badgeBg} text-[#2d374a] border border-[#2d374a] shadow-[2px_2px_0_#2d374a]`
+                    ? `${badgeBg} text-[#2d374a] border border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]`
                     : `bg-white hover:bg-[#f8fafc] text-[#294156] border border-[#2d374a]/20 ${count === 0 ? 'opacity-45' : ''}`
                 }`}
               >
@@ -1304,7 +1304,7 @@ export default function DogsTab({
                 setSelectedBreed('')
                 setSelectedSize('')
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a] text-[#2d374a] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a]/35 text-[#2d374a] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               <span>Wyczyść filtry</span>
@@ -1348,7 +1348,7 @@ export default function DogsTab({
                     onSelectDogKey(entry.key)
                   }
                 }}
-                className={`${sizeStyle.card} border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
+                className={`${sizeStyle.card} border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[18px] p-4 transition-colors cursor-pointer space-y-2.5`}
               >
                 <div className="flex items-center justify-between gap-3 sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
@@ -1363,21 +1363,21 @@ export default function DogsTab({
                       )}
                       {entry.sizeCategory && (
                         <span
-                          className={`px-2 py-0.5 rounded-full ${sizeStyle.badge} border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a]`}
+                          className={`px-2 py-0.5 rounded-full ${sizeStyle.badge} border border-[#2d374a]/35 text-[11px] font-extrabold text-[#2d374a]`}
                         >
                           {entry.sizeCategory}
                         </span>
                       )}
                       {!entry.isSaved && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a] text-[11px] font-bold text-[#2d374a]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#e6c6db] border border-[#2d374a]/35 text-[11px] font-bold text-[#2d374a]">
                           Z wizyt
                         </span>
                       )}
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a] text-xs font-extrabold text-[#2d374a]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#b0ddd3] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a]">
                         {formatVisitCount(entry.visitCount)}
                       </span>
                       {entry.totalPrice > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#d8f3dc] border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a] tabular-nums">
                           {formatPrice(entry.totalPrice)}
                         </span>
                       )}
@@ -1428,7 +1428,7 @@ export default function DogsTab({
                       src={getOptimizedDogPhotoUrl(entry.photoUrl)}
                       alt={entry.name}
                       loading="lazy"
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] object-cover bg-white shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] object-cover bg-white shrink-0"
                     />
                   )}
                 </div>
@@ -1436,7 +1436,7 @@ export default function DogsTab({
                 {(entry.generalNotes || latestVisitNote) && (
                   <div className="space-y-1.5 pt-0.5">
                     {entry.generalNotes && (
-                      <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-[#2d374a] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+                      <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-[#2d374a] bg-[#f3e206]/25 border border-[#2d374a]/20 rounded-[10px] px-3 py-2">
                         <StickyNote className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
                         <span className="whitespace-pre-line line-clamp-3 break-words">
                           {entry.generalNotes}
@@ -1445,7 +1445,7 @@ export default function DogsTab({
                     )}
 
                     {latestVisitNote && (
-                      <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/35 border border-[#2d374a]/35 rounded-[10px] px-3 py-2">
+                      <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/35 border border-[#2d374a]/18 rounded-[10px] px-3 py-2">
                         <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
                         <span className="whitespace-pre-line line-clamp-2 break-words">
                           <span className="font-bold text-[#2d374a]">
@@ -1464,7 +1464,7 @@ export default function DogsTab({
                       type="button"
                       disabled={creatingQuickKey === entry.key}
                       onClick={(e) => handleQuickCreateCard(entry, e)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-xs font-extrabold text-[#2d374a] cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>
@@ -1527,10 +1527,10 @@ function DeleteDogIconButton({
             e.stopPropagation()
             onConfirmDelete(e)
           }}
-          className={`inline-flex items-center gap-1 rounded-full bg-[#ed254f] text-white border-[#2d374a] font-extrabold cursor-pointer disabled:opacity-60 ${
+          className={`inline-flex items-center gap-1 rounded-full bg-[#ed254f] text-white border-[#2d374a]/35 font-extrabold cursor-pointer disabled:opacity-60 ${
             compact
               ? 'px-2.5 py-0.5 border text-[11px]'
-              : 'px-3 py-1 border-2 text-xs shadow-[2px_2px_0_#2d374a]'
+              : 'px-3 py-1 border text-xs shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
           }`}
         >
           <span>{isDeleting ? 'Usuwanie...' : 'Usuń'}</span>
@@ -1544,8 +1544,8 @@ function DeleteDogIconButton({
             e.stopPropagation()
             onCancelDelete()
           }}
-          className={`inline-flex items-center justify-center rounded-full bg-white hover:bg-[#f9f9f9] border-[#2d374a] text-[#2d374a] cursor-pointer ${
-            compact ? 'w-6 h-6 border' : 'w-7 h-7 border-2'
+          className={`inline-flex items-center justify-center rounded-full bg-white hover:bg-[#f9f9f9] border-[#2d374a]/35 text-[#2d374a] cursor-pointer ${
+            compact ? 'w-6 h-6 border' : 'w-7 h-7 border'
           }`}
         >
           <X className="w-3.5 h-3.5" />
@@ -1563,8 +1563,8 @@ function DeleteDogIconButton({
         e.stopPropagation()
         onRequestDelete()
       }}
-      className={`inline-flex items-center justify-center rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-[#2d374a] text-[#2d374a] cursor-pointer transition-colors ${
-        compact ? 'w-7 h-7 border' : 'w-8 h-8 border-2 shadow-[2px_2px_0_#2d374a]'
+      className={`inline-flex items-center justify-center rounded-full bg-[#e6c6db]/80 hover:bg-[#ed254f] hover:text-white border-[#2d374a]/35 text-[#2d374a] cursor-pointer transition-colors ${
+        compact ? 'w-7 h-7 border' : 'w-8 h-8 border shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
       }`}
     >
       <Trash2 className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -1598,7 +1598,7 @@ function DogFormModal({
       aria-modal="true"
       aria-labelledby="dog-modal-title"
     >
-      <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div className="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_12px_rgba(45,55,74,0.06)] sm:shadow-[0_6px_20px_rgba(45,55,74,0.10)] max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="dog-modal-title" className="font-title text-2xl text-[#2d374a]">
             {editingDogId ? 'Edytuj dane psa' : 'Nowa karta psa'}
@@ -1607,7 +1607,7 @@ function DogFormModal({
             type="button"
             onClick={onClose}
             aria-label="Zamknij"
-            className="w-10 h-10 rounded-full bg-[#f9f9f9] border-2 border-[#2d374a] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-full bg-[#f9f9f9] border border-[#2d374a]/18 flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5 text-[#2d374a]" />
           </button>
@@ -1662,9 +1662,9 @@ function DogFormModal({
                     key={sz}
                     type="button"
                     onClick={() => setFormSize(sz)}
-                    className={`min-h-[44px] rounded-[10px] border-2 border-[#2d374a] font-extrabold text-sm cursor-pointer transition-all ${
+                    className={`min-h-[44px] rounded-[10px] border border-[#2d374a]/18 font-extrabold text-sm cursor-pointer transition-all ${
                       active
-                        ? 'bg-[#f3e206] shadow-[2px_2px_0_#2d374a]'
+                        ? 'bg-[#f3e206] shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
                         : 'bg-[#f9f9f9] hover:bg-[#c2e8fb]/40'
                     }`}
                   >
@@ -1731,7 +1731,7 @@ function DogFormModal({
           </div>
 
           {dogFormError && (
-            <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+            <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{dogFormError}</span>
             </div>

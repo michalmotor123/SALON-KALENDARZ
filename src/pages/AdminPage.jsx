@@ -96,7 +96,7 @@ function DogThumbnail({ photoUrl, alt, onZoom }) {
         src={getOptimizedDogPhotoUrl(photoUrl)}
         alt={label}
         loading="lazy"
-        className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] group-hover:scale-[1.03] transition-transform object-cover bg-white"
+        className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px] rounded-full border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
       />
     </button>
   )
@@ -252,18 +252,18 @@ const WEEK_GRID_HOUR_HEIGHT = 64
 
 const WEEK_BLOCK_STYLES = {
   Telefon:
-    'bg-[#c2e8fb]/55 border-[#2d374a]/15 border-l-[4px] border-l-sky-600 hover:bg-[#c2e8fb]/80 hover:border-[#2d374a]/35',
+    'bg-[#c2e8fb]/55 border-[#2d374a]/15 border-l-[4px] border-l-sky-600 hover:bg-[#c2e8fb]/80 hover:border-[#2d374a]/18',
   Instagram:
-    'bg-[#f9c6d7]/55 border-[#2d374a]/15 border-l-[4px] border-l-pink-500 hover:bg-[#f9c6d7]/80 hover:border-[#2d374a]/35',
+    'bg-[#f9c6d7]/55 border-[#2d374a]/15 border-l-[4px] border-l-pink-500 hover:bg-[#f9c6d7]/80 hover:border-[#2d374a]/18',
   Booksy:
-    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-teal-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/35',
+    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-teal-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/18',
   Facebook:
-    'bg-[#c7d2fe]/55 border-[#2d374a]/15 border-l-[4px] border-l-indigo-600 hover:bg-[#c7d2fe]/80 hover:border-[#2d374a]/35',
+    'bg-[#c7d2fe]/55 border-[#2d374a]/15 border-l-[4px] border-l-indigo-600 hover:bg-[#c7d2fe]/80 hover:border-[#2d374a]/18',
   Online:
-    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-emerald-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/35',
-  SMS: 'bg-[#f3e206]/35 border-[#2d374a]/15 border-l-[4px] border-l-amber-500 hover:bg-[#f3e206]/60 hover:border-[#2d374a]/35',
+    'bg-[#b0ddd3]/50 border-[#2d374a]/15 border-l-[4px] border-l-emerald-600 hover:bg-[#b0ddd3]/75 hover:border-[#2d374a]/18',
+  SMS: 'bg-[#f3e206]/35 border-[#2d374a]/15 border-l-[4px] border-l-amber-500 hover:bg-[#f3e206]/60 hover:border-[#2d374a]/18',
   'Inna platforma':
-    'bg-[#e6c6db]/55 border-[#2d374a]/15 border-l-[4px] border-l-rose-500 hover:bg-[#e6c6db]/80 hover:border-[#2d374a]/35',
+    'bg-[#e6c6db]/55 border-[#2d374a]/15 border-l-[4px] border-l-rose-500 hover:bg-[#e6c6db]/80 hover:border-[#2d374a]/18',
 }
 
 function layoutDayBookingsForGrid(dayBookings = []) {
@@ -1113,7 +1113,7 @@ export default function AdminPage() {
       return null
     }
     return (
-      <div className="mt-1 bg-white border-2 border-[#2d374a] rounded-[12px] shadow-[4px_4px_0_#2d374a] max-h-52 overflow-y-auto divide-y divide-[#2d374a]/15 z-30">
+      <div className="mt-1 bg-white border border-[#2d374a]/18 rounded-[12px] shadow-[0_4px_14px_rgba(45,55,74,0.08)] max-h-52 overflow-y-auto divide-y divide-[#2d374a]/15 z-30">
         <div className="px-3 py-1.5 bg-[#f3e206]/45 text-[11px] font-extrabold text-[#2d374a] flex items-center justify-between">
           <span>{title}</span>
           <button
@@ -1137,7 +1137,7 @@ export default function AdminPage() {
                 {dog.breed ? ` (${dog.breed})` : ''}
               </span>
               {dog.sizeCategory && (
-                <span className="px-1.5 py-0.5 rounded bg-[#b0ddd3] border border-[#2d374a] text-[10px] font-extrabold text-[#2d374a]">
+                <span className="px-1.5 py-0.5 rounded bg-[#b0ddd3] border border-[#2d374a]/35 text-[10px] font-extrabold text-[#2d374a]">
                   {dog.sizeCategory}
                 </span>
               )}
@@ -1364,13 +1364,13 @@ export default function AdminPage() {
     return (
       <article
         key={booking.id}
-        className="bg-[#f9f9f9] border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 space-y-3"
+        className="bg-[#f9f9f9] border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 space-y-3"
       >
         {/* Góra karty: godzina, cena, krótka etykieta usługi + miniaturka i ikona karty psa */}
         <div className="flex items-start justify-between gap-3 sm:gap-4">
           <div className="min-w-0 flex-1 space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 text-sm font-extrabold text-[#2d374a]">
                 <Clock className="w-4 h-4" />
                 <span>
                   {booking.startTime || booking.time}
@@ -1379,7 +1379,7 @@ export default function AdminPage() {
               </span>
 
               {bookingPrice > 0 && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border-2 border-[#2d374a] text-sm font-extrabold text-[#2d374a] tabular-nums">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a]/18 text-sm font-extrabold text-[#2d374a] tabular-nums">
                   {formatPrice(bookingPrice)}
                 </span>
               )}
@@ -1387,7 +1387,7 @@ export default function AdminPage() {
               {serviceLabel && (
                 <span
                   title={booking.serviceName || serviceLabel}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/25 text-xs font-extrabold text-[#2d374a]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a]"
                 >
                   <Scissors className="w-3.5 h-3.5 shrink-0 text-[#294156]/70" />
                   <span>{serviceLabel}</span>
@@ -1452,7 +1452,7 @@ export default function AdminPage() {
                 }}
                 title={`Karta psa: ${matchedDog.name}`}
                 aria-label={`Karta psa: ${matchedDog.name}`}
-                className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/35 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
+                className="w-9 h-9 rounded-full bg-[#e6f6f2] hover:bg-[#b0ddd3] border border-[#2d374a]/18 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0"
               >
                 <BookOpen className="w-4 h-4" />
               </button>
@@ -1467,7 +1467,7 @@ export default function AdminPage() {
                 aria-label={
                   isCreatingDog ? 'Tworzenie karty psa...' : 'Utwórz kartę psa'
                 }
-                className="w-9 h-9 rounded-full bg-[#fef9d7] hover:bg-[#f3e206] border border-[#2d374a]/35 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0 disabled:opacity-60"
+                className="w-9 h-9 rounded-full bg-[#fef9d7] hover:bg-[#f3e206] border border-[#2d374a]/18 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors shrink-0 disabled:opacity-60"
               >
                 <Sparkles className="w-4 h-4" />
               </button>
@@ -1477,7 +1477,7 @@ export default function AdminPage() {
 
         {/* Notatka */}
         {booking.notes && (
-          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#c2e8fb]/45 border border-[#2d374a]/20 rounded-[10px] px-3 py-2">
             <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
             <span>{booking.notes}</span>
           </div>
@@ -1485,7 +1485,7 @@ export default function AdminPage() {
 
         {/* Notatka z wizyty (dzienniczek) */}
         {booking.visitNotes && (
-          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/40 rounded-[10px] px-3 py-2">
+          <div className="flex items-start gap-2 text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/20 rounded-[10px] px-3 py-2">
             <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
             <span>
               <strong className="font-bold">Notatka z wizyty:</strong>{' '}
@@ -1510,14 +1510,14 @@ export default function AdminPage() {
                   type="button"
                   disabled={isDeleting}
                   onClick={() => handleDeleteBooking(booking.id)}
-                  className="px-3 py-1.5 min-h-[36px] rounded-[8px] bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-bold text-xs cursor-pointer"
+                  className="px-3 py-1.5 min-h-[36px] rounded-[8px] bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-bold text-xs cursor-pointer"
                 >
                   {isDeleting ? 'Usuwanie...' : 'Potwierdź'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(null)}
-                  className="px-2.5 py-1.5 min-h-[36px] rounded-[8px] bg-white border border-[#2d374a]/30 hover:border-[#2d374a] font-bold text-xs text-[#2d374a] cursor-pointer"
+                  className="px-2.5 py-1.5 min-h-[36px] rounded-[8px] bg-white border border-[#2d374a]/15 hover:border-[#2d374a]/35 font-bold text-xs text-[#2d374a] cursor-pointer"
                 >
                   Anuluj
                 </button>
@@ -1529,7 +1529,7 @@ export default function AdminPage() {
                   onClick={() => openEditModal(booking)}
                   title="Edytuj wizytę"
                   aria-label="Edytuj wizytę"
-                  className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#c2e8fb] border border-[#2d374a]/30 hover:border-[#2d374a] flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors"
+                  className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#c2e8fb] border border-[#2d374a]/15 hover:border-[#2d374a]/35 flex items-center justify-center text-[#2d374a] cursor-pointer transition-colors"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -1538,7 +1538,7 @@ export default function AdminPage() {
                   onClick={() => setConfirmDeleteId(booking.id)}
                   title="Usuń wizytę"
                   aria-label="Usuń wizytę"
-                  className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#fee2e2] hover:text-[#b91c1c] border border-[#2d374a]/30 hover:border-[#ed254f] flex items-center justify-center text-[#2d374a]/75 cursor-pointer transition-colors"
+                  className="w-9 h-9 rounded-[10px] bg-white hover:bg-[#fee2e2] hover:text-[#b91c1c] border border-[#2d374a]/15 hover:border-[#ed254f] flex items-center justify-center text-[#2d374a]/75 cursor-pointer transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -1563,7 +1563,7 @@ export default function AdminPage() {
     return (
       <section className="max-w-md mx-auto py-6">
         <div className="bg-white card-organic hard-shadow-lg p-6 sm:p-8">
-          <div className="w-14 h-14 rounded-full bg-[#e6c6db] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center mb-4">
             <Lock className="w-6 h-6 text-[#2d374a]" />
           </div>
           <h1 className="font-title text-3xl text-[#2d374a] mb-1">
@@ -1613,7 +1613,7 @@ export default function AdminPage() {
             </div>
 
             {loginError && (
-              <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
+              <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-4 py-2.5 text-sm font-bold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{loginError}</span>
               </div>
@@ -1642,9 +1642,9 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={() => navigateAdminTab('calendar')}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'calendar'
-              ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1661,9 +1661,9 @@ export default function AdminPage() {
               navigateAdminTab('dogs')
             }
           }}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'dogs'
-              ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1679,9 +1679,9 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={() => navigateAdminTab('stats')}
-          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border-2 font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
+          className={`min-h-[46px] px-2 sm:px-4 py-2 rounded-[12px] border font-bold text-xs sm:text-base flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
             activeTab === 'stats'
-              ? 'bg-[#b0ddd3] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
+              ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
               : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
           }`}
         >
@@ -1691,7 +1691,7 @@ export default function AdminPage() {
       </nav>
 
       {adminError && (
-        <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] shadow-[4px_4px_0_#2d374a] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
+        <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 shadow-[0_4px_14px_rgba(45,55,74,0.08)] rounded-[16px] p-4 flex items-center justify-between gap-3 font-semibold">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{adminError}</span>
@@ -1724,7 +1724,7 @@ export default function AdminPage() {
           {/* Jeden wspólny prostokąt: nawigacja widoków/dat + kalendarz */}
           <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
             {/* Pasek przełącznika widoków + nawigacja dat */}
-            <div className="p-3.5 sm:p-5 pb-3 sm:pb-4 border-b-2 border-[#2d374a]/10 space-y-3">
+            <div className="p-3.5 sm:p-5 pb-3 sm:pb-4 border-b border-[#2d374a]/10 space-y-3">
               <div
                 role="tablist"
                 aria-label="Widok kalendarza"
@@ -1741,8 +1741,8 @@ export default function AdminPage() {
                       onClick={() => handleChangeCalendarView(view.id)}
                       className={`min-h-[38px] sm:min-h-[40px] px-2 py-1.5 rounded-[10px] font-bold text-xs sm:text-sm cursor-pointer transition-all ${
                         isActive
-                          ? 'bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                          : 'border-2 border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                          ? 'bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                          : 'border border-transparent text-[#294156] hover:bg-[#f9f9f9]'
                       }`}
                     >
                       {view.label}
@@ -1780,8 +1780,8 @@ export default function AdminPage() {
                         onClick={() => handleSelectDay(dateStr)}
                         className={`relative min-w-[64px] sm:min-w-[70px] py-2 px-2 rounded-[14px] flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-pointer transition-all select-none ${
                           isSelected
-                            ? 'bg-[#c2e8fb] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] -translate-y-0.5'
-                            : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/35`
+                            ? 'bg-[#c2e8fb] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] -translate-y-0.5'
+                            : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/18`
                         }`}
                       >
                         <div className="flex items-center gap-1">
@@ -1820,7 +1820,7 @@ export default function AdminPage() {
                         ? 'Poprzedni miesiąc'
                         : 'Poprzedni tydzień'
                     }
-                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <ChevronLeft className="w-5 h-5 text-[#2d374a]" />
                   </button>
@@ -1839,7 +1839,7 @@ export default function AdminPage() {
                         ? 'Następny miesiąc'
                         : 'Następny tydzień'
                     }
-                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#e6c6db] hover:bg-[#dfbad2] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <ChevronRight className="w-5 h-5 text-[#2d374a]" />
                   </button>
@@ -1899,8 +1899,8 @@ export default function AdminPage() {
                   onClick={() => handleSelectDay(cell.dateStr)}
                   className={`relative min-h-[54px] sm:min-h-[66px] rounded-[14px] flex flex-col items-center justify-between pt-2 pb-1.5 px-1.5 sm:pt-2.5 sm:pb-2 sm:px-2 cursor-pointer transition-all select-none ${
                     isSelected
-                      ? 'bg-[#c2e8fb]/90 border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] -translate-y-0.5'
-                      : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/35`
+                      ? 'bg-[#c2e8fb]/90 border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] -translate-y-0.5'
+                      : `border ${STATUS_BORDER_STYLES[status]} hover:border-[#2d374a]/18`
                   }`}
                 >
                   <div className="flex-1 flex flex-col items-center justify-center">
@@ -1959,7 +1959,7 @@ export default function AdminPage() {
               }
             >
               <span
-                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a] shrink-0 ${
+                className={`w-2.5 h-2.5 rounded-full border border-[#2d374a]/35 shrink-0 ${
                   STATUS_DOT_STYLES[selectedDayEffective.status]
                 }`}
               />
@@ -1994,8 +1994,8 @@ export default function AdminPage() {
               }}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-all cursor-pointer ${
                 showAvailabilityPanel && showDaySettings
-                  ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
-                  : 'bg-white border-[#2d374a]/30 text-[#294156] hover:border-[#2d374a]'
+                  ? 'bg-[#c2e8fb] border-[#2d374a]/35 text-[#2d374a]'
+                  : 'bg-white border-[#2d374a]/15 text-[#294156] hover:border-[#2d374a]/35'
               }`}
               title="Zmień godziny pracy tego dnia"
             >
@@ -2019,18 +2019,18 @@ export default function AdminPage() {
                       disabled={savingDay}
                       onClick={() => handleSaveDayAvailability(opt.value)}
                       title={opt.hint}
-                      className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
+                      className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border transition-all cursor-pointer select-none ${
                         active
-                          ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                          ? 'bg-white border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
                           : 'border-transparent hover:bg-white/70'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-transform ${
                           opt.dotClass
                         } ${
                           active
-                            ? 'border-[#2d374a] scale-105'
+                            ? 'border-[#2d374a]/35 scale-105'
                             : 'border-[#2d374a]/45'
                         }`}
                       >
@@ -2107,11 +2107,11 @@ export default function AdminPage() {
 
           {calendarView === 'week' && (
             <>
-              <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b-2 border-[#2d374a]/15 flex items-center justify-center gap-2 text-xs font-semibold text-[#294156]">
+              <div className="px-3 sm:px-4 py-2 bg-[#f9f9f9] border-b border-[#2d374a]/15 flex items-center justify-center gap-2 text-xs font-semibold text-[#294156]">
                 <button
                   type="button"
                   onClick={() => openAddModal(selectedDate)}
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a] font-extrabold text-[#2d374a] cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)] font-extrabold text-[#2d374a] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Dodaj wizytę</span>
@@ -2366,7 +2366,7 @@ export default function AdminPage() {
           {calendarView === 'day' && (
             <div className="p-4 sm:p-6 space-y-5">
               {/* Góra widoku Dzień: data, suma cen, status, godziny pracy i + Dodaj wizytę */}
-              <div className="space-y-4 pb-4 border-b-2 border-[#2d374a]/15">
+              <div className="space-y-4 pb-4 border-b border-[#2d374a]/15">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-0.5">
@@ -2374,7 +2374,7 @@ export default function AdminPage() {
                         {formatSimpleDate(selectedDate)}
                       </h2>
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
                         title="Suma cen umówionych wizyt tego dnia"
                       >
                         Suma: {formatPrice(selectedDayTotalPrice)}
@@ -2393,8 +2393,8 @@ export default function AdminPage() {
                         }
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer ${
                           showAvailabilityPanel
-                            ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
-                            : 'bg-[#f9f9f9]/80 border-[#2d374a]/20 text-[#2d374a] hover:border-[#2d374a]'
+                            ? 'bg-[#c2e8fb] border-[#2d374a]/35 text-[#2d374a]'
+                            : 'bg-[#f9f9f9]/80 border-[#2d374a]/20 text-[#2d374a] hover:border-[#2d374a]/35'
                         }`}
                       >
                         <span
@@ -2424,8 +2424,8 @@ export default function AdminPage() {
                         }}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold transition-all cursor-pointer ${
                           showAvailabilityPanel && showDaySettings
-                            ? 'bg-[#c2e8fb] border-[#2d374a] text-[#2d374a]'
-                            : 'bg-white border-[#2d374a]/40 text-[#294156] hover:border-[#2d374a]'
+                            ? 'bg-[#c2e8fb] border-[#2d374a]/35 text-[#2d374a]'
+                            : 'bg-white border-[#2d374a]/20 text-[#294156] hover:border-[#2d374a]/35'
                         }`}
                         title="Zmień godziny pracy tego dnia"
                       >
@@ -2456,7 +2456,7 @@ export default function AdminPage() {
                     onClick={() => openAddModal(selectedDate)}
                     aria-label="Dodaj wizytę"
                     title="Dodaj wizytę"
-                    className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+                    className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
                   >
                     <Plus className="w-6 h-6 stroke-[2.75]" />
                   </button>
@@ -2475,18 +2475,18 @@ export default function AdminPage() {
                             disabled={savingDay}
                             onClick={() => handleSaveDayAvailability(opt.value)}
                             title={opt.hint}
-                            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border-2 transition-all cursor-pointer select-none ${
+                            className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[12px] border transition-all cursor-pointer select-none ${
                               active
-                                ? 'bg-white border-[#2d374a] shadow-[2px_2px_0_#2d374a]'
+                                ? 'bg-white border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)]'
                                 : 'border-transparent hover:bg-white/70'
                             }`}
                           >
                             <span
-                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform ${
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-transform ${
                                 opt.dotClass
                               } ${
                                 active
-                                  ? 'border-[#2d374a] scale-105'
+                                  ? 'border-[#2d374a]/35 scale-105'
                                   : 'border-[#2d374a]/45'
                               }`}
                             >
@@ -2602,7 +2602,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => openAddModal(selectedDate, gapStartStr)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-[11px] font-extrabold text-[#2d374a] hover:bg-[#f3e206] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a]/35 text-[11px] font-extrabold text-[#2d374a] hover:bg-[#f3e206] cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Dopisz</span>
@@ -2632,13 +2632,13 @@ export default function AdminPage() {
         className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-5"
       >
         {/* Nagłówek dnia + przycisk Dodaj wizytę */}
-        <div className="flex items-start justify-between gap-3 pb-4 border-b-2 border-[#2d374a]/15">
+        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#2d374a]/15">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 pt-1">
             <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] leading-tight">
               {formatSimpleDate(selectedDate)}
             </h2>
             <span
-              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border-2 border-[#2d374a] text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[2px_2px_0_#2d374a]"
+              className="inline-flex items-center px-3 py-1 rounded-full bg-[#b0ddd3]/70 border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
               title="Suma cen umówionych wizyt tego dnia"
             >
               Suma: {formatPrice(selectedDayTotalPrice)}
@@ -2650,7 +2650,7 @@ export default function AdminPage() {
             onClick={openAddModal}
             aria-label="Dodaj wizytę"
             title="Dodaj wizytę"
-            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border-2 border-[#2d374a] shadow-[3px_3px_0_#2d374a] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
+            className="w-11 h-11 shrink-0 rounded-full bg-[#f3e206] hover:bg-[#ffe838] text-[#2d374a] border border-[#2d374a]/18 shadow-[0_3px_10px_rgba(45,55,74,0.08)] flex items-center justify-center cursor-pointer transition-all active:translate-y-0.5"
           >
             <Plus className="w-6 h-6 stroke-[2.75]" />
           </button>
@@ -2666,7 +2666,7 @@ export default function AdminPage() {
           </div>
 
           {selectedDayBookings.length === 0 ? (
-            <div className="bg-[#c2e8fb]/45 border-2 border-[#2d374a] rounded-[16px] p-5 text-center space-y-3">
+            <div className="bg-[#c2e8fb]/45 border border-[#2d374a]/18 rounded-[16px] p-5 text-center space-y-3">
               <p className="font-semibold text-[#294156]">
                 Brak wpisanych wizyt na ten dzień.
               </p>
@@ -2691,15 +2691,15 @@ export default function AdminPage() {
       )}
 
       {/* Stała dolna nawigacja na telefonach (mobile-first) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#2d374a] px-2.5 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#2d374a]/15 px-2.5 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
         <div className="max-w-lg mx-auto grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => navigateAdminTab('calendar')}
-            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'calendar'
-                ? 'bg-[#c2e8fb] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+                ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
             <Calendar className="w-4 h-4 shrink-0" />
@@ -2715,10 +2715,10 @@ export default function AdminPage() {
                 navigateAdminTab('dogs')
               }
             }}
-            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'dogs'
-                ? 'bg-[#f3e206] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+                ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
@@ -2728,10 +2728,10 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={() => navigateAdminTab('stats')}
-            className={`min-h-[46px] px-2 rounded-[12px] border-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'stats'
-                ? 'bg-[#b0ddd3] border-[#2d374a] shadow-[2px_2px_0_#2d374a] text-[#2d374a]'
-                : 'bg-[#f9f9f9] border-[#2d374a]/30 text-[#294156]'
+                ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_2px_6px_rgba(45,55,74,0.08)] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
             }`}
           >
             <BarChart3 className="w-4 h-4 shrink-0" />
@@ -2750,7 +2750,7 @@ export default function AdminPage() {
         >
           <form
             onSubmit={handleSaveBooking}
-            className="bg-white w-full sm:max-w-xl rounded-t-[24px] sm:rounded-[24px] border-2 border-[#2d374a] shadow-[0_-4px_0_#2d374a] sm:shadow-[6px_6px_0_#2d374a] max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white w-full sm:max-w-xl rounded-t-[24px] sm:rounded-[24px] border border-[#2d374a]/18 shadow-[0_-4px_12px_rgba(45,55,74,0.06)] sm:shadow-[0_6px_20px_rgba(45,55,74,0.10)] max-h-[92vh] flex flex-col overflow-hidden"
           >
             {/* Nagłówek modala */}
             <div className="px-5 py-3.5 border-b border-[#2d374a]/10 flex items-center justify-between gap-3 shrink-0">
@@ -2764,7 +2764,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Zamknij"
-                className="w-9 h-9 rounded-full bg-[#f9f9f9] border border-[#2d374a]/25 hover:border-[#2d374a] flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-full bg-[#f9f9f9] border border-[#2d374a]/15 hover:border-[#2d374a]/35 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4 text-[#2d374a]" />
               </button>
@@ -2795,7 +2795,7 @@ export default function AdminPage() {
                         onClick={() => handleFormServiceChange(srv.id)}
                         className={`min-h-[54px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
                           active
-                            ? `${style.active} border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a]`
+                            ? `${style.active} border border-[#2d374a]/18 shadow-[0_2px_6px_rgba(45,55,74,0.08)]`
                             : `${style.idle} border border-[#2d374a]/20 hover:border-[#2d374a]/50`
                         }`}
                       >
@@ -2835,7 +2835,7 @@ export default function AdminPage() {
                       value={formDate}
                       onChange={setFormDate}
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                   <div>
@@ -2851,7 +2851,7 @@ export default function AdminPage() {
                       value={formStartTime}
                       onChange={handleFormStartTimeChange}
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                   <div>
@@ -2868,14 +2868,14 @@ export default function AdminPage() {
                       onChange={setFormEndTime}
                       align="right"
                       compact
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
+                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !px-2 sm:!px-3 !text-xs sm:!text-sm"
                     />
                   </div>
                 </div>
 
                 {/* Ostrzeżenie o kolizji (pozwala zapisać) */}
                 {overlappingBookings.length > 0 && (
-                  <div className="mt-2.5 bg-[#f3e206]/35 border border-[#2d374a]/30 rounded-[10px] px-3 py-2 flex items-start gap-2 text-xs font-semibold text-[#2d374a]">
+                  <div className="mt-2.5 bg-[#f3e206]/35 border border-[#2d374a]/15 rounded-[10px] px-3 py-2 flex items-start gap-2 text-xs font-semibold text-[#2d374a]">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#ed254f]" />
                     <div className="min-w-0">
                       <span className="font-bold">Nachodzi na inną wizytę: </span>
@@ -2914,7 +2914,7 @@ export default function AdminPage() {
                       value={formDogName}
                       onFocus={() => setActiveSuggestionField('dog')}
                       onChange={(e) => handleFormDogNameChange(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
                     />
                     {renderDogSuggestions('dog', 'Podpowiedzi z kart psów')}
                   </div>
@@ -2931,7 +2931,7 @@ export default function AdminPage() {
                       value={formBreed}
                       onChange={setFormBreed}
                       placeholder="np. Pudel Miniaturowy"
-                      className="!min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                      className="!min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
                     />
                   </div>
 
@@ -2952,7 +2952,7 @@ export default function AdminPage() {
                       value={formPhone}
                       onFocus={() => setActiveSuggestionField('phone')}
                       onChange={(e) => handleFormPhoneChange(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
                     />
                     {renderDogSuggestions('phone', 'Pasujące karty psów')}
                   </div>
@@ -2973,7 +2973,7 @@ export default function AdminPage() {
                       placeholder="np. Anna Kowalska"
                       value={formOwnerName}
                       onChange={(e) => setFormOwnerName(e.target.value)}
-                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/25 focus:!border-[#2d374a] !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[2px_2px_0_#2d374a]"
+                      className="input-brutal !min-h-[40px] !border !border-[#2d374a]/15 focus:!border-[#2d374a]/35 !bg-[#f9f9f9] focus:!bg-white !rounded-[10px] !text-sm !px-3 !py-1.5 !shadow-none focus:!shadow-[0_2px_6px_rgba(45,55,74,0.08)]"
                     />
                   </div>
                 </div>
@@ -3017,7 +3017,7 @@ export default function AdminPage() {
                           onClick={() => setFormSource(src)}
                           className={`min-h-[34px] px-1.5 py-1 rounded-[7px] font-bold text-xs cursor-pointer transition-all truncate ${
                             active
-                              ? `${SOURCE_BADGE_STYLES[src]} border border-[#2d374a] shadow-[1px_1px_0_#2d374a]`
+                              ? `${SOURCE_BADGE_STYLES[src]} border border-[#2d374a]/35 shadow-[0_1px_3px_rgba(45,55,74,0.07)]`
                               : 'text-[#294156]/70 hover:text-[#2d374a] hover:bg-white/70'
                           }`}
                         >
@@ -3032,7 +3032,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setShowModalNotes(true)}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-[10px] border border-dashed border-[#2d374a]/25 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/45 text-xs font-bold text-[#294156]/75 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-[10px] border border-dashed border-[#2d374a]/15 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/45 text-xs font-bold text-[#294156]/75 transition-colors cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <StickyNote className="w-3.5 h-3.5 opacity-70" />
@@ -3070,7 +3070,7 @@ export default function AdminPage() {
                         placeholder="np. strzyżenie na krótko, wrażliwe łapy"
                         value={formNotes}
                         onChange={(e) => setFormNotes(e.target.value)}
-                        className="w-full rounded-[8px] border border-[#2d374a]/25 focus:border-[#2d374a] focus:outline-none px-2.5 py-1.5 text-sm bg-white text-[#2d374a] resize-y min-h-[60px]"
+                        className="w-full rounded-[8px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-2.5 py-1.5 text-sm bg-white text-[#2d374a] resize-y min-h-[60px]"
                       />
                     </div>
 
@@ -3085,7 +3085,7 @@ export default function AdminPage() {
               </section>
 
               {formError && (
-                <div className="bg-[#ed254f] text-white border-2 border-[#2d374a] rounded-[10px] px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-2">
+                <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[10px] px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{formError}</span>
                 </div>

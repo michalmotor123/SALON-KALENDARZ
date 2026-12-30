@@ -221,7 +221,7 @@ export default function ImageLightbox({ src, alt = 'Podgląd zdjęcia', onClose 
             onClick={onClose}
             aria-label="Zamknij podgląd"
             title="Zamknij (Esc)"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#ed254f] hover:bg-[#d61d44] text-white border-2 border-white/40 cursor-pointer ml-1"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#ed254f] hover:bg-[#d61d44] text-white border border-white/40 cursor-pointer ml-1"
           >
             <X className="w-5 h-5" />
           </button>

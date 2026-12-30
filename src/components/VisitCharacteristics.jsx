@@ -68,7 +68,7 @@ export function VisitCharacteristicsForm({
       <button
         type="button"
         onClick={handleStartEdit}
-        className="w-full text-left flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/40 text-xs sm:text-sm font-medium text-[#294156]/70 transition-colors cursor-pointer"
+        className="w-full text-left flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 hover:bg-[#f9f9f9] hover:border-[#2d374a]/20 text-xs sm:text-sm font-medium text-[#294156]/70 transition-colors cursor-pointer"
       >
         <StickyNote className="w-4 h-4 shrink-0 opacity-60" />
         <span>Dodaj notatkę z wizyty (zachowanie, kosmetyki, ostrza...)</span>
@@ -77,7 +77,7 @@ export function VisitCharacteristicsForm({
   }
 
   return (
-    <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/25 rounded-[14px] p-3 space-y-2">
+    <div className="bg-[#f9f9f9]/80 border border-[#2d374a]/15 rounded-[14px] p-3 space-y-2">
       <label
         htmlFor={`${idPrefix}-notes`}
         className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]"
@@ -92,7 +92,7 @@ export function VisitCharacteristicsForm({
         placeholder="Jak pies się zachowywał, jakich kosmetyków/ostrzy użyłem, uwagi na przyszłość..."
         value={visitNotes}
         onChange={(e) => onNotesChange(e.target.value)}
-        className="w-full rounded-[10px] border border-[#2d374a]/30 focus:border-[#2d374a] focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[72px]"
+        className="w-full rounded-[10px] border border-[#2d374a]/15 focus:border-[#2d374a]/35 focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[72px]"
       />
 
       {showSaveButton && (
@@ -109,7 +109,7 @@ export function VisitCharacteristicsForm({
             type="button"
             disabled={savingNotes}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border-2 border-[#2d374a] text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#c2e8fb] hover:bg-[#b0ddd3] border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{savingNotes ? 'Zapisywanie...' : 'Zapisz'}</span>

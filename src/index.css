@@ -19,7 +19,7 @@
   --font-hand: 'Delicious Handrawn', 'Josefin Sans', cursive;
 
   /* 5. Kontury */
-  --border-thick: 2px solid #2d374a;
+  --border-thick: 1px solid rgba(45, 55, 74, 0.15);
 }
 
 @layer base {
@@ -104,7 +104,7 @@
 
 /* 3. Styl przycisków */
 .btn-base {
-  border: 2px solid var(--color-navy);
+  border: 1px solid rgba(45, 55, 74, 0.18);
   color: var(--color-navy-text);
   font-family: var(--font-body);
   font-weight: 700;
@@ -120,7 +120,7 @@
 }
 
 .btn {
-  border: 2px solid var(--color-navy);
+  border: 1px solid rgba(45, 55, 74, 0.18);
   color: var(--color-navy-text);
   font-family: var(--font-body);
   font-weight: 700;
@@ -140,12 +140,12 @@
 
 .btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 0 var(--color-navy);
+  box-shadow: 0 4px 12px rgba(45, 55, 74, 0.1);
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 2px 0 var(--color-navy);
+  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.08);
 }
 
 .btn:disabled {
@@ -154,7 +154,7 @@
 }
 
 .btn-secondary {
-  border: 2px solid var(--color-navy);
+  border: 1px solid rgba(45, 55, 74, 0.18);
   color: var(--color-navy-text);
   font-family: var(--font-body);
   font-weight: 700;
@@ -176,16 +176,16 @@
 .btn-secondary:hover:not(:disabled) {
   animation: none;
   transform: translateY(-2px);
-  box-shadow: 0 4px 0 var(--color-navy);
+  box-shadow: 0 4px 12px rgba(45, 55, 74, 0.1);
 }
 
 .btn-secondary:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 2px 0 var(--color-navy);
+  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.08);
 }
 
 .btn-header-cta {
-  border: 2px solid var(--color-navy);
+  border: 1px solid rgba(45, 55, 74, 0.18);
   color: var(--color-navy-text);
   font-family: var(--font-body);
   font-weight: 700;
@@ -209,47 +209,47 @@
 .btn-header-cta:hover {
   animation: none;
   transform: translateY(-2px);
-  box-shadow: 0 3px 0 var(--color-navy);
+  box-shadow: 0 3px 10px rgba(45, 55, 74, 0.1);
 }
 
-/* Twarde cienie (hard shadows) */
+/* Miękkie cienie */
 .hard-shadow-sm {
   border: var(--border-thick);
-  box-shadow: 4px 4px 0 var(--color-navy);
+  box-shadow: 0 2px 8px rgba(45, 55, 74, 0.05);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-md {
   border: var(--border-thick);
-  box-shadow: 5px 5px 0 var(--color-navy);
+  box-shadow: 0 4px 14px rgba(45, 55, 74, 0.06);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-lg {
   border: var(--border-thick);
-  box-shadow: 8px 8px 0 var(--color-navy);
+  box-shadow: 0 6px 24px rgba(45, 55, 74, 0.07);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hard-shadow-pink {
   border: var(--border-thick);
-  box-shadow: 6px 6px 0 var(--color-pink);
+  box-shadow: 0 4px 16px rgba(230, 198, 219, 0.45);
 }
 
 .interactive-card {
   border: var(--border-thick);
-  box-shadow: 4px 4px 0 var(--color-navy);
+  box-shadow: 0 2px 8px rgba(45, 55, 74, 0.05);
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .interactive-card:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0 var(--color-navy);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(45, 55, 74, 0.09);
 }
 
 .interactive-card:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--color-navy);
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(45, 55, 74, 0.05);
 }
 
 /* 4. Zaokrąglenia */
@@ -325,12 +325,12 @@
   overflow: hidden;
 }
 
-/* Styl inputów neo-brutalistycznych */
+/* Styl inputów */
 .input-brutal {
   width: 100%;
   min-height: 48px;
   padding: 10px 16px;
-  border: 2px solid var(--color-navy);
+  border: 1px solid rgba(45, 55, 74, 0.2);
   border-radius: 12px;
   background-color: var(--color-white);
   color: var(--color-navy-text);
@@ -338,10 +338,10 @@
   font-weight: 600;
   font-size: 16px;
   outline: none;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .input-brutal:focus {
-  box-shadow: 4px 4px 0 var(--color-navy);
-  transform: translate(-1px, -1px);
+  border-color: rgba(45, 55, 74, 0.45);
+  box-shadow: 0 0 0 3px rgba(45, 55, 74, 0.08);
 }
