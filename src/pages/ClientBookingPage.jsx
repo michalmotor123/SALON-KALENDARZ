@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   CalendarDays,
@@ -466,7 +466,8 @@ export default function ClientBookingPage() {
     }
   }
 
-  const handleResetAfterConfirm = () => {
+  const handleResetAfterConfirm = useCallback(() => {
+    pendingSlotRef.current = null
     setConfirmedBooking(null)
     setSelectedService(null)
     setSelectedDate(null)
@@ -475,7 +476,12 @@ export default function ClientBookingPage() {
     setHasNavigatedMonth(false)
     setViewYear(currentYear)
     setViewMonth(currentMonth)
-  }
+  }, [currentYear, currentMonth])
+
+  useEffect(() => {
+    window.addEventListener('salon:go-home', handleResetAfterConfirm)
+    return () => window.removeEventListener('salon:go-home', handleResetAfterConfirm)
+  }, [handleResetAfterConfirm])
 
   // Widok potwierdzenia rezerwacji
   if (confirmedBooking) {

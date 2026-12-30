@@ -51,6 +51,17 @@ export default function Layout({ children }) {
     await signOut(auth)
   }
 
+  const handleLogoClick = () => {
+    setMenuOpen(false)
+    try {
+      window.sessionStorage.removeItem('salon_client_confirmed_booking')
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new CustomEvent('salon:go-home'))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const handleSelectAdminTab = (tab) => {
     setMenuOpen(false)
     if (tab === 'calendar') {
@@ -88,6 +99,7 @@ export default function Layout({ children }) {
           {/* Logo wyśrodkowane i wystające poza dolną krawędź headera nad falą */}
           <Link
             to="/"
+            onClick={handleLogoClick}
             aria-label="Czyste Psyjemności – Strona główna"
             className="absolute left-1/2 -translate-x-1/2 z-20 flex items-center group no-underline"
           >
@@ -234,11 +246,18 @@ export default function Layout({ children }) {
       {/* Stopka z czyste-psyjemnosci (miętowa zieleń #b0ddd3 + fala) */}
       <footer className="footer-czyste px-4 py-8 text-[#294156]">
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-4 text-center">
-          <img
-            src={logoImg}
-            alt="Czyste Psyjemności Logo"
-            className="w-[72px] h-[72px] object-contain"
-          />
+          <Link
+            to="/"
+            onClick={handleLogoClick}
+            aria-label="Czyste Psyjemności – Strona główna"
+            className="inline-flex items-center group no-underline"
+          >
+            <img
+              src={logoImg}
+              alt="Czyste Psyjemności Logo"
+              className="w-[72px] h-[72px] object-contain group-hover:scale-105 transition-transform"
+            />
+          </Link>
 
           <div className="text-[1.05rem] leading-relaxed">
             <p className="font-bold text-[#2d374a] m-0">Czyste Psyjemności</p>
