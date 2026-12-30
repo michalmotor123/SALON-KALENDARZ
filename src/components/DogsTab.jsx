@@ -102,11 +102,22 @@ export default function DogsTab({
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '')
   const [selectedBreed, setSelectedBreed] = useState(() => searchParams.get('breed') || '')
+  const [selectedSize, setSelectedSize] = useState(() => {
+    const raw = (searchParams.get('size') || '').toUpperCase()
+    return DOG_SIZES.includes(raw) ? raw : ''
+  })
 
   useEffect(() => {
     const currentQ = searchParams.get('q') || ''
     const currentBreed = searchParams.get('breed') || ''
-    if (currentQ === searchQuery && currentBreed === selectedBreed) return
+    const currentSize = (searchParams.get('size') || '').toUpperCase()
+    if (
+      currentQ === searchQuery &&
+      currentBreed === selectedBreed &&
+      currentSize === selectedSize
+    ) {
+      return
+    }
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -120,11 +131,16 @@ export default function DogsTab({
         } else {
           next.delete('breed')
         }
+        if (selectedSize) {
+          next.set('size', selectedSize)
+        } else {
+          next.delete('size')
+        }
         return next
       },
       { replace: true }
     )
-  }, [searchQuery, selectedBreed, searchParams, setSearchParams])
+  }, [searchQuery, selectedBreed, selectedSize, searchParams, setSearchParams])
 
   // Modal tworzenia / edycji karty psa
   const [dogModalOpen, setDogModalOpen] = useState(false)
@@ -293,13 +309,31 @@ export default function DogsTab({
     })
   }, [combinedDogEntries])
 
-  // Filtrowanie wyszukiwarką tekstową + filtrem rasy
+  // Liczba psów dla każdego rozmiaru
+  const sizeCounts = useMemo(() => {
+    const counts = {}
+    DOG_SIZES.forEach((sz) => {
+      counts[sz] = 0
+    })
+    combinedDogEntries.forEach((entry) => {
+      const sz = (entry.sizeCategory || '').toUpperCase()
+      if (counts[sz] !== undefined) {
+        counts[sz] += 1
+      }
+    })
+    return counts
+  }, [combinedDogEntries])
+
+  // Filtrowanie wyszukiwarką tekstową + filtrem rozmiaru + filtrem rasy
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const qNorm = normalizeBreedText(searchQuery)
     const qDigits = normalizePhone(q)
 
     return combinedDogEntries.filter((entry) => {
+      if (selectedSize && (entry.sizeCategory || '').toUpperCase() !== selectedSize) {
+        return false
+      }
       if (selectedBreed && normalizeBreedText(entry.breed) !== selectedBreed) {
         return false
       }
@@ -313,7 +347,7 @@ export default function DogsTab({
         (qDigits.length >= 3 && normalizePhone(entry.phone).includes(qDigits))
       return nameMatch || breedMatch || ownerMatch || phoneMatch
     })
-  }, [combinedDogEntries, searchQuery, selectedBreed])
+  }, [combinedDogEntries, searchQuery, selectedSize, selectedBreed])
 
   const openNewDogModal = (prefill = null) => {
     setEditingDogId(null)
@@ -1145,7 +1179,7 @@ export default function DogsTab({
                 className="input-brutal !pl-10 !min-h-[46px] cursor-pointer bg-white font-bold"
               >
                 <option value="">
-                  Filtruj po rasie ({combinedDogEntries.length})
+                  Wszystkie rasy ({combinedDogEntries.length})
                 </option>
                 {availableBreeds.map((b) => (
                   <option key={b.norm} value={b.norm}>
@@ -1157,7 +1191,47 @@ export default function DogsTab({
           )}
         </div>
 
-        {(selectedBreed || searchQuery) && (
+        {/* Subtelny filtr rozmiaru psa */}
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtruj po rozmiarze psa">
+          <span className="text-xs font-bold text-[#294156]/75 mr-1">Rozmiar:</span>
+          <button
+            type="button"
+            onClick={() => setSelectedSize('')}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              !selectedSize
+                ? 'bg-[#2d374a] text-white border border-[#2d374a]'
+                : 'bg-[#f8fafc] hover:bg-[#eef2f6] text-[#294156] border border-[#2d374a]/20'
+            }`}
+          >
+            Wszystkie
+          </button>
+          {DOG_SIZES.map((sz) => {
+            const isActive = selectedSize === sz
+            const count = sizeCounts[sz] || 0
+            const badgeBg = getDogSizeStyle(sz).badge
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => setSelectedSize(isActive ? '' : sz)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? `${badgeBg} text-[#2d374a] border border-[#2d374a] shadow-[2px_2px_0_#2d374a]`
+                    : `bg-white hover:bg-[#f8fafc] text-[#294156] border border-[#2d374a]/20 ${count === 0 ? 'opacity-45' : ''}`
+                }`}
+              >
+                <span>{sz}</span>
+                {count > 0 && (
+                  <span className={`text-[11px] ${isActive ? 'text-[#2d374a]/80' : 'text-[#294156]/55'}`}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        {(selectedBreed || selectedSize || searchQuery) && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#294156]">
             <span>
               Wyświetlono: {filteredEntries.length} z {combinedDogEntries.length}
@@ -1167,6 +1241,7 @@ export default function DogsTab({
               onClick={() => {
                 setSearchQuery('')
                 setSelectedBreed('')
+                setSelectedSize('')
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a] text-[#2d374a] cursor-pointer"
             >
@@ -1182,7 +1257,7 @@ export default function DogsTab({
         <div className="bg-white rounded-[22px] hard-shadow-md p-6 text-center space-y-3">
           <Dog className="w-10 h-10 text-[#2d374a] mx-auto opacity-60" />
           <p className="font-bold text-[#294156] m-0">
-            {searchQuery || selectedBreed
+            {searchQuery || selectedBreed || selectedSize
               ? 'Nie znaleziono psa pasującego do wybranych filtrów.'
               : 'Brak kart psów. Dodaj pierwszą kartę ręcznie lub z wizyty.'}
           </p>
