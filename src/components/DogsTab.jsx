@@ -63,6 +63,7 @@ import { formatPrice, getBookingPrice } from '../constants/services'
 import { VisitCharacteristicsForm } from './VisitCharacteristics'
 import ActualDurationControl, {
   ActualDurationBadge,
+  formatActualDurationHm,
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import BreedAutocomplete from './BreedAutocomplete'
@@ -829,6 +830,38 @@ export default function DogsTab({
       totalPrice,
     }
 
+    const durationBookings = selectedEntry.bookings.filter((b) => {
+      const val = Number(b.actualDurationMinutes)
+      return Number.isFinite(val) && val > 0
+    })
+
+    const avgDurationStats = (() => {
+      if (durationBookings.length === 0) {
+        return {
+          count: 0,
+          avgActualMinutes: null,
+          avgPlannedMinutes: null,
+          diffMinutes: 0,
+        }
+      }
+      const totalActual = durationBookings.reduce(
+        (sum, b) => sum + Number(b.actualDurationMinutes),
+        0
+      )
+      const totalPlanned = durationBookings.reduce(
+        (sum, b) => sum + getPlannedBookingMinutes(b),
+        0
+      )
+      const avgActualMinutes = Math.round(totalActual / durationBookings.length)
+      const avgPlannedMinutes = Math.round(totalPlanned / durationBookings.length)
+      return {
+        count: durationBookings.length,
+        avgActualMinutes,
+        avgPlannedMinutes,
+        diffMinutes: avgActualMinutes - avgPlannedMinutes,
+      }
+    })()
+
     const visitGroups = [
       {
         key: 'upcoming',
@@ -1476,6 +1509,52 @@ export default function DogsTab({
               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
               <span>Suma cen:</span>
               <span className="font-extrabold text-[#2d374a]">{formatPrice(visitSummary.totalPrice)}</span>
+            </div>
+            <div
+              className="inline-flex items-center gap-1.5"
+              title={
+                avgDurationStats.count > 0
+                  ? avgDurationStats.diffMinutes < 0
+                    ? `Średnio krócej niż plan (${formatActualDurationHm(avgDurationStats.avgPlannedMinutes)})`
+                    : avgDurationStats.diffMinutes > 0
+                      ? `Średnio dłużej niż plan (${formatActualDurationHm(avgDurationStats.avgPlannedMinutes)})`
+                      : `Zgodnie z planem (${formatActualDurationHm(avgDurationStats.avgPlannedMinutes)})`
+                  : 'Brak wizyt z uzupełnionym realnym czasem trwania'
+              }
+            >
+              <Clock
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  avgDurationStats.count === 0
+                    ? 'text-[#294156]/45'
+                    : avgDurationStats.diffMinutes < 0
+                      ? 'text-emerald-600'
+                      : avgDurationStats.diffMinutes > 0
+                        ? 'text-rose-600'
+                        : 'text-[#294156]/75'
+                }`}
+                aria-hidden="true"
+              />
+              <span>Śr. czas:</span>
+              {avgDurationStats.count > 0 ? (
+                <>
+                  <span
+                    className={`font-extrabold ${
+                      avgDurationStats.diffMinutes < 0
+                        ? 'text-emerald-700'
+                        : avgDurationStats.diffMinutes > 0
+                          ? 'text-rose-700'
+                          : 'text-[#2d374a]'
+                    }`}
+                  >
+                    {formatActualDurationHm(avgDurationStats.avgActualMinutes)}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#294156]/60">
+                    ({avgDurationStats.count === 1 ? 'z 1 wizyty' : `z ${avgDurationStats.count} wizyt`})
+                  </span>
+                </>
+              ) : (
+                <span className="font-semibold text-[#294156]/55">brak danych</span>
+              )}
             </div>
           </div>
           </div>
