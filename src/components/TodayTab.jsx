@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   Banknote,
@@ -42,6 +42,7 @@ import {
   hasAnyGroomingRecipeValue,
   normalizeGroomingRecipe,
 } from '../constants/dogTags'
+import { getNataliaGreeting } from '../constants/greetings'
 import {
   getTodayDateStr,
   minutesToTime,
@@ -76,24 +77,18 @@ function formatTomorrowHeaderDate(dateStr) {
   })
 }
 
-function pluralizeDogs(count) {
-  if (count === 1) return 'pies'
-  const mod10 = count % 10
-  const mod100 = count % 100
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return 'psy'
-  }
-  return 'psów'
-}
+function renderGreetingWithHighlight(text) {
+  const parts = text.split('Natalia')
+  if (parts.length === 1) return text
 
-function pluralizeVisits(count) {
-  if (count === 1) return 'wizyta'
-  const mod10 = count % 10
-  const mod100 = count % 100
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return 'wizyty'
-  }
-  return 'wizyt'
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 && (
+        <span className="font-extrabold text-[#ed254f]">Natalia</span>
+      )}
+    </Fragment>
+  ))
 }
 
 function getBookingStartMin(booking) {
@@ -268,26 +263,15 @@ export default function TodayTab({
   }, [bookings, tomorrowStr])
 
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const currentHour = now.getHours()
-
-  const remainingTodayCount = useMemo(() => {
-    return todayBookings.filter(
-      (b) => b.status !== 'completed' && getBookingEndMin(b) > nowMinutes
-    ).length
-  }, [todayBookings, nowMinutes])
+  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
+  const isEvening = now.getHours() >= 18
 
   const greetingText = useMemo(() => {
-    if (todayBookings.length === 0) {
-      return 'Dziś dzień bez kłaków! Zero zaplanowanych wizyt — ładowanie baterii.'
-    }
-    if (currentHour < 12) {
-      return `Dzień dobry! Kawa w dłoń — dziś w salonie ${todayBookings.length} ${pluralizeDogs(todayBookings.length)}.`
-    }
-    if (currentHour < 18) {
-      return `Dobrego popołudnia! Do ogarnięcia zostało jeszcze ${remainingTodayCount} ${pluralizeVisits(remainingTodayCount)}.`
-    }
-    return 'Dobry wieczór! Zobacz, jak wygląda reszta dnia i jutrzejszy plan.'
-  }, [todayBookings.length, currentHour, remainingTodayCount])
+    return getNataliaGreeting({
+      date: now,
+      count: todayBookings.length,
+    })
+  }, [dayKey, isEvening, todayBookings.length])
 
   const daySummary = useMemo(() => {
     if (todayBookings.length === 0) {
@@ -377,7 +361,7 @@ export default function TodayTab({
           </div>
 
           <h1 className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 leading-snug">
-            {greetingText}
+            {renderGreetingWithHighlight(greetingText)}
           </h1>
         </div>
 
