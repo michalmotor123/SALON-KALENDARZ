@@ -276,6 +276,9 @@ export default function DogsTab({
     setConfirmDeleteDogId(null)
     setPhotoError('')
     setEditingGeneralNotes(false)
+    if (selectedEntry?.key) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
   }, [selectedEntry?.key])
 
   useEffect(() => {
