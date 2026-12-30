@@ -1,0 +1,775 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  AlertTriangle,
+  BookOpen,
+  CalendarClock,
+  ChevronDown,
+  Clock,
+  Coffee,
+  Dog,
+  FileText,
+  MessageSquare,
+  Phone,
+  Scissors,
+  Sparkles,
+  StickyNote,
+  Sun,
+} from 'lucide-react'
+import ActualDurationControl, {
+  ActualDurationBadge,
+  getPlannedBookingMinutes,
+} from './ActualDurationControl'
+import { updateBookingVisitDetails } from '../services/bookingService'
+import { getOptimizedDogPhotoUrl } from '../services/cloudinaryService'
+import {
+  findMatchingDog,
+  normalizeDogName,
+  normalizePhone,
+  parseDogNameAndBreed,
+} from '../services/dogService'
+import {
+  getDogTagCategory,
+  getDogTagPillStyle,
+  hasAnyGroomingRecipeValue,
+  normalizeGroomingRecipe,
+} from '../constants/dogTags'
+import {
+  getTodayDateStr,
+  minutesToTime,
+  timeToMinutes,
+} from '../utils/slots'
+
+function addDaysToDateStr(dateStr, deltaDays) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d + deltaDays)
+  const yy = dt.getFullYear()
+  const mm = String(dt.getMonth() + 1).padStart(2, '0')
+  const dd = String(dt.getDate()).padStart(2, '0')
+  return `${yy}-${mm}-${dd}`
+}
+
+function formatTodayHeaderDate(dateObj) {
+  const formatted = dateObj.toLocaleDateString('pl-PL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+}
+
+function formatTomorrowHeaderDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.toLocaleDateString('pl-PL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
+function pluralizeDogs(count) {
+  if (count === 1) return 'pies'
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return 'psy'
+  }
+  return 'psów'
+}
+
+function pluralizeVisits(count) {
+  if (count === 1) return 'wizyta'
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return 'wizyty'
+  }
+  return 'wizyt'
+}
+
+function getBookingStartMin(booking) {
+  return timeToMinutes(booking.startTime || booking.time || '00:00')
+}
+
+function getBookingEndMin(booking) {
+  if (booking.endTime) {
+    const end = timeToMinutes(booking.endTime)
+    if (end > 0) return end
+  }
+  return getBookingStartMin(booking) + getPlannedBookingMinutes(booking)
+}
+
+function getCleanTelPhone(phone) {
+  if (!phone) return ''
+  return String(phone).replace(/\s+/g, '')
+}
+
+function formatSmsPhoneWithPL(phone) {
+  if (!phone) return ''
+  const raw = String(phone).trim()
+  if (raw.startsWith('+')) {
+    return `+${raw.slice(1).replace(/\D/g, '')}`
+  }
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return ''
+  if (digits.length === 9) return `+48${digits}`
+  if (digits.length === 11 && digits.startsWith('48')) return `+${digits}`
+  return digits
+}
+
+function getDogCardKey(booking, matchedDog) {
+  if (matchedDog?.id) return `dog:${matchedDog.id}`
+  const { name } = parseDogNameAndBreed(booking.dogName)
+  const normPhone = normalizePhone(booking.phone)
+  const normName = (name || normalizeDogName(booking.dogName) || '').toLowerCase()
+  return `virtual:${normPhone}::${normName}`
+}
+
+function getWarningTags(dog) {
+  if (!dog || !Array.isArray(dog.tags)) return []
+  return dog.tags.filter(
+    (tag) => tag && String(tag).trim() && getDogTagCategory(tag) !== 'positive'
+  )
+}
+
+function GroomingRecipeCompact({ recipe, compact = false }) {
+  const norm = normalizeGroomingRecipe(recipe)
+  if (!hasAnyGroomingRecipeValue(norm)) return null
+
+  const fields = [
+    { key: 'body', label: 'Ciało', value: norm.body },
+    { key: 'head', label: 'Głowa', value: norm.head },
+    { key: 'paws', label: 'Łapy', value: norm.paws },
+    { key: 'ears', label: 'Uszy', value: norm.ears },
+  ].filter((f) => f.value)
+
+  return (
+    <div
+      className={`rounded-[12px] border border-[#2d374a]/15 bg-white/85 ${
+        compact ? 'p-2.5' : 'p-3'
+      } space-y-1.5`}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]">
+        <Scissors className="w-3.5 h-3.5 text-[#2d374a]" />
+        <span>Receptura strzyżenia</span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+        {fields.map((field) => (
+          <div
+            key={field.key}
+            className="bg-[#f9f9f9] border border-[#2d374a]/10 rounded-[8px] px-2.5 py-1.5 text-[#294156]"
+          >
+            <span className="font-extrabold text-[#2d374a]">{field.label}: </span>
+            <span className="font-medium break-words">{field.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function TodayTab({
+  bookings = [],
+  dogs = [],
+  onOpenDogCard,
+  onZoomImage,
+}) {
+  const [now, setNow] = useState(() => new Date())
+  const [expandedBookingIds, setExpandedBookingIds] = useState(() => new Set())
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date())
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const todayStr = getTodayDateStr()
+  const tomorrowStr = useMemo(() => addDaysToDateStr(todayStr, 1), [todayStr])
+
+  const todayBookings = useMemo(() => {
+    return bookings
+      .filter((b) => b.date === todayStr)
+      .slice()
+      .sort((a, b) => {
+        const aTime = a.startTime || a.time || ''
+        const bTime = b.startTime || b.time || ''
+        return aTime.localeCompare(bTime)
+      })
+  }, [bookings, todayStr])
+
+  const tomorrowBookings = useMemo(() => {
+    return bookings
+      .filter((b) => b.date === tomorrowStr)
+      .slice()
+      .sort((a, b) => {
+        const aTime = a.startTime || a.time || ''
+        const bTime = b.startTime || b.time || ''
+        return aTime.localeCompare(bTime)
+      })
+  }, [bookings, tomorrowStr])
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+  const currentHour = now.getHours()
+
+  const remainingTodayCount = useMemo(() => {
+    return todayBookings.filter((b) => getBookingEndMin(b) > nowMinutes).length
+  }, [todayBookings, nowMinutes])
+
+  const greetingText = useMemo(() => {
+    if (todayBookings.length === 0) {
+      return 'Dziś dzień bez kłaków! Zero zaplanowanych wizyt — ładowanie baterii.'
+    }
+    if (currentHour < 12) {
+      return `Dzień dobry! Kawa w dłoń — dziś w salonie ${todayBookings.length} ${pluralizeDogs(todayBookings.length)}.`
+    }
+    if (currentHour < 18) {
+      return `Dobrego popołudnia! Do ogarnięcia zostało jeszcze ${remainingTodayCount} ${pluralizeVisits(remainingTodayCount)}.`
+    }
+    return 'Dobry wieczór! Zobacz, jak wygląda reszta dnia i jutrzejszy plan.'
+  }, [todayBookings.length, currentHour, remainingTodayCount])
+
+  const daySummary = useMemo(() => {
+    if (todayBookings.length === 0) {
+      return { count: 0, start: '—', end: '—' }
+    }
+    const first = todayBookings[0]
+    const last = todayBookings[todayBookings.length - 1]
+    const start = first.startTime || first.time || '—'
+    const end = last.endTime || minutesToTime(getBookingEndMin(last))
+    return {
+      count: todayBookings.length,
+      start,
+      end,
+    }
+  }, [todayBookings])
+
+  const nextVisitInfo = useMemo(() => {
+    if (todayBookings.length === 0) return null
+    const inProgress = todayBookings.find(
+      (b) => getBookingStartMin(b) <= nowMinutes && nowMinutes < getBookingEndMin(b)
+    )
+    if (inProgress) {
+      return { booking: inProgress, isInProgress: true }
+    }
+    const upcoming = todayBookings.find((b) => getBookingStartMin(b) > nowMinutes)
+    if (upcoming) {
+      return { booking: upcoming, isInProgress: false }
+    }
+    return null
+  }, [todayBookings, nowMinutes])
+
+  const toggleExpanded = (bookingId) => {
+    setExpandedBookingIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(bookingId)) {
+        next.delete(bookingId)
+      } else {
+        next.add(bookingId)
+      }
+      return next
+    })
+  }
+
+  const renderNextDogCard = () => {
+    if (!nextVisitInfo) {
+      if (todayBookings.length === 0) return null
+      return (
+        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 flex items-center gap-3.5 border border-[#2d374a]/15">
+          <div className="w-11 h-11 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-[#2d374a]" />
+          </div>
+          <div>
+            <h2 className="font-title text-lg sm:text-xl text-[#2d374a] m-0">
+              Wszystkie dzisiejsze wizyty zakończone
+            </h2>
+            <p className="text-sm font-semibold text-[#294156]/80 m-0">
+              Poniżej znajdziesz podsumowanie dzisiejszego dnia oraz listę na jutro.
+            </p>
+          </div>
+        </section>
+      )
+    }
+
+    const { booking, isInProgress } = nextVisitInfo
+    const matchedDog = findMatchingDog(dogs, {
+      dogId: booking.dogId,
+      dogName: booking.dogName,
+      phone: booking.phone,
+    })
+    const parsed = parseDogNameAndBreed(booking.dogName)
+    const displayName = parsed.name || booking.dogName || 'Pies'
+    const displayBreed = (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+    const warningTags = getWarningTags(matchedDog)
+    const dogKey = getDogCardKey(booking, matchedDog)
+    const startTime = booking.startTime || booking.time || ''
+    const endTime = booking.endTime || ''
+
+    return (
+      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden border border-[#2d374a]/18">
+        <div className="px-4 sm:px-6 py-3 bg-[#f3e206]/45 border-b border-[#2d374a]/15 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#2d374a]/20 text-xs font-extrabold uppercase tracking-wide text-[#2d374a]">
+              <Sparkles className="w-3.5 h-3.5 text-[#2d374a]" />
+              <span>{isInProgress ? 'Teraz w salonie' : 'Następny pies'}</span>
+            </span>
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2d374a] text-white text-sm font-extrabold tabular-nums">
+            <Clock className="w-4 h-4" />
+            <span>
+              {startTime}
+              {endTime ? ` – ${endTime}` : ''}
+            </span>
+          </span>
+        </div>
+
+        <div className="p-4 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
+                <h2 className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 leading-tight">
+                  {displayName}
+                </h2>
+                {displayBreed && (
+                  <p className="text-sm sm:text-base font-bold text-[#294156]/80 m-0 mt-0.5">
+                    {displayBreed}
+                  </p>
+                )}
+              </div>
+
+              {warningTags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {warningTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${getDogTagPillStyle(tag)}`}
+                    >
+                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                      <span>{tag}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {matchedDog?.photoUrl && (
+              <button
+                type="button"
+                onClick={() =>
+                  onZoomImage?.({
+                    src: matchedDog.photoUrl,
+                    alt: displayName,
+                  })
+                }
+                aria-label={`Powiększ zdjęcie: ${displayName}`}
+                title="Kliknij, aby powiększyć"
+                className="p-0 border-0 bg-transparent rounded-full cursor-pointer group shrink-0"
+              >
+                <img
+                  src={getOptimizedDogPhotoUrl(matchedDog.photoUrl)}
+                  alt={displayName}
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#2d374a]/20 shadow-[0_4px_12px_rgba(45,55,74,0.16)] group-hover:scale-[1.03] transition-transform object-cover bg-white"
+                />
+              </button>
+            )}
+          </div>
+
+          <GroomingRecipeCompact recipe={matchedDog?.groomingRecipe} compact />
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onOpenDogCard?.(dogKey)}
+              className="btn-base px-5 py-2.5 rounded-[14px] bg-[#b0ddd3] hover:bg-[#9ad2c5] font-extrabold text-sm sm:text-base text-[#2d374a] shadow-[0_3px_10px_rgba(45,55,74,0.14)]"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Otwórz kartę</span>
+            </button>
+
+            {booking.phone && (
+              <div className="flex items-center gap-2">
+                <a
+                  href={`tel:${getCleanTelPhone(booking.phone)}`}
+                  className="w-10 h-10 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
+                  title={`Zadzwoń: ${booking.phone}`}
+                  aria-label={`Zadzwoń do właściciela ${displayName}`}
+                >
+                  <Phone className="w-4 h-4" />
+                </a>
+                <a
+                  href={`sms:${getCleanTelPhone(booking.phone)}`}
+                  className="w-10 h-10 rounded-full bg-[#f9f9f9] hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
+                  title={`Wyślij SMS: ${booking.phone}`}
+                  aria-label={`Wyślij SMS do właściciela ${displayName}`}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* 1. Nagłówek powitalny */}
+      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+        <div className="p-5 sm:p-6 bg-gradient-to-br from-[#c2e8fb]/65 via-[#e6c6db]/35 to-[#b0ddd3]/45 border-b border-[#2d374a]/12 space-y-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#294156]/80">
+            <Sun className="w-4 h-4 text-[#2d374a]" />
+            <span>{formatTodayHeaderDate(now)}</span>
+          </div>
+
+          <h1 className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 leading-snug">
+            {greetingText}
+          </h1>
+        </div>
+
+        {/* 3 minimalistyczne kafelki podsumowania dnia */}
+        <div className="p-4 sm:p-5 grid grid-cols-3 gap-2.5 sm:gap-3 bg-white">
+          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
+            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
+              Liczba wizyt dziś
+            </p>
+            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+              {daySummary.count}
+            </p>
+          </div>
+
+          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
+            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
+              Start
+            </p>
+            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+              {daySummary.start}
+            </p>
+          </div>
+
+          <div className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3 text-center">
+            <p className="text-[11px] sm:text-xs font-bold text-[#294156]/75 m-0">
+              Koniec
+            </p>
+            <p className="font-title text-2xl sm:text-3xl text-[#2d374a] m-0 mt-0.5 tabular-nums">
+              {daySummary.end}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Wyróżniona karta „Następny pies” */}
+      {renderNextDogCard()}
+
+      {/* 3. Animowana lista dzisiejszych wizyt */}
+      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Coffee className="w-5 h-5 text-[#2d374a]" />
+            <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] m-0">
+              Dzisiejsze wizyty
+            </h2>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#c2e8fb]/65 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
+            {todayBookings.length}
+          </span>
+        </div>
+
+        {todayBookings.length === 0 ? (
+          <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-6 text-center space-y-1">
+            <Dog className="w-8 h-8 text-[#294156]/45 mx-auto" />
+            <p className="font-bold text-base text-[#2d374a] m-0">
+              Brak zaplanowanych wizyt na dziś
+            </p>
+            <p className="text-sm font-medium text-[#294156]/75 m-0">
+              Czas na spokojną kawę i przygotowanie salonu.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {todayBookings.map((booking, idx) => {
+              const isExpanded = expandedBookingIds.has(booking.id)
+              const matchedDog = findMatchingDog(dogs, {
+                dogId: booking.dogId,
+                dogName: booking.dogName,
+                phone: booking.phone,
+              })
+              const parsed = parseDogNameAndBreed(booking.dogName)
+              const displayName = parsed.name || booking.dogName || 'Pies'
+              const displayBreed =
+                (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const warningTags = getWarningTags(matchedDog)
+              const cleanPhone = getCleanTelPhone(booking.phone)
+              const dogKey = getDogCardKey(booking, matchedDog)
+              const startTime = booking.startTime || booking.time || ''
+              const hasRecipe = hasAnyGroomingRecipeValue(matchedDog?.groomingRecipe)
+
+              return (
+                <article
+                  key={booking.id}
+                  style={{ animationDelay: `${idx * 65}ms` }}
+                  className="today-stagger-item rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/18 overflow-hidden transition-shadow hover:shadow-[0_4px_12px_rgba(45,55,74,0.1)]"
+                >
+                  {/* Wersja zwinięta / nagłówek akordeonu */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpanded(booking.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        toggleExpanded(booking.id)
+                      }
+                    }}
+                    className="p-3.5 sm:p-4 flex items-center justify-between gap-2.5 cursor-pointer select-none hover:bg-[#f3f5f8] transition-colors"
+                  >
+                    <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f3e206] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] tabular-nums shrink-0">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{startTime}</span>
+                      </span>
+
+                      <div className="min-w-0 flex items-center gap-2">
+                        {warningTags.length > 0 && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full bg-[#ed254f] shrink-0 shadow-[0_0_0_3px_rgba(237,37,79,0.18)]"
+                            title={warningTags.join(', ')}
+                          />
+                        )}
+                        <span className="font-bold text-sm sm:text-base text-[#2d374a] truncate">
+                          {displayName}
+                        </span>
+                        {displayBreed && (
+                          <span className="text-xs sm:text-sm font-semibold text-[#294156]/75 truncate">
+                            ({displayBreed})
+                          </span>
+                        )}
+                      </div>
+
+                      {warningTags.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {warningTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold leading-tight ${getDogTagPillStyle(tag)}`}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <ActualDurationBadge
+                        plannedMinutes={getPlannedBookingMinutes(booking)}
+                        actualMinutes={booking.actualDurationMinutes}
+                      />
+                    </div>
+
+                    {/* Ikony szybkiego kontaktu + strzałka */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {cleanPhone && (
+                        <>
+                          <a
+                            href={`tel:${cleanPhone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Zadzwoń: ${booking.phone}`}
+                            aria-label={`Zadzwoń do ${displayName}`}
+                            className="w-9 h-9 rounded-full bg-white hover:bg-[#b0ddd3] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
+                          >
+                            <Phone className="w-4 h-4" />
+                          </a>
+                          <a
+                            href={`sms:${cleanPhone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Wyślij SMS: ${booking.phone}`}
+                            aria-label={`Wyślij SMS do ${displayName}`}
+                            className="w-9 h-9 rounded-full bg-white hover:bg-[#f3e206] border border-[#2d374a]/18 flex items-center justify-center text-[#2d374a] transition-colors"
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                          </a>
+                        </>
+                      )}
+
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-[#294156] transition-transform duration-300 ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Wersja rozwinięta (płynne rozwijanie CSS transition) */}
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+                      isExpanded
+                        ? 'grid-rows-[1fr] opacity-100'
+                        : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="px-3.5 sm:px-4 pb-4 pt-2 border-t border-[#2d374a]/10 space-y-3 bg-white/60">
+                        {matchedDog?.generalNotes?.trim() && (
+                          <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-white border border-[#2d374a]/12 rounded-[10px] px-3 py-2">
+                            <StickyNote className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                            <span className="whitespace-pre-line break-words">
+                              {matchedDog.generalNotes.trim()}
+                            </span>
+                          </div>
+                        )}
+
+                        {booking.notes && (
+                          <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#c2e8fb]/40 border border-[#2d374a]/15 rounded-[10px] px-3 py-2">
+                            <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                            <span>{booking.notes}</span>
+                          </div>
+                        )}
+
+                        {booking.visitNotes && (
+                          <div className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#294156] bg-[#f3e206]/25 border border-[#2d374a]/15 rounded-[10px] px-3 py-2">
+                            <FileText className="w-4 h-4 shrink-0 mt-0.5 text-[#2d374a]" />
+                            <span>
+                              <strong className="font-bold">Notatka z wizyty:</strong>{' '}
+                              {booking.visitNotes}
+                            </span>
+                          </div>
+                        )}
+
+                        {hasRecipe && (
+                          <GroomingRecipeCompact
+                            recipe={matchedDog?.groomingRecipe}
+                            compact
+                          />
+                        )}
+
+                        <ActualDurationControl
+                          mode="inline"
+                          idPrefix={`today-${booking.id}`}
+                          bookingDate={booking.date}
+                          startTime={startTime}
+                          plannedMinutes={getPlannedBookingMinutes(booking)}
+                          actualMinutes={booking.actualDurationMinutes}
+                          onSave={(val) =>
+                            updateBookingVisitDetails(booking.id, {
+                              actualDurationMinutes: val,
+                            })
+                          }
+                        />
+
+                        <div className="flex items-center justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDogCard?.(dogKey)}
+                            className="btn-base px-4 py-2 !min-h-[40px] rounded-[12px] bg-[#b0ddd3] hover:bg-[#9ad2c5] font-bold text-xs sm:text-sm text-[#2d374a]"
+                          >
+                            <BookOpen className="w-4 h-4 shrink-0" />
+                            <span>Otwórz kartę</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 4. Sekcja „Do potwierdzenia / Jutro” */}
+      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="w-5 h-5 text-[#2d374a]" />
+            <div>
+              <h2 className="font-title text-xl sm:text-2xl text-[#2d374a] m-0">
+                Do potwierdzenia / Jutro
+              </h2>
+              <p className="text-xs font-semibold text-[#294156]/70 m-0 capitalize">
+                {formatTomorrowHeaderDate(tomorrowStr)}
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#e6c6db]/75 border border-[#2d374a]/15 text-xs font-extrabold text-[#2d374a] tabular-nums">
+            {tomorrowBookings.length}
+          </span>
+        </div>
+
+        {tomorrowBookings.length === 0 ? (
+          <div className="rounded-[16px] bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 p-5 text-center">
+            <p className="font-bold text-sm sm:text-base text-[#294156]/80 m-0">
+              Brak zaplanowanych wizyt na jutro.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {tomorrowBookings.map((booking) => {
+              const matchedDog = findMatchingDog(dogs, {
+                dogId: booking.dogId,
+                dogName: booking.dogName,
+                phone: booking.phone,
+              })
+              const parsed = parseDogNameAndBreed(booking.dogName)
+              const displayName = parsed.name || booking.dogName || 'pieska'
+              const displayBreed =
+                (booking.breed || '').trim() || matchedDog?.breed || parsed.breed
+              const visitTime = booking.startTime || booking.time || ''
+              const smsPhone = formatSmsPhoneWithPL(booking.phone)
+              const smsBody = encodeURIComponent(
+                `Cześć! Przypominam o jutrzejszej wizycie ${displayName} o godzinie ${visitTime}. Do zobaczenia w salonie!`
+              )
+              const smsHref = smsPhone ? `sms:${smsPhone}?body=${smsBody}` : null
+
+              return (
+                <div
+                  key={booking.id}
+                  className="rounded-[16px] bg-[#f9f9f9] border border-[#2d374a]/15 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#c2e8fb] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] tabular-nums shrink-0">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{visitTime}</span>
+                    </span>
+
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm sm:text-base text-[#2d374a]">
+                        {displayName}
+                      </span>
+                      {displayBreed && (
+                        <span className="text-xs sm:text-sm font-semibold text-[#294156]/75 ml-1.5">
+                          ({displayBreed})
+                        </span>
+                      )}
+                      {booking.ownerName && (
+                        <span className="block text-xs font-medium text-[#294156]/70">
+                          {booking.ownerName}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {smsHref ? (
+                    <a
+                      href={smsHref}
+                      className="btn-base px-3.5 py-2 !min-h-[40px] rounded-[12px] bg-[#f3e206] hover:bg-[#e5d505] font-extrabold text-xs sm:text-sm text-[#2d374a] shrink-0"
+                    >
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>Przypomnij SMS</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#294156]/55">
+                      Brak numeru
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

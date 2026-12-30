@@ -24,6 +24,7 @@ import {
   Scissors,
   Sparkles,
   StickyNote,
+  Sun,
   Timer,
   Trash2,
   User,
@@ -73,6 +74,7 @@ import {
 } from '../services/cloudinaryService'
 import DogsTab from '../components/DogsTab'
 import StatsTab from '../components/StatsTab'
+import TodayTab from '../components/TodayTab'
 import BreedAutocomplete from '../components/BreedAutocomplete'
 import TimePicker from '../components/TimePicker'
 import DatePicker from '../components/DatePicker'
@@ -534,7 +536,13 @@ export default function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
   const activeTab =
-    rawTab === 'dogs' ? 'dogs' : rawTab === 'stats' ? 'stats' : 'calendar'
+    rawTab === 'calendar'
+      ? 'calendar'
+      : rawTab === 'dogs'
+      ? 'dogs'
+      : rawTab === 'stats'
+      ? 'stats'
+      : 'today'
   const selectedDogKey =
     activeTab === 'dogs' ? searchParams.get('dog') || null : null
 
@@ -562,12 +570,15 @@ export default function AdminPage() {
       } else if (tab === 'stats') {
         next.set('tab', 'stats')
         next.delete('dog')
-      } else {
-        next.delete('tab')
+      } else if (tab === 'calendar') {
+        next.set('tab', 'calendar')
         next.delete('dog')
         next.set('view', calendarView)
         next.set('date', selectedDate)
         next.set('month', formatMonthStr(viewYear, viewMonth))
+      } else {
+        next.delete('tab')
+        next.delete('dog')
       }
       return next
     })
@@ -1936,7 +1947,14 @@ export default function AdminPage() {
         </div>
       )}
 
-      {activeTab === 'dogs' ? (
+      {activeTab === 'today' ? (
+        <TodayTab
+          bookings={bookings}
+          dogs={dogs}
+          onOpenDogCard={handleSelectDogKey}
+          onZoomImage={setLightboxImage}
+        />
+      ) : activeTab === 'dogs' ? (
         <DogsTab
           dogs={dogs}
           bookings={bookings}
@@ -2937,12 +2955,25 @@ export default function AdminPage() {
       )}
 
       {/* Stała dolna nawigacja na telefonach (mobile-first) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#2d374a]/15 px-2.5 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
-        <div className="max-w-lg mx-auto grid grid-cols-3 gap-1.5">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#2d374a]/15 px-2 py-2 shadow-[0_-4px_0_rgba(45,55,74,0.12)]">
+        <div className="max-w-lg mx-auto grid grid-cols-4 gap-1.5">
+          <button
+            type="button"
+            onClick={() => navigateAdminTab('today')}
+            className={`min-h-[46px] px-1.5 rounded-[12px] border font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
+              activeTab === 'today'
+                ? 'bg-[#e6c6db] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
+                : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
+            }`}
+          >
+            <Sun className="w-4 h-4 shrink-0" />
+            <span className="truncate">Dziś</span>
+          </button>
+
           <button
             type="button"
             onClick={() => navigateAdminTab('calendar')}
-            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-1.5 rounded-[12px] border font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
               activeTab === 'calendar'
                 ? 'bg-[#c2e8fb] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
@@ -2961,7 +2992,7 @@ export default function AdminPage() {
                 navigateAdminTab('dogs')
               }
             }}
-            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-1.5 rounded-[12px] border font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
               activeTab === 'dogs'
                 ? 'bg-[#f3e206] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'
@@ -2974,7 +3005,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={() => navigateAdminTab('stats')}
-            className={`min-h-[46px] px-2 rounded-[12px] border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[46px] px-1.5 rounded-[12px] border font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
               activeTab === 'stats'
                 ? 'bg-[#b0ddd3] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
                 : 'bg-[#f9f9f9] border-[#2d374a]/15 text-[#294156]'

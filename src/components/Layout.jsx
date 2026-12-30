@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { BarChart3, BookOpen, Calendar, Home, Lock, LogOut, Menu, X } from 'lucide-react'
+import { BarChart3, BookOpen, Calendar, Home, Lock, LogOut, Menu, Sun, X } from 'lucide-react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 import logoImg from '../assets/Menu/LOGO.svg'
@@ -16,7 +16,13 @@ export default function Layout({ children }) {
 
   const rawTab = searchParams.get('tab')
   const activeTab =
-    rawTab === 'dogs' ? 'dogs' : rawTab === 'stats' ? 'stats' : 'calendar'
+    rawTab === 'calendar'
+      ? 'calendar'
+      : rawTab === 'dogs'
+      ? 'dogs'
+      : rawTab === 'stats'
+      ? 'stats'
+      : 'today'
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -47,7 +53,9 @@ export default function Layout({ children }) {
 
   const handleSelectAdminTab = (tab) => {
     setMenuOpen(false)
-    if (tab === 'dogs') {
+    if (tab === 'calendar') {
+      navigate('/admin?tab=calendar')
+    } else if (tab === 'dogs') {
       navigate('/admin?tab=dogs')
     } else if (tab === 'stats') {
       navigate('/admin?tab=stats')
@@ -150,6 +158,19 @@ export default function Layout({ children }) {
 
             {adminUser && (
               <>
+                <button
+                  type="button"
+                  onClick={() => handleSelectAdminTab('today')}
+                  className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-[12px] border font-bold text-base flex items-center gap-3 cursor-pointer transition-all text-left ${
+                    activeTab === 'today'
+                      ? 'bg-[#e6c6db] border-[#2d374a]/35 shadow-[0_3px_8px_rgba(45,55,74,0.15)] text-[#2d374a]'
+                      : 'bg-transparent border-transparent text-[#294156] hover:bg-[#f9f9f9]'
+                  }`}
+                >
+                  <Sun className="w-5 h-5 shrink-0" />
+                  <span>Dziś</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleSelectAdminTab('calendar')}

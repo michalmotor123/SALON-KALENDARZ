@@ -345,3 +345,19 @@
   border-color: rgba(45, 55, 74, 0.45);
   box-shadow: 0 0 0 3px rgba(45, 55, 74, 0.14);
 }
+
+/* Animacja kart w zakładce Dziś (staggered fade-in + slide-up) */
+@keyframes todayFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.today-stagger-item {
+  animation: todayFadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
