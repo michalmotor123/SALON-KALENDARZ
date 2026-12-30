@@ -29,7 +29,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { auth } from '../firebase'
-import { SERVICES } from '../constants/services'
+import { SERVICES, formatPrice, getBookingPrice } from '../constants/services'
 import {
   createAdminBooking,
   deleteBooking,
@@ -1900,6 +1900,7 @@ export default function AdminPage() {
                   SOURCE_BADGE_STYLES[source] || 'bg-gray-100 text-[#2d374a]'
                 const matchedDog = findMatchingDog(dogs, booking)
                 const isCreatingDog = creatingDogFromBookingId === booking.id
+                const bookingPrice = getBookingPrice(booking)
 
                 return (
                   <article
@@ -1926,12 +1927,19 @@ export default function AdminPage() {
                             </span>
                           </div>
 
-                          {booking.serviceName && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
-                              <Scissors className="w-3.5 h-3.5 shrink-0" />
-                              <span>{booking.serviceName}</span>
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {booking.serviceName && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#2d374a] text-xs font-bold text-[#2d374a]">
+                                <Scissors className="w-3.5 h-3.5 shrink-0" />
+                                <span>{booking.serviceName}</span>
+                              </span>
+                            )}
+                            {bookingPrice > 0 && (
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d8f3dc] border border-[#2d374a] text-xs font-extrabold text-[#2d374a] tabular-nums">
+                                {formatPrice(bookingPrice)}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Dane psa i kontakt */}
@@ -2841,7 +2849,7 @@ export default function AdminPage() {
                         title={`${srv.name} (${srv.price} zł+)`}
                         aria-label={`${srv.name} (${srv.durationMinutes} min, ${srv.price} zł+)`}
                         onClick={() => handleFormServiceChange(srv.id)}
-                        className={`min-h-[46px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
+                        className={`min-h-[54px] px-1 py-1.5 rounded-[10px] text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-0.5 ${
                           active
                             ? `${style.active} border-2 border-[#2d374a] shadow-[2px_2px_0_#2d374a]`
                             : `${style.idle} border border-[#2d374a]/20 hover:border-[#2d374a]/50`
@@ -2861,6 +2869,9 @@ export default function AdminPage() {
                         </span>
                         <span className="text-[9.5px] sm:text-[10px] font-semibold text-[#294156]/80 leading-none tracking-tight sm:tracking-normal whitespace-nowrap">
                           {formatDurationShort(srv.durationMinutes)}
+                        </span>
+                        <span className="text-[9.5px] sm:text-[10px] font-extrabold text-[#2d374a] leading-none whitespace-nowrap">
+                          {srv.price} zł
                         </span>
                       </button>
                     )

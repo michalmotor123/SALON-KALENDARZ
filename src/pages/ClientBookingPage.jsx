@@ -448,6 +448,7 @@ export default function ClientBookingPage() {
         time: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         durationMinutes: selectedSlot.durationMinutes,
+        price: selectedService.price,
         dogName: dogName.trim(),
         breed: breed.trim(),
         phone: phone.trim(),
@@ -506,7 +507,10 @@ export default function ClientBookingPage() {
                   alt=""
                   className="w-7 h-5 object-contain shrink-0"
                 />
-                <span>{confirmedBooking.serviceName}</span>
+                <span>
+                  {confirmedBooking.serviceName}
+                  {confirmedBooking.price ? ` · ${confirmedBooking.price} zł+` : ''}
+                </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <CalendarDays className="w-5 h-5 shrink-0 text-[#2d374a]" />
