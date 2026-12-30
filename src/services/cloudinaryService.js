@@ -143,3 +143,11 @@ export function getOptimizedDogPhotoUrl(
   if (url.includes(`/upload/${transform}/`)) return url
   return url.replace('/upload/', `/upload/${transform}/`)
 }
+
+/**
+ * Returns the full-resolution Cloudinary URL optimized with q_auto,f_auto
+ * without cropping (for Lightbox preview).
+ */
+export function getFullCloudinaryPhotoUrl(url) {
+  return getOptimizedDogPhotoUrl(url, 'q_auto,f_auto')
+}
