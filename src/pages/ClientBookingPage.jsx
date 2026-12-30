@@ -611,8 +611,8 @@ export default function ClientBookingPage() {
       )}
 
       {/* KROK 1: Wybór usługi */}
-      <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
-        <div className="flex items-center gap-3 mb-5">
+      <section className="bg-white rounded-[24px] hard-shadow-md overflow-hidden">
+        <div className="flex items-center gap-3 p-5 sm:px-7 sm:py-5 bg-[#c2e8fb]/50 border-b border-[#2d374a]/15">
           <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
             1
           </span>
@@ -625,6 +625,8 @@ export default function ClientBookingPage() {
             </p>
           </div>
         </div>
+
+        <div className="p-5 sm:p-7">
 
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 py-1 pb-3 -mx-1 px-1 no-scrollbar sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:py-0 sm:pb-0 sm:mx-0 sm:px-0">
           {SERVICES.map((service) => {
@@ -671,11 +673,12 @@ export default function ClientBookingPage() {
         <p className="sm:hidden text-xs font-bold text-[#294156]/75 mt-1 text-right">
           Przesuń palcem w bok →
         </p>
+        </div>
       </section>
 
       {/* KROK 2: Kalendarz miesięczny (zawsze widoczny) */}
-      <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
-        <div className="flex items-center gap-3 mb-5">
+      <section className="bg-white rounded-[24px] hard-shadow-md overflow-hidden">
+        <div className="flex items-center gap-3 p-5 sm:px-7 sm:py-5 bg-[#e6c6db]/45 border-b border-[#2d374a]/15">
           <span className="w-9 h-9 rounded-full bg-[#e6c6db] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
             2
           </span>
@@ -690,6 +693,8 @@ export default function ClientBookingPage() {
             </p>
           </div>
         </div>
+
+        <div className="p-5 sm:p-7">
 
         {loading ? (
           <div className="space-y-4">
@@ -857,6 +862,7 @@ export default function ClientBookingPage() {
             </div>
           </div>
         )}
+        </div>
       </section>
 
       {/* KROK 3: Wybór godziny */}
@@ -872,8 +878,8 @@ export default function ClientBookingPage() {
       )}
 
       {selectedService && activeDay && (
-        <section className="bg-white rounded-[24px] hard-shadow-md p-5 sm:p-7">
-          <div className="flex items-center gap-3 mb-5">
+        <section className="bg-white rounded-[24px] hard-shadow-md overflow-hidden">
+          <div className="flex items-center gap-3 p-5 sm:px-7 sm:py-5 bg-[#b0ddd3]/50 border-b border-[#2d374a]/15">
             <span className="w-9 h-9 rounded-full bg-[#b0ddd3] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
               3
             </span>
@@ -886,6 +892,8 @@ export default function ClientBookingPage() {
               </p>
             </div>
           </div>
+
+          <div className="p-5 sm:p-7">
 
           {activeDay.slots.length === 0 ? (
             <div className="bg-[#e6c6db] rounded-[16px] border border-[#2d374a]/18 p-4 font-semibold text-[#294156]">
@@ -927,13 +935,14 @@ export default function ClientBookingPage() {
               )}
             </>
           )}
+          </div>
         </section>
       )}
 
       {/* KROK 4: Formularz kontaktowy */}
       {selectedService && activeDay && selectedSlot && (
-        <section className="bg-white rounded-[24px] hard-shadow-pink p-5 sm:p-7">
-          <div className="flex items-center gap-3 mb-5">
+        <section className="bg-white rounded-[24px] hard-shadow-pink overflow-hidden">
+          <div className="flex items-center gap-3 p-5 sm:px-7 sm:py-5 bg-[#f3e206]/25 border-b border-[#2d374a]/15">
             <span className="w-9 h-9 rounded-full bg-[#f3e206] border border-[#2d374a]/18 shadow-[0_3px_8px_rgba(45,55,74,0.15)] flex items-center justify-center font-title text-lg text-[#2d374a]">
               4
             </span>
@@ -946,6 +955,8 @@ export default function ClientBookingPage() {
               </p>
             </div>
           </div>
+
+          <div className="p-5 sm:p-7">
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1036,6 +1047,7 @@ export default function ClientBookingPage() {
               </button>
             </div>
           </form>
+          </div>
         </section>
       )}
     </div>

@@ -682,9 +682,9 @@ export default function DogsTab({
         </div>
 
         {/* Karta psa */}
-        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-4">
+        <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
           {/* Górna sekcja: dane psa + miniaturka zdjęcia w prawym górnym rogu */}
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-4 p-5 sm:px-6 sm:py-5 bg-[#c2e8fb]/55 border-b border-[#2d374a]/15">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -873,7 +873,7 @@ export default function DogsTab({
           </div>
 
           {photoError && (
-            <div className="bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+            <div className="mx-5 sm:mx-6 mt-4 bg-[#ed254f] text-white border border-[#2d374a]/18 rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{photoError}</span>
@@ -889,6 +889,7 @@ export default function DogsTab({
             </div>
           )}
 
+          <div className="p-5 sm:p-6 space-y-4">
           {/* Ogólne notatki o psie — spójny kontener na każdej karcie */}
           {!selectedEntry.isSaved ? (
             <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-2.5 text-xs font-medium text-[#294156]/70 flex items-center gap-2">
@@ -1002,11 +1003,12 @@ export default function DogsTab({
               <span className="font-extrabold text-[#2d374a]">{formatPrice(visitSummary.totalPrice)}</span>
             </div>
           </div>
+          </div>
         </section>
 
         {/* Chronologiczna historia wizyt (od najnowszej do najstarszej) */}
-        <section className="bg-white rounded-[24px] hard-shadow-lg p-5 sm:p-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:px-6 sm:py-5 bg-[#b0ddd3]/55 border-b border-[#2d374a]/15">
             <h3 className="font-title text-xl sm:text-2xl text-[#2d374a] flex items-center gap-2 m-0">
               <Scissors className="w-5 h-5" />
               <span>Historia wizyt ({selectedEntry.bookings.length})</span>
@@ -1016,7 +1018,7 @@ export default function DogsTab({
               <button
                 type="button"
                 onClick={toggleAllVisits}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f9f9f9] hover:bg-[#c2e8fb]/50 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/85 hover:bg-[#c2e8fb]/60 border border-[#2d374a]/18 text-xs font-extrabold text-[#2d374a] cursor-pointer"
               >
                 {anyVisitExpanded ? (
                   <>
@@ -1032,6 +1034,8 @@ export default function DogsTab({
               </button>
             )}
           </div>
+
+          <div className="p-5 sm:p-6 space-y-3">
 
           {selectedEntry.bookings.length === 0 ? (
             <div className="bg-[#c2e8fb]/40 border border-[#2d374a]/18 rounded-[16px] p-5 text-center font-semibold text-[#294156]">
@@ -1148,6 +1152,7 @@ export default function DogsTab({
               })}
             </div>
           )}
+          </div>
         </section>
 
         {dogModalOpen && (
@@ -1199,8 +1204,8 @@ export default function DogsTab({
       )}
 
       {/* Pasek wyszukiwania i przycisk + Nowa karta psa */}
-      <section className="bg-white rounded-[24px] hard-shadow-lg p-4 sm:p-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
+      <section className="bg-white rounded-[24px] hard-shadow-lg overflow-hidden">
+        <div className="flex items-center justify-between gap-3 p-4 sm:px-6 sm:py-5 bg-[#f3e206]/35 border-b border-[#2d374a]/15">
           <div>
             <h2 className="font-title text-2xl text-[#2d374a] leading-none">
               Karty psów ({combinedDogEntries.length})
@@ -1217,6 +1222,8 @@ export default function DogsTab({
             <Plus className="w-5 h-5" />
           </button>
         </div>
+
+        <div className="p-4 sm:p-6 space-y-4">
 
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
           <div className="relative">
@@ -1311,6 +1318,7 @@ export default function DogsTab({
             </button>
           </div>
         )}
+        </div>
       </section>
 
       {/* Lista kart */}

@@ -520,17 +520,17 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Sekcja filtrów */}
-      <section className="bg-white rounded-[20px] sm:rounded-[24px] hard-shadow-lg p-3.5 sm:p-5 space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
+      <section className="bg-white rounded-[20px] sm:rounded-[24px] hard-shadow-lg overflow-hidden">
+        <div className="flex items-center justify-between gap-2 p-3.5 sm:px-5 sm:py-4 bg-[#b0ddd3]/55 border-b border-[#2d374a]/15">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-[10px] bg-[#c2e8fb] border border-[#2d374a]/18 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[10px] bg-white/85 border border-[#2d374a]/18 flex items-center justify-center shrink-0">
               <Filter className="w-4 h-4 text-[#2d374a]" />
             </div>
             <div>
               <h2 className="font-title text-lg sm:text-xl text-[#2d374a] leading-tight">
                 Statystyki salonu
               </h2>
-              <p className="text-xs text-[#294156]/75 font-semibold">
+              <p className="text-xs text-[#294156]/80 font-semibold">
                 Dane obliczane na bieżąco z wizyt i kart psów
               </p>
             </div>
@@ -540,13 +540,15 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#f9f9f9] hover:bg-[#f3e206] border border-[#2d374a]/18 text-xs font-bold text-[#2d374a] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-white/85 hover:bg-[#f3e206] border border-[#2d374a]/18 text-xs font-bold text-[#2d374a] cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Resetuj</span>
             </button>
           )}
         </div>
+
+        <div className="p-3.5 sm:p-5 space-y-3.5">
 
         {/* Szybkie przyciski zakresu dat */}
         <div className="space-y-1.5">
@@ -655,6 +657,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
               ))}
             </select>
           </div>
+        </div>
         </div>
       </section>
 
@@ -767,20 +770,20 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
           {/* 1. Wg wielkości / usługi */}
-          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+          <section className="bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#c2e8fb]/55 border-b border-[#2d374a]/15">
               <div className="flex items-center gap-2">
                 <Scissors className="w-4 h-4 text-[#2d374a]" />
                 <h3 className="font-title text-lg text-[#2d374a]">
                   Wg wielkości / usługi
                 </h3>
               </div>
-              <span className="text-xs font-bold text-[#294156]/70">
+              <span className="text-xs font-bold text-[#294156]/80">
                 % czasu pracy
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="p-4 sm:p-5 space-y-2.5">
               {stats.sizeStats.map((item) => {
                 const timePct =
                   stats.totalMinutes > 0
@@ -821,20 +824,21 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </section>
 
           {/* 2. Wg dni tygodnia (Pon–Ndz) */}
-          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+          <section className="bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-[#2d374a]" />
                 <h3 className="font-title text-lg text-[#2d374a]">
                   Wg dni tygodnia
                 </h3>
               </div>
-              <span className="text-xs font-bold text-[#294156]/70">
+              <span className="text-xs font-bold text-[#294156]/80">
                 Rozkład Pn–Nd
               </span>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 items-end h-44 pt-4">
+            <div className="p-4 sm:p-5">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 items-end h-44 pt-2">
               {stats.weekdayStats.map((wd) => {
                 const heightPct =
                   wd.count > 0
@@ -870,21 +874,24 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                 )
               })}
             </div>
+            </div>
           </section>
 
           {/* 3. Wg rasy psa (TOP 10) */}
-          <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+          <section className="bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#b0ddd3]/55 border-b border-[#2d374a]/15">
               <div className="flex items-center gap-2">
                 <Dog className="w-4 h-4 text-[#2d374a]" />
                 <h3 className="font-title text-lg text-[#2d374a]">
                   Wg rasy psa (TOP 10)
                 </h3>
               </div>
-              <span className="text-xs font-bold text-[#294156]/70">
+              <span className="text-xs font-bold text-[#294156]/80">
                 Udział w wizytach
               </span>
             </div>
+
+            <div className="p-4 sm:p-5">
 
             {stats.topBreeds.length === 0 ? (
               <p className="text-sm text-[#294156]/75 py-4">
@@ -918,12 +925,13 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                 })}
               </div>
             )}
+            </div>
           </section>
 
           {/* 4. Wg źródła zapisu + Charakterystyka wizyt */}
           <div className="space-y-4 sm:space-y-5">
-            <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
+            <section className="bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#f3e206]/30 border-b border-[#2d374a]/15">
                 <div className="flex items-center gap-2">
                   <PieChart className="w-4 h-4 text-[#2d374a]" />
                   <h3 className="font-title text-lg text-[#2d374a]">
@@ -931,6 +939,8 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   </h3>
                 </div>
               </div>
+
+              <div className="p-4 sm:p-5 space-y-3.5">
 
               {/* Pasek skumulowany */}
               <div className="h-5 w-full rounded-full border border-[#2d374a]/18 overflow-hidden flex bg-[#f9f9f9]">
@@ -974,18 +984,19 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   </div>
                 ))}
               </div>
+              </div>
             </section>
 
             {/* Charakterystyka wizyt (z checkboxów) */}
-            <section className="bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2">
+            <section className="bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+              <div className="flex items-center gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#c2e8fb]/55 border-b border-[#2d374a]/15">
                 <Sparkles className="w-4 h-4 text-[#2d374a]" />
                 <h3 className="font-title text-lg text-[#2d374a]">
                   Charakterystyka wizyt
                 </h3>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="p-4 sm:p-5 space-y-2.5">
                 {CHARACTERISTIC_ITEMS.map(({ key, label, barColor, badgeBg, Icon }) => {
                   const count = stats.charCounts[key] || 0
                   const pct =
@@ -1032,19 +1043,20 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
           </div>
 
           {/* 5. Top najwierniejszych klientów (Wg liczby wizyt) */}
-          <section className="lg:col-span-2 bg-white rounded-[20px] hard-shadow-md p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+          <section className="lg:col-span-2 bg-white rounded-[20px] hard-shadow-md overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5 bg-[#e6c6db]/55 border-b border-[#2d374a]/15">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-[#2d374a]" />
                 <h3 className="font-title text-lg sm:text-xl text-[#2d374a]">
                   Top najwierniejszych klientów
                 </h3>
               </div>
-              <span className="text-xs font-bold text-[#294156]/70">
+              <span className="text-xs font-bold text-[#294156]/80">
                 Kliknij, aby otworzyć kartę psa
               </span>
             </div>
 
+            <div className="p-4 sm:p-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {stats.topClients.map((client, idx) => (
                 <button
@@ -1094,6 +1106,7 @@ export default function StatsTab({ dogs = [], bookings = [], onSelectDogKey }) {
                   </div>
                 </button>
               ))}
+            </div>
             </div>
           </section>
         </div>
