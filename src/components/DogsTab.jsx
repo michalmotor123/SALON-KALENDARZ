@@ -570,6 +570,13 @@ export default function DogsTab({
     try {
       const secureUrl = await uploadDogPhoto(file)
       await updateDogPhotoUrl(selectedEntry.dog.id, secureUrl)
+      await addDogGalleryPhotos(selectedEntry.dog.id, [
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          url: secureUrl,
+          addedAt: new Date().toISOString(),
+        },
+      ])
     } catch (err) {
       setPhotoError(err.message || 'Nie udało się wysłać zdjęcia.')
     } finally {
@@ -634,7 +641,14 @@ export default function DogsTab({
     setGalleryError('')
     setDeletingGalleryId(item.id || item.url)
     try {
-      await removeDogGalleryPhoto(selectedEntry.dog.id, item)
+      if (item.isVirtualMain) {
+        await updateDogPhotoUrl(selectedEntry.dog.id, '')
+      } else {
+        await removeDogGalleryPhoto(selectedEntry.dog.id, item)
+        if (selectedEntry.photoUrl === item.url) {
+          await updateDogPhotoUrl(selectedEntry.dog.id, '')
+        }
+      }
     } catch (err) {
       setGalleryError(err?.message || 'Nie udało się usunąć zdjęcia z galerii.')
     } finally {
@@ -1090,9 +1104,24 @@ export default function DogsTab({
 
         {/* Galeria zdjęć psa */}
         {(() => {
-          const galleryItems = [...(selectedEntry.gallery || [])].sort((a, b) =>
+          const sortedGallery = [...(selectedEntry.gallery || [])].sort((a, b) =>
             (b.addedAt || '').localeCompare(a.addedAt || '')
           )
+          const hasMainInGallery =
+            selectedEntry.photoUrl &&
+            sortedGallery.some((item) => item.url === selectedEntry.photoUrl)
+          const galleryItems =
+            selectedEntry.photoUrl && !hasMainInGallery
+              ? [
+                  {
+                    id: 'main-photo',
+                    url: selectedEntry.photoUrl,
+                    isVirtualMain: true,
+                    addedAt: '',
+                  },
+                  ...sortedGallery,
+                ]
+              : sortedGallery
           const isUploadingGallery = Boolean(uploadingGalleryProgress)
           const lightboxImages = galleryItems.map((item, idx) => ({
             src: item.url,
@@ -1733,12 +1762,19 @@ export default function DogsTab({
                         </span>
                       </span>
 
-                      {entry.gallery?.length > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#294156]">
-                          <Images className="w-4 h-4 text-[#2d374a] shrink-0" />
-                          <span>{entry.gallery.length}</span>
-                        </span>
-                      )}
+                      {(() => {
+                        const urls = new Set(
+                          (entry.gallery || []).map((g) => g.url).filter(Boolean)
+                        )
+                        if (entry.photoUrl) urls.add(entry.photoUrl)
+                        if (urls.size === 0) return null
+                        return (
+                          <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#294156]">
+                            <Images className="w-4 h-4 text-[#2d374a] shrink-0" />
+                            <span>{urls.size}</span>
+                          </span>
+                        )
+                      })()}
                     </div>
                   </div>
 
