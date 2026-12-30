@@ -18,19 +18,21 @@ export function compressImage(file, maxSize = 600, quality = 0.75) {
     img.onload = () => {
       URL.revokeObjectURL(objectUrl)
 
-      let width = img.naturalWidth || img.width
-      let height = img.naturalHeight || img.height
+      const origWidth = img.naturalWidth || img.width
+      const origHeight = img.naturalHeight || img.height
 
-      if (!width || !height) {
+      if (!origWidth || !origHeight) {
         reject(new Error('Nie udało się odczytać wymiarów zdjęcia.'))
         return
       }
 
-      const longerSide = Math.max(width, height)
-      if (longerSide > maxSize) {
-        const scale = maxSize / longerSide
-        width = Math.round(width * scale)
-        height = Math.round(height * scale)
+      let width = origWidth
+      let height = origHeight
+
+      if (width > maxSize || height > maxSize) {
+        const scale = Math.min(maxSize / width, maxSize / height)
+        width = Math.max(1, Math.round(width * scale))
+        height = Math.max(1, Math.round(height * scale))
       }
 
       const canvas = document.createElement('canvas')
@@ -54,6 +56,11 @@ export function compressImage(file, maxSize = 600, quality = 0.75) {
             reject(new Error('Nie udało się skompresować zdjęcia.'))
             return
           }
+          const origKb = (file.size / 1024).toFixed(1)
+          const compKb = (blob.size / 1024).toFixed(1)
+          console.log(
+            `[Cloudinary] Kompresja zdjęcia: przed=${origKb} KB (${origWidth}x${origHeight}) -> po=${compKb} KB (${width}x${height}), jakość=${quality}`
+          )
           const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '')
           const compressedFile = new File([blob], `${baseName}.jpg`, {
             type: 'image/jpeg',
