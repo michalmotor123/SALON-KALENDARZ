@@ -540,7 +540,8 @@ export default function TodayTab({
                           <img
                             src={getOptimizedDogPhotoUrl(
                               matchedDog.photoUrl,
-                              'c_fill,w_96,h_96,q_auto,f_auto'
+                              'c_fill,w_96,h_96,q_auto,f_auto',
+                              matchedDog.photoCrop
                             )}
                             alt={displayName}
                             loading="lazy"
@@ -801,7 +802,8 @@ export default function TodayTab({
                         <img
                           src={getOptimizedDogPhotoUrl(
                             matchedDog.photoUrl,
-                            'c_fill,w_96,h_96,q_auto,f_auto'
+                            'c_fill,w_96,h_96,q_auto,f_auto',
+                            matchedDog.photoCrop
                           )}
                           alt={displayName}
                           loading="lazy"
