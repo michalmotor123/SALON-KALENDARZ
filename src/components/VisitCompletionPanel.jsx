@@ -18,6 +18,7 @@ import {
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import VoiceDictationButton from './VoiceDictationButton'
+import VisitPhotosSection from './VisitPhotosSection'
 import { formatPriceDiff, getPriceDiffBadgeClasses } from '../constants/services'
 import { getTodayDateStr } from '../utils/slots'
 
@@ -37,6 +38,8 @@ const PAYMENT_OPTIONS = [
 export default function VisitCompletionPanel({
   booking,
   suggestedPrice = 0,
+  dogName = '',
+  onZoomImage,
   onSave,
 }) {
   const plannedMinutes = getPlannedBookingMinutes(booking)
@@ -341,6 +344,13 @@ export default function VisitCompletionPanel({
           className="w-full rounded-[10px] border border-[#2d374a]/20 focus:border-[#2d374a]/45 focus:outline-none px-3 py-2 text-sm bg-white text-[#2d374a] resize-y min-h-[68px]"
         />
       </div>
+
+      {/* 4. Zdjęcia z wizyty (Przed / Po) */}
+      <VisitPhotosSection
+        booking={booking}
+        dogName={dogName}
+        onZoomImage={onZoomImage}
+      />
 
       {errorMsg && (
         <p className="text-xs font-bold text-[#ed254f] m-0">{errorMsg}</p>

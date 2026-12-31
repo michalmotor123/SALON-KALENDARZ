@@ -61,6 +61,7 @@ import {
   uploadVisitPhoto,
 } from '../services/cloudinaryService'
 import {
+  removeBookingPhoto,
   syncBookingsDogInfo,
   updateBookingVisitDetails,
 } from '../services/bookingService'
@@ -821,11 +822,17 @@ export default function DogsTab({
   }
 
   const handleDeleteGalleryPhoto = async (item) => {
-    if (!selectedEntry?.isSaved || !item) return
+    if (!item) return
+    if (!item.isBookingPhoto && !selectedEntry?.isSaved) return
     setGalleryError('')
     setDeletingGalleryId(item.id || item.url)
     try {
-      if (item.isVirtualMain) {
+      if (item.isBookingPhoto) {
+        await removeBookingPhoto(item.bookingId, item.photoKind, item.url)
+        if (selectedEntry?.isSaved && selectedEntry.photoUrl === item.url) {
+          await updateDogPhotoUrl(selectedEntry.dog.id, '')
+        }
+      } else if (item.isVirtualMain) {
         await updateDogPhotoUrl(selectedEntry.dog.id, '')
       } else {
         await removeDogGalleryPhoto(selectedEntry.dog.id, item)
@@ -1655,7 +1662,49 @@ export default function DogsTab({
 
         {/* Galeria zdjęć psa */}
         {(() => {
-          const sortedGallery = [...(selectedEntry.gallery || [])].sort((a, b) => {
+          const bookingGalleryPhotos = (selectedEntry.bookings || []).flatMap(
+            (booking) => {
+              const visitDate = booking.date || ''
+              const visitTime = booking.startTime || booking.time || ''
+              const addedAt = visitDate
+                ? `${visitDate}T${visitTime || '00:00'}`
+                : ''
+              const beforeItems = (
+                Array.isArray(booking.photosBefore) ? booking.photosBefore : []
+              )
+                .filter(Boolean)
+                .map((url, idx) => ({
+                  id: `booking-${booking.id}-before-${idx}`,
+                  url,
+                  visitDate,
+                  visitTime,
+                  bookingId: booking.id,
+                  photoKind: 'before',
+                  isBookingPhoto: true,
+                  addedAt,
+                }))
+              const afterItems = (
+                Array.isArray(booking.photosAfter) ? booking.photosAfter : []
+              )
+                .filter(Boolean)
+                .map((url, idx) => ({
+                  id: `booking-${booking.id}-after-${idx}`,
+                  url,
+                  visitDate,
+                  visitTime,
+                  bookingId: booking.id,
+                  photoKind: 'after',
+                  isBookingPhoto: true,
+                  addedAt,
+                }))
+              return [...afterItems, ...beforeItems]
+            }
+          )
+
+          const sortedGallery = [
+            ...(selectedEntry.gallery || []),
+            ...bookingGalleryPhotos,
+          ].sort((a, b) => {
             const dateA = a.visitDate || (a.addedAt ? a.addedAt.slice(0, 10) : '')
             const dateB = b.visitDate || (b.addedAt ? b.addedAt.slice(0, 10) : '')
             if (dateB !== dateA) return dateB.localeCompare(dateA)
@@ -1686,13 +1735,20 @@ export default function DogsTab({
           }
           const lightboxImages = galleryItems.map((item, idx) => {
             const dateLabel = formatGalleryItemDate(item)
+            const kindLabel =
+              item.photoKind === 'before'
+                ? 'Przed'
+                : item.photoKind === 'after'
+                  ? 'Po'
+                  : ''
+            const kindSuffix = kindLabel ? ` (${kindLabel})` : ''
             return {
               src: item.url,
               alt: dateLabel
                 ? `${selectedEntry.name} — ${
                     item.visitDate ? `wizyta ${dateLabel}` : dateLabel
-                  }`
-                : `${selectedEntry.name} — zdjęcie ${idx + 1}`,
+                  }${kindSuffix}`
+                : `${selectedEntry.name} — zdjęcie ${idx + 1}${kindSuffix}`,
             }
           })
 
@@ -1799,28 +1855,30 @@ export default function DogsTab({
                   </div>
                 )}
 
-                {!selectedEntry.isSaved ? (
-                  <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-3 text-xs sm:text-sm font-medium text-[#294156]/70 flex items-center gap-2">
-                    <Images className="w-4 h-4 shrink-0 opacity-60" />
-                    <span>
-                      Kliknij „Zapisz jako kartę psa”, aby odblokować galerię zdjęć psa.
-                    </span>
-                  </div>
-                ) : galleryItems.length === 0 ? (
-                  <div className="bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 rounded-[16px] p-5 text-center space-y-2.5">
-                    <p className="text-sm font-semibold text-[#294156]/80 m-0">
-                      Ten pies nie ma jeszcze zdjęć w galerii.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={isUploadingGallery}
-                      onClick={() => galleryInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      <ImagePlus className="w-4 h-4 shrink-0" />
-                      <span>Dodaj pierwsze zdjęcie</span>
-                    </button>
-                  </div>
+                {galleryItems.length === 0 ? (
+                  !selectedEntry.isSaved ? (
+                    <div className="rounded-[14px] border border-dashed border-[#2d374a]/20 bg-[#f9f9f9]/60 px-3.5 py-3 text-xs sm:text-sm font-medium text-[#294156]/70 flex items-center gap-2">
+                      <Images className="w-4 h-4 shrink-0 opacity-60" />
+                      <span>
+                        Kliknij „Zapisz jako kartę psa”, aby odblokować galerię zdjęć psa.
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="bg-[#f9f9f9] border border-dashed border-[#2d374a]/20 rounded-[16px] p-5 text-center space-y-2.5">
+                      <p className="text-sm font-semibold text-[#294156]/80 m-0">
+                        Ten pies nie ma jeszcze zdjęć w galerii.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={isUploadingGallery}
+                        onClick={() => galleryInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e6c6db]/60 hover:bg-[#e6c6db] border border-[#2d374a]/18 text-xs sm:text-sm font-extrabold text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <ImagePlus className="w-4 h-4 shrink-0" />
+                        <span>Dodaj pierwsze zdjęcie</span>
+                      </button>
+                    </div>
+                  )
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {galleryItems.map((item, idx) => {
@@ -1857,10 +1915,24 @@ export default function DogsTab({
                             />
                           </button>
 
-                          {isMainPhoto && (
-                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm pointer-events-none">
-                              Główne
-                            </span>
+                          {(isMainPhoto || item.photoKind) && (
+                            <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1 pointer-events-none">
+                              {isMainPhoto && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#f3e206] border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm">
+                                  Główne
+                                </span>
+                              )}
+                              {item.photoKind === 'before' && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#f3e206]/95 border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm">
+                                  Przed
+                                </span>
+                              )}
+                              {item.photoKind === 'after' && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#b0ddd3]/95 border border-[#2d374a]/25 text-[10px] font-extrabold text-[#2d374a] shadow-sm">
+                                  Po
+                                </span>
+                              )}
+                            </div>
                           )}
 
                           {formattedDate && (
@@ -1877,7 +1949,7 @@ export default function DogsTab({
                           )}
 
                           <div className="absolute top-2 right-2 flex items-center gap-1">
-                            {!isMainPhoto && (
+                            {selectedEntry.isSaved && !isMainPhoto && (
                               <button
                                 type="button"
                                 disabled={isSettingMain || isDeleting}
@@ -1894,20 +1966,22 @@ export default function DogsTab({
                               </button>
                             )}
 
-                            <button
-                              type="button"
-                              disabled={isDeleting || isSettingMain}
-                              onClick={() => handleDeleteGalleryPhoto(item)}
-                              title="Usuń zdjęcie z galerii"
-                              aria-label="Usuń zdjęcie z galerii"
-                              className="w-8 h-8 rounded-full bg-white/90 hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/20 shadow-sm flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
-                            >
-                              {isDeleting ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Trash2 className="w-3.5 h-3.5" />
-                              )}
-                            </button>
+                            {(selectedEntry.isSaved || item.isBookingPhoto) && (
+                              <button
+                                type="button"
+                                disabled={isDeleting || isSettingMain}
+                                onClick={() => handleDeleteGalleryPhoto(item)}
+                                title="Usuń zdjęcie z galerii"
+                                aria-label="Usuń zdjęcie z galerii"
+                                className="w-8 h-8 rounded-full bg-white/90 hover:bg-[#ed254f] hover:text-white border border-[#2d374a]/20 shadow-sm flex items-center justify-center text-[#2d374a] transition-colors cursor-pointer disabled:opacity-60"
+                              >
+                                {isDeleting ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
                           </div>
                         </div>
                       )
@@ -2004,10 +2078,38 @@ export default function DogsTab({
                   if (item.bookingId) return item.bookingId === booking.id
                   return Boolean(booking.date && item.visitDate === booking.date)
                 })
+                const beforeUrls = Array.isArray(booking.photosBefore)
+                  ? booking.photosBefore.filter(Boolean)
+                  : []
+                const afterUrls = Array.isArray(booking.photosAfter)
+                  ? booking.photosAfter.filter(Boolean)
+                  : []
+                const totalVisitPhotosCount =
+                  beforeUrls.length + afterUrls.length + visitPhotos.length
                 const formattedVisitDate =
                   booking.date && /^\d{4}-\d{2}-\d{2}$/.test(booking.date)
                     ? booking.date.split('-').reverse().join('.')
                     : ''
+                const visitLightboxImages = [
+                  ...beforeUrls.map((url, idx) => ({
+                    src: url,
+                    alt: formattedVisitDate
+                      ? `${selectedEntry.name} — wizyta ${formattedVisitDate} (Przed ${idx + 1})`
+                      : `${selectedEntry.name} — Przed (${idx + 1})`,
+                  })),
+                  ...afterUrls.map((url, idx) => ({
+                    src: url,
+                    alt: formattedVisitDate
+                      ? `${selectedEntry.name} — wizyta ${formattedVisitDate} (Po ${idx + 1})`
+                      : `${selectedEntry.name} — Po (${idx + 1})`,
+                  })),
+                  ...visitPhotos.map((vp, vIdx) => ({
+                    src: vp.url,
+                    alt: formattedVisitDate
+                      ? `${selectedEntry.name} — wizyta ${formattedVisitDate}`
+                      : `${selectedEntry.name} — zdjęcie ${vIdx + 1}`,
+                  })),
+                ]
 
                 return (
                   <article
@@ -2111,16 +2213,16 @@ export default function DogsTab({
                             </span>
                           )}
 
-                          {visitPhotos.length > 0 && (
+                          {totalVisitPhotosCount > 0 && (
                             <span
                               title="Wizyta zawiera zdjęcia"
                               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#c2e8fb]/65 border border-[#2d374a]/35 text-xs font-extrabold text-[#2d374a]"
                             >
                               <Camera className="w-3.5 h-3.5 shrink-0" />
                               <span>
-                                {visitPhotos.length === 1
+                                {totalVisitPhotosCount === 1
                                   ? 'Zdjęcie'
-                                  : `Zdjęcia (${visitPhotos.length})`}
+                                  : `Zdjęcia (${totalVisitPhotosCount})`}
                               </span>
                             </span>
                           )}
@@ -2151,44 +2253,117 @@ export default function DogsTab({
                         )}
 
                         {/* Zdjęcia z tej wizyty */}
-                        {visitPhotos.length > 0 && (
-                          <div className="space-y-1.5">
+                        {totalVisitPhotosCount > 0 && (
+                          <div className="space-y-2">
                             <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#294156]">
                               <Camera className="w-3.5 h-3.5 shrink-0 text-[#2d374a]" />
-                              <span>Zdjęcia z wizyty ({visitPhotos.length})</span>
+                              <span>Zdjęcia z wizyty ({totalVisitPhotosCount})</span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              {visitPhotos.map((item, idx) => (
-                                <button
-                                  key={item.id || item.url || idx}
-                                  type="button"
-                                  onClick={() =>
-                                    setLightboxImage({
-                                      images: visitPhotos.map((vp, vIdx) => ({
-                                        src: vp.url,
-                                        alt: formattedVisitDate
-                                          ? `${selectedEntry.name} — wizyta ${formattedVisitDate}`
-                                          : `${selectedEntry.name} — zdjęcie ${vIdx + 1}`,
-                                      })),
-                                      initialIndex: idx,
-                                    })
-                                  }
-                                  title="Powiększ zdjęcie z wizyty"
-                                  aria-label={`Powiększ zdjęcie z wizyty ${idx + 1}`}
-                                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#2d374a]/20 shadow-[0_3px_8px_rgba(45,55,74,0.14)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
-                                >
-                                  <img
-                                    src={getOptimizedDogPhotoUrl(
-                                      item.url,
-                                      'c_fill,w_200,h_200,q_auto,f_auto'
-                                    )}
-                                    alt={`${selectedEntry.name} — zdjęcie z wizyty ${idx + 1}`}
-                                    loading="lazy"
-                                    className="w-full h-full object-cover"
-                                  />
-                                </button>
-                              ))}
-                            </div>
+
+                            {(beforeUrls.length > 0 || afterUrls.length > 0) && (
+                              <div className="flex flex-wrap items-start gap-4">
+                                {beforeUrls.length > 0 && (
+                                  <div className="space-y-1">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#f3e206]/45 border border-[#2d374a]/20 text-[11px] font-extrabold text-[#2d374a]">
+                                      Przed
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      {beforeUrls.map((url, idx) => (
+                                        <button
+                                          key={`before-${url}-${idx}`}
+                                          type="button"
+                                          onClick={() =>
+                                            setLightboxImage({
+                                              images: visitLightboxImages,
+                                              initialIndex: idx,
+                                            })
+                                          }
+                                          title="Powiększ zdjęcie (Przed)"
+                                          aria-label={`Powiększ zdjęcie Przed ${idx + 1}`}
+                                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#2d374a]/20 shadow-[0_3px_8px_rgba(45,55,74,0.14)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
+                                        >
+                                          <img
+                                            src={getOptimizedDogPhotoUrl(
+                                              url,
+                                              'c_fill,w_200,h_200,q_auto,f_auto'
+                                            )}
+                                            alt={`${selectedEntry.name} — Przed ${idx + 1}`}
+                                            loading="lazy"
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {afterUrls.length > 0 && (
+                                  <div className="space-y-1">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#b0ddd3]/65 border border-[#2d374a]/20 text-[11px] font-extrabold text-[#2d374a]">
+                                      Po
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      {afterUrls.map((url, idx) => (
+                                        <button
+                                          key={`after-${url}-${idx}`}
+                                          type="button"
+                                          onClick={() =>
+                                            setLightboxImage({
+                                              images: visitLightboxImages,
+                                              initialIndex: beforeUrls.length + idx,
+                                            })
+                                          }
+                                          title="Powiększ zdjęcie (Po)"
+                                          aria-label={`Powiększ zdjęcie Po ${idx + 1}`}
+                                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#2d374a]/20 shadow-[0_3px_8px_rgba(45,55,74,0.14)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
+                                        >
+                                          <img
+                                            src={getOptimizedDogPhotoUrl(
+                                              url,
+                                              'c_fill,w_200,h_200,q_auto,f_auto'
+                                            )}
+                                            alt={`${selectedEntry.name} — Po ${idx + 1}`}
+                                            loading="lazy"
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {visitPhotos.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {visitPhotos.map((item, idx) => (
+                                  <button
+                                    key={item.id || item.url || idx}
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImage({
+                                        images: visitLightboxImages,
+                                        initialIndex:
+                                          beforeUrls.length + afterUrls.length + idx,
+                                      })
+                                    }
+                                    title="Powiększ zdjęcie z wizyty"
+                                    aria-label={`Powiększ zdjęcie z wizyty ${idx + 1}`}
+                                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#2d374a]/20 shadow-[0_3px_8px_rgba(45,55,74,0.14)] hover:scale-105 transition-transform cursor-pointer p-0 bg-white shrink-0"
+                                  >
+                                    <img
+                                      src={getOptimizedDogPhotoUrl(
+                                        item.url,
+                                        'c_fill,w_200,h_200,q_auto,f_auto'
+                                      )}
+                                      alt={`${selectedEntry.name} — zdjęcie z wizyty ${idx + 1}`}
+                                      loading="lazy"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         )}
 

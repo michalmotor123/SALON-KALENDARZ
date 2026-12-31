@@ -130,6 +130,14 @@ export async function uploadDogPhoto(file) {
 }
 
 /**
+ * Compresses (max 1200px, quality 0.8) and uploads a booking Before/After photo
+ * to Cloudinary, returning the resulting secure_url.
+ */
+export async function uploadBookingPhoto(file) {
+  return uploadCompressedPhoto(file, 1200, 0.8)
+}
+
+/**
  * Compresses (max 1600px, quality 0.8) and uploads a visit/gallery photo
  * to Cloudinary, returning the resulting secure_url.
  */

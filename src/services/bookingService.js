@@ -1,5 +1,7 @@
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   deleteField,
@@ -316,6 +318,26 @@ export async function updateBookingVisitDetails(
     }
   }
   await updateDoc(ref, payload)
+}
+
+export async function addBookingPhoto(bookingId, kind, photoUrl) {
+  if (!bookingId || !photoUrl) return
+  const field = kind === 'after' ? 'photosAfter' : 'photosBefore'
+  const ref = doc(db, BOOKINGS_COL, bookingId)
+  await updateDoc(ref, {
+    [field]: arrayUnion(photoUrl),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function removeBookingPhoto(bookingId, kind, photoUrl) {
+  if (!bookingId || !photoUrl) return
+  const field = kind === 'after' ? 'photosAfter' : 'photosBefore'
+  const ref = doc(db, BOOKINGS_COL, bookingId)
+  await updateDoc(ref, {
+    [field]: arrayRemove(photoUrl),
+    updatedAt: serverTimestamp(),
+  })
 }
 
 export async function syncBookingsDogInfo(

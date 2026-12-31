@@ -23,6 +23,7 @@ import {
   getPlannedBookingMinutes,
 } from './ActualDurationControl'
 import VisitCompletionPanel from './VisitCompletionPanel'
+import VisitPhotosSection from './VisitPhotosSection'
 import {
   formatPrice,
   formatPriceDiff,
@@ -896,6 +897,14 @@ export default function TodayTab({
                           />
                         )}
 
+                        {!isCompleted && (
+                          <VisitPhotosSection
+                            booking={booking}
+                            dogName={displayName}
+                            onZoomImage={onZoomImage}
+                          />
+                        )}
+
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <button
                             type="button"
@@ -911,6 +920,8 @@ export default function TodayTab({
                           <VisitCompletionPanel
                             booking={booking}
                             suggestedPrice={suggestedPrice}
+                            dogName={displayName}
+                            onZoomImage={onZoomImage}
                             onSave={(details) =>
                               updateBookingVisitDetails(booking.id, {
                                 status: 'completed',
